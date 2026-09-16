@@ -45,6 +45,9 @@ import Diplomes from '@/pages/Diplomes';
 import FormBuilder from '@/pages/FormBuilder';
 import Identite from '@/pages/Identite';
 import Taches from '@/pages/Taches';
+import Paiements from '@/pages/Paiements';
+import RapportsFinanciers from '@/pages/RapportsFinanciers';
+import Parametres from '@/pages/Parametres';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -109,6 +112,9 @@ const AuthenticatedApp = () => {
           <Route path="/formulaire-inscription" element={<FormBuilder />} />
           <Route path="/identite" element={<Identite />} />
           <Route path="/taches" element={<Taches />} />
+          <Route path="/paiements" element={<Paiements />} />
+          <Route path="/rapports-financiers" element={<RapportsFinanciers />} />
+          <Route path="/parametres" element={<Parametres />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/profil" element={<MyProfile />} />
         </Route>

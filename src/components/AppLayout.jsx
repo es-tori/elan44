@@ -10,6 +10,8 @@ const adminNav = [
   { to: '/formateurs', label: 'Formateurs' },
   { to: '/stages', label: 'Stages' },
   { to: '/inscriptions', label: 'Inscriptions' },
+  { to: '/paiements', label: 'Paiements' },
+  { to: '/rapports-financiers', label: 'Finances' },
   { to: '/lieux', label: 'Lieux' },
   { to: '/formulaire-inscription', label: 'Formulaire' },
   { to: '/f2f', label: 'F2F' },
@@ -17,6 +19,7 @@ const adminNav = [
   { to: '/questionnaires', label: 'Questionnaires' },
   { to: '/documents', label: 'Documents' },
   { to: '/admin', label: 'Admin' },
+  { to: '/parametres', label: 'Paramètres' },
 ];
 const memberNav = [
   { to: '/dashboard', label: 'Mon espace' },
