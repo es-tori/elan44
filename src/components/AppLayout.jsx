@@ -5,15 +5,17 @@ import { Bell, LogOut, User as UserIcon, ChevronDown } from 'lucide-react';
 import SolarBadge from '@/components/SolarBadge';
 import { isAdmin } from '@/lib/roles';
 
-const adminNav = [
+const adminNav1 = [
   { to: '/dashboard', label: 'Tableau de bord' },
   { to: '/formateurs', label: 'Formateurs' },
   { to: '/stages', label: 'Stages' },
   { to: '/inscriptions', label: 'Inscriptions' },
-  { to: '/paiements', label: 'Paiements' },
-  { to: '/rapports-financiers', label: 'Finances' },
   { to: '/lieux', label: 'Lieux' },
   { to: '/formulaire-inscription', label: 'Formulaire' },
+];
+const adminNav2 = [
+  { to: '/paiements', label: 'Paiements' },
+  { to: '/rapports-financiers', label: 'Finances' },
   { to: '/f2f', label: 'F2F' },
   { to: '/classeurs', label: 'Classeurs' },
   { to: '/questionnaires', label: 'Questionnaires' },
@@ -34,12 +36,19 @@ const commonNav = [
   { to: '/profil', label: 'Mon profil' },
 ];
 
+const navClass = (isActive) =>
+  `px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+    isActive ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+  }`;
+
 export default function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const admin = isAdmin(user);
-  const nav = [...(admin ? adminNav : memberNav), ...commonNav];
+  const nav1 = admin ? adminNav1 : memberNav;
+  const nav2 = admin ? adminNav2 : [];
+  const nav = [...nav1, ...nav2, ...commonNav];
   const initial = (user?.full_name || user?.email || '?').charAt(0).toUpperCase();
 
   return (
@@ -50,19 +59,9 @@ export default function AppLayout() {
             <SolarBadge className="w-9 h-9" />
             <span className="font-semibold text-slate-900 text-lg tracking-tight">OFAC</span>
           </NavLink>
-          <nav className="hidden md:flex items-center gap-1 ml-4 overflow-x-auto">
-            {nav.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-                    isActive
-                      ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                  }`
-                }
-              >
+          <nav className="hidden md:flex items-center gap-1 ml-4">
+            {nav1.map((item) => (
+              <NavLink key={item.to} to={item.to} className={({ isActive }) => navClass(isActive)}>
                 {item.label}
               </NavLink>
             ))}
@@ -111,6 +110,15 @@ export default function AppLayout() {
             </div>
           </div>
         </div>
+        {admin && (
+          <div className="hidden md:flex items-center gap-1 px-6 pb-2 border-t border-slate-100">
+            {nav2.map((item) => (
+              <NavLink key={item.to} to={item.to} className={({ isActive }) => navClass(isActive)}>
+                {item.label}
+              </NavLink>
+            ))}
+          </div>
+        )}
         <nav className="md:hidden flex items-center gap-1 px-4 pb-2 overflow-x-auto">
           {nav.map((item) => (
             <NavLink
@@ -127,7 +135,7 @@ export default function AppLayout() {
           ))}
         </nav>
       </header>
-      <main className="pt-28 md:pt-20 px-4 sm:px-6 max-w-7xl mx-auto pb-20">
+      <main className={`pt-28 ${admin ? '' : 'md:pt-20'} px-4 sm:px-6 max-w-7xl mx-auto pb-20`}>
         <Outlet />
       </main>
     </div>
