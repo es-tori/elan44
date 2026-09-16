@@ -1,26 +1,17 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 
 export function useCollection(name, filter, sort, limit) {
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await base44.entities[name].filter(filter || {}, sort, limit);
-      setItems(data);
-    } catch (e) {
-      setError(e);
-      setItems([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [name, JSON.stringify(filter), sort, limit]);
-
-  useEffect(() => { load(); }, [load]);
-
-  return { items, loading, error, reload: load, setItems };
+  const key = JSON.stringify(filter || {});
+  const queryKey = ['coll', name, key, sort, limit];
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey,
+    queryFn: () => base44.entities[name].filter(filter || {}, sort, limit),
+    staleTime: 30000,
+  });
+  const qc = useQueryClient();
+  const reload = useCallback(() => { refetch(); }, [refetch]);
+  const setItems = useCallback((updater) => qc.setQueryData(queryKey, updater), [qc, name, key, sort, limit]);
+  return { items: data ?? [], loading: isLoading, error, reload, setItems };
 }

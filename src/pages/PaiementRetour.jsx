@@ -14,16 +14,19 @@ export default function PaiementRetour() {
 
   useEffect(() => {
     if (cancelled) return;
+    if (!insId) { setStatus('failed'); return; }
     let cancelledPoll = false;
+    let tries = 0;
     const poll = async () => {
+      tries++;
       try {
         const res = await base44.functions.invoke('stripePayment', { action: 'status', inscriptionId: insId });
-        const attempts = res.data?.attempts || [];
-        const latest = attempts[0];
+        const latest = (res.data?.attempts || [])[0];
         if (latest?.status === 'succeeded') { if (!cancelledPoll) setStatus('succeeded'); return; }
         if (latest?.status === 'failed') { if (!cancelledPoll) setStatus('failed'); return; }
       } catch (e) { /* keep checking */ }
-      if (!cancelledPoll) setTimeout(poll, 2500);
+      if (cancelledPoll || tries >= 20) { if (tries >= 20 && !cancelledPoll) setStatus('failed'); return; }
+      setTimeout(poll, 3000);
     };
     poll();
     return () => { cancelledPoll = true; };
