@@ -7,13 +7,22 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
-import { Plus } from 'lucide-react';
+import { Plus, Image as ImageIcon } from 'lucide-react';
 
 export default function Lieux() {
   const { items, reload } = useCollection('Lieu', {}, '-created_date', 100);
+  const { items: photos, reload: reloadPhotos } = useCollection('LieuPhoto', {}, '-created_date', 200);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const addPhoto = async (lieuId, file) => {
+    try {
+      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
+      await base44.entities.LieuPhoto.create({ lieu_id: lieuId, file_url, order: 0 });
+      reloadPhotos();
+    } catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
+  };
 
   const create = async (data) => {
     setSaving(true);
@@ -53,6 +62,15 @@ export default function Lieux() {
               {l.address}{l.address && ', '}{l.postal_code} {l.city}
             </div>
             <div className="text-xs text-slate-400 mt-1">{l.region}, {l.country}</div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {photos.filter((p) => p.lieu_id === l.id).map((p) => (
+                <img key={p.id} src={p.file_url} alt="" className="w-16 h-16 rounded-lg object-cover border border-slate-200" />
+              ))}
+              <label className="w-16 h-16 rounded-lg border border-dashed border-slate-300 flex items-center justify-center text-slate-400 cursor-pointer hover:border-amber-400 hover:text-amber-500">
+                <ImageIcon className="w-5 h-5" />
+                <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files[0] && addPhoto(l.id, e.target.files[0])} />
+              </label>
+            </div>
           </div>
         ))}
         {items.length === 0 && (

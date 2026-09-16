@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
-import { Plus, ArrowLeft, Trash2 } from 'lucide-react';
+import { Plus, ArrowLeft, Trash2, Download } from 'lucide-react';
+import { downloadCSV, downloadPDF } from '@/lib/exports';
 
 const CATEGORIES = ['Transport', 'Alimentation', 'Matériel pédagogique', 'Autres'];
 
@@ -104,7 +105,13 @@ export default function Frais() {
       </div>
 
       <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 font-semibold text-slate-900">Tickets</div>
+        <div className="px-5 py-4 border-b border-slate-100 font-semibold text-slate-900 flex items-center justify-between">
+          <span>Tickets</span>
+          <div className="flex gap-2">
+            <button onClick={() => { const h = ['Date', 'Catégorie', 'Désignation', 'Avances', 'Montant']; const rows = tickets.map((t) => { const a = avances.filter((x) => x.ticket_id === t.id); return [formatDateShort(t.ticket_date), t.category, t.designation || '', a.reduce((s, x) => s + (x.amount || 0), 0), t.amount]; }); downloadCSV(`frais-${stage.code}`, [h, ...rows]); }} className="h-8 px-3 rounded-lg border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1.5"><Download className="w-4 h-4" />CSV</button>
+            <button onClick={() => { const h = ['Date', 'Catégorie', 'Désignation', 'Montant']; const rows = tickets.map((t) => [formatDateShort(t.ticket_date), t.category, t.designation || '', t.amount]); downloadPDF(`frais-${stage.code}`, `Frais ${stage.code}`, h, rows); }} className="h-8 px-3 rounded-lg border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1.5"><Download className="w-4 h-4" />PDF</button>
+          </div>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-slate-500 text-xs uppercase">

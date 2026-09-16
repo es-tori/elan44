@@ -4,12 +4,19 @@ import { base44 } from '@/api/base44Client';
 import { businessRoleLabel } from '@/lib/roles';
 import { statusColor, statusLabel, formatDateShort } from '@/lib/format';
 import { useToast } from '@/components/ui/use-toast';
-import { Check, X, Ban, RotateCcw } from 'lucide-react';
+import { Check, X, Ban, RotateCcw, StickyNote } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 
 export default function Formateurs() {
   const { items, reload } = useCollection('Profile', {}, '-created_date', 200);
-  const { toast } = useToast();
   const [filter, setFilter] = useState('all');
+  const [notesFor, setNotesFor] = useState(null);
+  const [noteText, setNoteText] = useState('');
+  const { items: notes, reload: reloadNotes } = useCollection('ProfileInternalNote', { profile_id: notesFor?.id || '__none__' }, '-created_date', 50);
+  const { toast } = useToast();
 
   const filtered = useMemo(
     () => (filter === 'all' ? items : items.filter((p) => p.status === filter)),
@@ -29,6 +36,12 @@ export default function Formateurs() {
     } catch (e) {
       toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
     }
+  };
+
+  const addNote = async () => {
+    if (!noteText || !notesFor) return;
+    try { await base44.entities.ProfileInternalNote.create({ profile_id: notesFor.id, note: noteText }); setNoteText(''); reloadNotes(); }
+    catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
   };
 
   return (
@@ -100,6 +113,7 @@ export default function Formateurs() {
                       {p.status === 'suspended' && (
                         <button onClick={() => act(p.id, 'active')} className="p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Réactiver"><RotateCcw className="w-4 h-4" /></button>
                       )}
+                      <button onClick={() => setNotesFor(p)} className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Notes internes"><StickyNote className="w-4 h-4" /></button>
                     </div>
                   </td>
                 </tr>
@@ -111,6 +125,21 @@ export default function Formateurs() {
           </table>
         </div>
       </div>
+      {notesFor && (
+        <Dialog open onOpenChange={() => setNotesFor(null)}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>Notes internes — {notesFor.first_name} {notesFor.last_name}</DialogTitle></DialogHeader>
+            <div className="space-y-3">
+              <div className="space-y-2 max-h-60 overflow-y-auto">
+                {notes.map((n) => <div key={n.id} className="p-3 bg-slate-50 rounded-lg text-sm text-slate-700">{n.note}</div>)}
+                {notes.length === 0 && <div className="text-slate-400 text-sm">Aucune note.</div>}
+              </div>
+              <div className="space-y-1.5"><Label>Nouvelle note</Label><Textarea value={noteText} onChange={(e) => setNoteText(e.target.value)} rows={2} /></div>
+            </div>
+            <DialogFooter><Button onClick={addNote}>Ajouter</Button></DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }

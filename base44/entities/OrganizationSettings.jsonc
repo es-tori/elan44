@@ -1,0 +1,29 @@
+{
+  "name": "OrganizationSettings",
+  "type": "object",
+  "properties": {
+    "display_name": {
+      "type": "string",
+      "default": "OFAC"
+    },
+    "project_name": {
+      "type": "string",
+      "default": "\u00c9lan"
+    },
+    "logo_url": {
+      "type": "string"
+    },
+    "footer_text": {
+      "type": "string"
+    },
+    "public_email": {
+      "type": "string"
+    },
+    "public_phone": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "display_name"
+  ]
+}

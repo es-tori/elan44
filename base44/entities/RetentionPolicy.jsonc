@@ -1,0 +1,30 @@
+{
+  "name": "RetentionPolicy",
+  "type": "object",
+  "properties": {
+    "category": {
+      "type": "string"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "legal_basis": {
+      "type": "string"
+    },
+    "duration": {
+      "type": "string"
+    },
+    "trigger": {
+      "type": "string"
+    },
+    "action": {
+      "type": "string"
+    },
+    "exceptions": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "category"
+  ]
+}

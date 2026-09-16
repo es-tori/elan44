@@ -1,0 +1,27 @@
+{
+  "name": "ProcessingRegister",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "legal_basis": {
+      "type": "string"
+    },
+    "data_categories": {
+      "type": "string"
+    },
+    "recipients": {
+      "type": "string"
+    },
+    "retention": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "ProcessorRegister",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "data_categories": {
+      "type": "string"
+    },
+    "region": {
+      "type": "string"
+    },
+    "agreement": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

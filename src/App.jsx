@@ -40,6 +40,11 @@ import MesDonnees from '@/pages/MesDonnees';
 import SuperAdmin from '@/pages/SuperAdmin';
 import Accounts from '@/pages/Accounts';
 import PaiementRetour from '@/pages/PaiementRetour';
+import InscriptionSuivi from '@/pages/InscriptionSuivi';
+import Diplomes from '@/pages/Diplomes';
+import FormBuilder from '@/pages/FormBuilder';
+import Identite from '@/pages/Identite';
+import Taches from '@/pages/Taches';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -75,6 +80,7 @@ const AuthenticatedApp = () => {
       <Route path="/inscription" element={<PublicInscription />} />
       <Route path="/paiement/retour" element={<PaiementRetour />} />
       <Route path="/legal/:slug" element={<LegalPublic />} />
+      <Route path="/inscription/suivi" element={<InscriptionSuivi />} />
 
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route element={<AppLayout />}>
@@ -99,6 +105,10 @@ const AuthenticatedApp = () => {
           <Route path="/mes-donnees" element={<MesDonnees />} />
           <Route path="/admin" element={<SuperAdmin />} />
           <Route path="/comptes" element={<Accounts />} />
+          <Route path="/mes-diplomes" element={<Diplomes />} />
+          <Route path="/formulaire-inscription" element={<FormBuilder />} />
+          <Route path="/identite" element={<Identite />} />
+          <Route path="/taches" element={<Taches />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/profil" element={<MyProfile />} />
         </Route>

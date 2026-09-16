@@ -1,0 +1,19 @@
+{
+  "name": "ProfileInternalNote",
+  "type": "object",
+  "properties": {
+    "profile_id": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "author_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "profile_id",
+    "note"
+  ]
+}

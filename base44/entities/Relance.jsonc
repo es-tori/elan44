@@ -1,0 +1,29 @@
+{
+  "name": "Relance",
+  "type": "object",
+  "properties": {
+    "inscription_id": {
+      "type": "string"
+    },
+    "sent_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "method": {
+      "type": "string",
+      "default": "email"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "prepared",
+        "sent",
+        "failed"
+      ],
+      "default": "prepared"
+    }
+  },
+  "required": [
+    "inscription_id"
+  ]
+}

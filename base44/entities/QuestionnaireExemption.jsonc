@@ -1,0 +1,30 @@
+{
+  "name": "QuestionnaireExemption",
+  "type": "object",
+  "properties": {
+    "questionnaire_id": {
+      "type": "string"
+    },
+    "profile_id": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "author_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "revoked"
+      ],
+      "default": "active"
+    }
+  },
+  "required": [
+    "questionnaire_id",
+    "profile_id"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "LieuPhoto",
+  "type": "object",
+  "properties": {
+    "lieu_id": {
+      "type": "string"
+    },
+    "file_url": {
+      "type": "string"
+    },
+    "caption": {
+      "type": "string"
+    },
+    "order": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "lieu_id",
+    "file_url"
+  ]
+}

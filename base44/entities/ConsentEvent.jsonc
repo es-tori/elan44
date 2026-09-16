@@ -1,0 +1,29 @@
+{
+  "name": "ConsentEvent",
+  "type": "object",
+  "properties": {
+    "person_email": {
+      "type": "string"
+    },
+    "inscription_id": {
+      "type": "string"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "choice": {
+      "type": "boolean",
+      "default": true
+    },
+    "source": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "person_email",
+    "purpose"
+  ]
+}

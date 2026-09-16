@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { Link } from 'react-router-dom';
-import { Plus, Trash2, ArrowRight } from 'lucide-react';
+import { Plus, Trash2, ArrowRight, UserX } from 'lucide-react';
 
 const SUBTYPES = ['BAFA Formation Générale', 'BAFA Approfondissement', 'BAFA Qualification', 'BAFD Formation Générale', 'BAFD Perfectionnement', 'F2F'];
 const QTYPES = ['text', 'longtext', 'choice', 'multiple', 'scale'];
@@ -19,14 +19,24 @@ export default function Questionnaires() {
   const { user } = useAuth();
   const admin = isAdmin(user);
   const { items, reload } = useCollection('Questionnaire', {}, '-created_date', 100);
+  const { items: profiles } = useCollection('Profile', { status: 'active' }, '-created_date', 200);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [exemptFor, setExemptFor] = useState(null);
+  const [exemptForm, setExemptForm] = useState({ profile_id: '', reason: '' });
+  const { items: exemptions, reload: reloadEx } = useCollection('QuestionnaireExemption', { questionnaire_id: exemptFor?.id || '__none__' }, '-created_date', 50);
 
   const create = async (data) => {
     try { await base44.entities.Questionnaire.create(data); toast({ title: 'Questionnaire créé' }); setOpen(false); reload(); }
     catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
   };
   const setStatus = async (id, status) => { await base44.entities.Questionnaire.update(id, { status }); reload(); };
+  const addExemption = async () => {
+    if (!exemptForm.profile_id || !exemptFor) return;
+    try { await base44.entities.QuestionnaireExemption.create({ questionnaire_id: exemptFor.id, profile_id: exemptForm.profile_id, reason: exemptForm.reason, status: 'active' }); setExemptForm({ profile_id: '', reason: '' }); reloadEx(); toast({ title: 'Exemption accordée' }); }
+    catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
+  };
+  const revokeExemption = async (id) => { await base44.entities.QuestionnaireExemption.update(id, { status: 'revoked' }); reloadEx(); };
 
   if (!admin) {
     // member: list published to respond
@@ -71,11 +81,36 @@ export default function Questionnaires() {
               <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${q.status === 'published' ? 'bg-green-100 text-green-700' : q.status === 'draft' ? 'bg-slate-100 text-slate-500' : 'bg-red-100 text-red-700'}`}>{q.status}</span>
               {q.status === 'draft' && <Button size="sm" variant="outline" onClick={() => setStatus(q.id, 'published')}>Diffuser</Button>}
               {q.status === 'published' && <Button size="sm" variant="outline" onClick={() => setStatus(q.id, 'disabled')}>Désactiver</Button>}
+              <Button size="sm" variant="outline" onClick={() => setExemptFor(q)}><UserX className="w-4 h-4 mr-1" />Exemptions</Button>
             </div>
           </div>
         ))}
         {items.length === 0 && <div className="text-center text-slate-400 py-10">Aucun questionnaire.</div>}
       </div>
+      {exemptFor && (
+        <Dialog open onOpenChange={() => setExemptFor(null)}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>Exemptions — {exemptFor.title}</DialogTitle></DialogHeader>
+            <div className="space-y-3">
+              <div className="space-y-2 max-h-48 overflow-y-auto">
+                {exemptions.filter((e) => e.status === 'active').map((e) => {
+                  const p = profiles.find((pr) => pr.id === e.profile_id);
+                  return <div key={e.id} className="flex items-center justify-between p-2 bg-slate-50 rounded-lg text-sm"><span>{p ? `${p.first_name} ${p.last_name}` : '—'}{e.reason ? ` — ${e.reason}` : ''}</span><button onClick={() => revokeExemption(e.id)} className="text-red-600 text-xs">Révoquer</button></div>;
+                })}
+                {exemptions.filter((e) => e.status === 'active').length === 0 && <div className="text-slate-400 text-sm">Aucune exemption active.</div>}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <select className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={exemptForm.profile_id} onChange={(e) => setExemptForm((f) => ({ ...f, profile_id: e.target.value }))}>
+                  <option value="">Membre…</option>
+                  {profiles.map((p) => <option key={p.id} value={p.id}>{p.first_name} {p.last_name}</option>)}
+                </select>
+                <Input placeholder="Motif" value={exemptForm.reason} onChange={(e) => setExemptForm((f) => ({ ...f, reason: e.target.value }))} />
+              </div>
+              <Button size="sm" onClick={addExemption}>Accorder l'exemption</Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }

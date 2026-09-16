@@ -3,7 +3,8 @@ import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
 import { formatEUR, formatDateShort, statusColor, statusLabel } from '@/lib/format';
 import { useToast } from '@/components/ui/use-toast';
-import { Check, X } from 'lucide-react';
+import { Check, X, Mail, Download } from 'lucide-react';
+import { downloadCSV, downloadPDF } from '@/lib/exports';
 
 const TABS = [
   { key: 'pending', label: 'En attente' },
@@ -43,6 +44,22 @@ export default function Inscriptions() {
     }
   };
 
+  const relance = async (i) => {
+    const subject = `Relance — inscription ${stageLabel(i.stage_id)}`;
+    const restant = (i.contract_amount || 0) - (i.amount_paid || 0);
+    const body = `Bonjour ${i.first_name},\n\nVotre dossier d'inscription (réf. ${i.reference}) est en attente. Montant restant dû : ${restant.toFixed(2)} €.\n\nMerci de régulariser votre situation.\n\nOFAC`;
+    window.location.href = `mailto:${i.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    await base44.entities.Relance.create({ inscription_id: i.id, sent_date: new Date().toISOString(), method: 'email', status: 'prepared' });
+    toast({ title: 'Relance préparée' });
+  };
+
+  const exportData = (type) => {
+    const headers = ['Stagiaire', 'Email', 'Stage', 'Reçue le', 'Dû', 'Encaissé', 'Statut'];
+    const rows = filtered.map((i) => [`${i.first_name} ${i.last_name}`, i.email, stageLabel(i.stage_id), formatDateShort(i.created_date), i.contract_amount, i.amount_paid, i.status]);
+    if (type === 'csv') downloadCSV('inscriptions', [headers, ...rows]);
+    else downloadPDF('inscriptions', 'Inscriptions', headers, rows);
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -68,6 +85,8 @@ export default function Inscriptions() {
           placeholder="Rechercher nom, email…"
           className="ml-auto h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm w-full sm:w-64"
         />
+        <button onClick={() => exportData('csv')} className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1.5"><Download className="w-4 h-4" />CSV</button>
+        <button onClick={() => exportData('pdf')} className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1.5"><Download className="w-4 h-4" />PDF</button>
       </div>
 
       <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
@@ -101,6 +120,7 @@ export default function Inscriptions() {
                       <div className="flex gap-1">
                         <button onClick={() => act(i.id, 'validated')} className="p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Valider"><Check className="w-4 h-4" /></button>
                         <button onClick={() => act(i.id, 'rejected')} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Refuser"><X className="w-4 h-4" /></button>
+                        <button onClick={() => relance(i)} className="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50" title="Préparer une relance"><Mail className="w-4 h-4" /></button>
                       </div>
                     )}
                   </td>

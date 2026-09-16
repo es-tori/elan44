@@ -1,0 +1,25 @@
+{
+  "name": "ProfileDiplome",
+  "type": "object",
+  "properties": {
+    "profile_id": {
+      "type": "string"
+    },
+    "category_id": {
+      "type": "string"
+    },
+    "other_name": {
+      "type": "string"
+    },
+    "rae_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "justificatif_url": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "profile_id"
+  ]
+}

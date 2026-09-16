@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { isAdmin } from '@/lib/roles';
 import { formatEUR, formatDateShort } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,11 +20,18 @@ const SUBTYPES = {
 };
 
 export default function Stages() {
+  const { user } = useAuth();
+  const admin = isAdmin(user);
+  const [myProfile, setMyProfile] = useState(null);
   const { items: stages, reload } = useCollection('Stage', {}, '-start_date', 100);
   const { items: lieux } = useCollection('Lieu', {}, '-created_date', 100);
+  const { items: team } = useCollection('StageTeam', { profile_id: myProfile?.id }, '-assigned_date', 100);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => { if (user) base44.entities.Profile.filter({ created_by_id: user.id }, '-created_date', 1).then((r) => setMyProfile(r[0] || null)); }, [user]);
+  const visibleStages = admin ? stages : stages.filter((s) => team.some((t) => t.stage_id === s.id));
 
   const create = async (data) => {
     setSaving(true);
@@ -46,9 +55,7 @@ export default function Stages() {
           <p className="text-slate-500 mt-1">Gérez les sessions BAFA / BAFD.</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button><Plus className="w-4 h-4 mr-2" />Nouveau stage</Button>
-          </DialogTrigger>
+          {admin && <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" />Nouveau stage</Button></DialogTrigger>}
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>Créer un stage</DialogTitle></DialogHeader>
             <StageForm lieux={lieux} saving={saving} onSubmit={create} />
@@ -72,7 +79,7 @@ export default function Stages() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {stages.map((s) => {
+              {visibleStages.map((s) => {
                 const lieu = lieux.find((l) => l.id === s.lieu_id);
                 return (
                   <tr key={s.id} className="hover:bg-slate-50">
@@ -95,8 +102,8 @@ export default function Stages() {
                   </tr>
                 );
               })}
-              {stages.length === 0 && (
-                <tr><td colSpan={8} className="px-5 py-10 text-center text-slate-400">Aucun stage.</td></tr>
+              {visibleStages.length === 0 && (
+                <tr><td colSpan={8} className="px-5 py-10 text-center text-slate-400">{admin ? 'Aucun stage.' : 'Vous n\'êtes affecté à aucun stage.'}</td></tr>
               )}
             </tbody>
           </table>

@@ -21,14 +21,18 @@ const PAYMENT_METHODS = [
 export default function PublicInscription() {
   const { items: stages } = useCollection('Stage', { is_open: true }, 'start_date', 100);
   const { items: lieux } = useCollection('Lieu', {}, '-created_date', 100);
+  const { items: forms } = useCollection('InscriptionForm', { is_active: true, is_default: true }, '-created_date', 1);
+  const defaultForm = forms[0];
+  const extraFields = (defaultForm?.fields || []).filter((f) => !['first_name', 'last_name', 'email', 'phone', 'birth_date', 'message'].includes(f.id));
+
   const { toast } = useToast();
   const [step, setStep] = useState('choose');
   const [stage, setStage] = useState(null);
   const [saving, setSaving] = useState(false);
   const [ref, setRef] = useState('');
-  const [form, setForm] = useState({
-    first_name: '', last_name: '', email: '', phone: '', birth_date: '', message: '', payment_method: 'cash',
-  });
+  const [form, setForm] = useState({ first_name: '', last_name: '', email: '', phone: '', birth_date: '', message: '', payment_method: 'cash' });
+  const [dynamic, setDynamic] = useState({});
+  const [consents, setConsents] = useState({});
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const lieu = (id) => lieux.find((l) => l.id === id);
@@ -38,27 +42,28 @@ export default function PublicInscription() {
     if (!stage) return;
     setSaving(true);
     try {
-      const reference = `INS-${Date.now().toString(36).toUpperCase()}`;
-      const ins = await base44.entities.Inscription.create({
-        reference,
+      const consentList = Object.entries(consents).filter(([, v]) => v).map(([k]) => ({ purpose: k, version: '1' }));
+      const res = await base44.functions.invoke('publicInscription', {
+        action: 'create',
         stage_id: stage.id,
         first_name: form.first_name,
         last_name: form.last_name,
         email: form.email,
-        phone: form.phone || null,
-        birth_date: form.birth_date || null,
-        message: form.message || null,
+        phone: form.phone,
+        birth_date: form.birth_date,
+        message: form.message,
         payment_method: form.payment_method,
-        status: 'pending',
-        contract_amount: stage.price,
-        amount_paid: 0,
+        answers: dynamic,
+        consents: consentList,
       });
+      if (res.data?.error) throw new Error(res.data.error);
+      const insId = res.data.id;
       if (form.payment_method === 'card') {
-        const res = await base44.functions.invoke('stripePayment', { action: 'create_session', inscriptionId: ins.id });
-        if (res.data?.url) { window.location.href = res.data.url; return; }
-        throw new Error(res.data?.error || 'Stripe non configuré');
+        const pay = await base44.functions.invoke('stripePayment', { action: 'create_session', inscriptionId: insId });
+        if (pay.data?.url) { window.location.href = pay.data.url; return; }
+        throw new Error(pay.data?.error || 'Stripe non configuré');
       }
-      setRef(reference);
+      setRef(res.data.reference);
       setStep('done');
     } catch (err) {
       toast({ title: 'Erreur', description: err.message, variant: 'destructive' });
@@ -67,15 +72,36 @@ export default function PublicInscription() {
     }
   };
 
+  const renderField = (f) => {
+    const val = dynamic[f.id] || '';
+    const setD = (v) => setDynamic((d) => ({ ...d, [f.id]: v }));
+    if (f.type === 'longtext') return <Textarea value={val} onChange={(e) => setD(e.target.value)} required={f.required} rows={3} />;
+    if (f.type === 'select') return (
+      <select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={val} onChange={(e) => setD(e.target.value)} required={f.required}>
+        <option value="">—</option>{(f.options || []).map((o) => <option key={o}>{o}</option>)}
+      </select>
+    );
+    if (f.type === 'radio') return (f.options || []).map((o) => (
+      <label key={o} className="flex items-center gap-2 text-sm text-slate-700"><input type="radio" name={f.id} value={o} checked={val === o} onChange={() => setD(o)} required={f.required} /> {o}</label>
+    ));
+    if (f.type === 'checkbox') return (f.options || []).map((o) => {
+      const arr = val || [];
+      return <label key={o} className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={arr.includes(o)} onChange={(e) => setD(e.target.checked ? [...arr, o] : arr.filter((x) => x !== o))} /> {o}</label>;
+    });
+    if (f.type === 'agreement') return (
+      <label className="flex items-start gap-2 text-sm text-slate-700">
+        <input type="checkbox" checked={consents[f.id] || false} onChange={(e) => setConsents((c) => ({ ...c, [f.label]: e.target.checked }))} required={f.required} className="mt-0.5" />
+        <span>{f.label}{f.agreement_url && <> — <a href={f.agreement_url} target="_blank" rel="noreferrer" className="text-amber-600 hover:underline">consulter</a></>}</span>
+      </label>
+    );
+    return <Input type={f.type === 'tel' ? 'tel' : f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'} value={val} onChange={(e) => setD(e.target.value)} required={f.required} />;
+  };
+
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="h-16 px-6 flex items-center gap-2.5 border-b border-slate-200 bg-white">
-        <Link to="/" className="flex items-center gap-2.5">
-          <SolarBadge className="w-9 h-9" />
-          <span className="font-semibold text-slate-900 text-lg">OFAC</span>
-        </Link>
+        <Link to="/" className="flex items-center gap-2.5"><SolarBadge className="w-9 h-9" /><span className="font-semibold text-slate-900 text-lg">OFAC</span></Link>
       </header>
-
       <main className="max-w-2xl mx-auto px-4 sm:px-6 py-10">
         {step === 'choose' && (
           <div className="space-y-6">
@@ -85,21 +111,13 @@ export default function PublicInscription() {
             </div>
             <div className="space-y-3">
               {stages.map((s) => (
-                <button
-                  key={s.id}
-                  onClick={() => { setStage(s); setStep('form'); }}
-                  className="w-full text-left bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:border-amber-300 hover:ring-2 hover:ring-amber-400/20 transition"
-                >
+                <button key={s.id} onClick={() => { setStage(s); setStep('form'); }} className="w-full text-left bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:border-amber-300 hover:ring-2 hover:ring-amber-400/20 transition">
                   <div className="flex items-start justify-between">
                     <div>
                       <div className="font-mono text-xs text-slate-500">{s.code}</div>
                       <div className="font-semibold text-slate-900 mt-0.5">{s.public_label || s.subtype}</div>
-                      <div className="text-sm text-slate-500 mt-1">
-                        {formatDate(s.start_date)} → {formatDate(s.end_date)} · {s.housing}
-                      </div>
-                      {lieu(s.lieu_id) && (
-                        <div className="text-sm text-slate-500">{lieu(s.lieu_id).name}, {lieu(s.lieu_id).region}</div>
-                      )}
+                      <div className="text-sm text-slate-500 mt-1">{formatDate(s.start_date)} → {formatDate(s.end_date)} · {s.housing}</div>
+                      {lieu(s.lieu_id) && <div className="text-sm text-slate-500">{lieu(s.lieu_id).name}, {lieu(s.lieu_id).region}</div>}
                     </div>
                     <div className="text-right">
                       <div className="text-lg font-semibold tabular-nums text-slate-900">{formatEUR(s.price)}</div>
@@ -108,25 +126,19 @@ export default function PublicInscription() {
                   </div>
                 </button>
               ))}
-              {stages.length === 0 && (
-                <div className="text-center text-slate-400 py-10">Aucune session ouverte actuellement.</div>
-              )}
+              {stages.length === 0 && <div className="text-center text-slate-400 py-10">Aucune session ouverte actuellement.</div>}
             </div>
+            <Link to="/inscription/suivi" className="block text-center text-sm text-amber-600 font-medium hover:underline">Suivre un dossier déjà déposé</Link>
           </div>
         )}
 
         {step === 'form' && stage && (
           <form onSubmit={submit} className="space-y-6">
-            <button type="button" onClick={() => setStep('choose')} className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800">
-              <ArrowLeft className="w-4 h-4" /> Choisir une autre session
-            </button>
-
+            <button type="button" onClick={() => setStep('choose')} className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft className="w-4 h-4" /> Choisir une autre session</button>
             <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
               <div className="font-mono text-xs text-slate-500">{stage.code}</div>
               <div className="font-semibold text-slate-900">{stage.public_label || stage.subtype}</div>
-              <div className="text-sm text-slate-500 mt-1">
-                {formatDate(stage.start_date)} → {formatDate(stage.end_date)} · {formatEUR(stage.price)}
-              </div>
+              <div className="text-sm text-slate-500 mt-1">{formatDate(stage.start_date)} → {formatDate(stage.end_date)} · {formatEUR(stage.price)}</div>
             </div>
 
             <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
@@ -141,64 +153,51 @@ export default function PublicInscription() {
               </div>
             </div>
 
+            {extraFields.length > 0 && (
+              <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+                <h2 className="font-semibold text-slate-900">{defaultForm.title || 'Informations complémentaires'}</h2>
+                <div className="grid grid-cols-2 gap-4">
+                  {extraFields.map((f) => (
+                    <div key={f.id} className={`space-y-1.5 ${f.full_width ? 'col-span-2' : ''}`}>
+                      <Label>{f.label} {f.required && <span className="text-red-500">*</span>}</Label>
+                      {renderField(f)}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-3">
               <h2 className="font-semibold text-slate-900">Mode de règlement</h2>
               <div className="space-y-2">
                 {PAYMENT_METHODS.map((m) => (
-                  <label
-                    key={m.key}
-                    className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer ${
-                      form.payment_method === m.key ? 'border-amber-300 bg-amber-50' : 'border-slate-200'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="pm"
-                      checked={form.payment_method === m.key}
-                      onChange={() => set('payment_method', m.key)}
-                    />
+                  <label key={m.key} className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer ${form.payment_method === m.key ? 'border-amber-300 bg-amber-50' : 'border-slate-200'}`}>
+                    <input type="radio" name="pm" checked={form.payment_method === m.key} onChange={() => set('payment_method', m.key)} />
                     <span className="text-sm text-slate-700">{m.label}</span>
-                    {m.stripe && (
-                      <span className="text-xs text-slate-400 ml-auto flex items-center gap-1">
-                        <Lock className="w-3 h-3" /> Stripe
-                      </span>
-                    )}
+                    {m.stripe && <span className="text-xs text-slate-400 ml-auto flex items-center gap-1"><Lock className="w-3 h-3" /> Stripe</span>}
                   </label>
                 ))}
               </div>
-              <p className="text-xs text-slate-500">
-                Paiement carte sécurisé via Stripe. Si la clé Stripe n'est pas encore configurée,
-                le règlement carte échouera ; choisissez un autre moyen et le bureau vous contactera.
-              </p>
+              <p className="text-xs text-slate-500">Paiement carte sécurisé via Stripe. Si la clé Stripe n'est pas encore configurée, le règlement carte échouera ; choisissez un autre moyen.</p>
             </div>
 
             <div className="flex items-start gap-2 text-xs text-slate-500">
-              <input type="checkbox" required className="mt-0.5" />
-              <span>
-                J'accepte que mes données soient traitées pour la gestion de mon inscription,
-                conformément à la politique de confidentialité.
-              </span>
+              <input type="checkbox" required className="mt-0.5" onChange={(e) => setConsents((c) => ({ ...c, 'Inscription et gestion du dossier': e.target.checked }))} />
+              <span>J'accepte que mes données soient traitées pour la gestion de mon inscription, conformément à la <Link to="/legal/confidentialite" className="text-amber-600 hover:underline">politique de confidentialité</Link>.</span>
             </div>
 
-            <Button type="submit" size="lg" className="w-full" disabled={saving}>
-              {saving ? 'Envoi…' : 'Valider mon inscription'}
-            </Button>
+            <Button type="submit" size="lg" className="w-full" disabled={saving}>{saving ? 'Envoi…' : 'Valider mon inscription'}</Button>
           </form>
         )}
 
         {step === 'done' && (
           <div className="bg-white border border-slate-200 rounded-xl p-8 shadow-sm text-center max-w-md mx-auto mt-10">
-            <div className="w-14 h-14 rounded-full bg-green-100 text-green-600 flex items-center justify-center mx-auto">
-              <CheckCircle2 className="w-8 h-8" />
-            </div>
+            <div className="w-14 h-14 rounded-full bg-green-100 text-green-600 flex items-center justify-center mx-auto"><CheckCircle2 className="w-8 h-8" /></div>
             <h1 className="text-xl font-semibold text-slate-900 mt-4">Inscription enregistrée</h1>
-            <p className="text-slate-500 mt-2">
-              Votre dossier a été créé. Le bureau validera votre inscription et vous contactera pour le règlement.
-            </p>
+            <p className="text-slate-500 mt-2">Votre dossier a été créé. Le bureau validera votre inscription et vous contactera pour le règlement.</p>
             <div className="mt-4 p-3 bg-slate-50 rounded-lg font-mono text-sm text-slate-700">Référence : {ref}</div>
-            <Link to="/" className="inline-block mt-6 text-sm text-amber-600 font-medium hover:underline">
-              Retour à l'accueil
-            </Link>
+            <Link to="/inscription/suivi" className="inline-block mt-4 text-sm text-amber-600 font-medium hover:underline">Suivre mon dossier</Link>
+            <Link to="/" className="block mt-2 text-sm text-slate-500 hover:underline">Retour à l'accueil</Link>
           </div>
         )}
       </main>

@@ -1,0 +1,24 @@
+{
+  "name": "DiplomeCategory",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "ordre": {
+      "type": "number",
+      "default": 0
+    },
+    "requires_rae": {
+      "type": "boolean",
+      "default": false
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

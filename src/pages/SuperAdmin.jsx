@@ -13,10 +13,12 @@ export default function SuperAdmin() {
 
   const cards = [
     { to: '/comptes', icon: Users, label: 'Comptes & droits' },
+    { to: '/identite', icon: FileText, label: 'Identité visuelle' },
     { to: '/moyens-paiement', icon: CreditCard, label: 'Moyens de paiement' },
     { to: '/pages-legales', icon: FileText, label: 'Pages légales' },
     { to: '/rgpd', icon: ShieldCheck, label: 'Conformité & RGPD' },
     { to: '/journal', icon: ScrollText, label: 'Journal de sécurité' },
+    { to: '/taches', icon: Wallet, label: 'Tâches & conservation' },
     { to: '/corbeille', icon: Trash2, label: 'Corbeille' },
   ];
 
