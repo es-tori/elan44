@@ -1,0 +1,90 @@
+{
+  "name": "Stage",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "BAFA",
+        "BAFD"
+      ],
+      "default": "BAFA"
+    },
+    "subtype": {
+      "type": "string",
+      "enum": [
+        "BAFA Formation G\u00e9n\u00e9rale",
+        "BAFA Approfondissement",
+        "BAFA Qualification",
+        "BAFD Formation G\u00e9n\u00e9rale",
+        "BAFD Perfectionnement"
+      ]
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "is_discontinuous": {
+      "type": "boolean",
+      "default": false
+    },
+    "break_start": {
+      "type": "string",
+      "format": "date"
+    },
+    "break_end": {
+      "type": "string",
+      "format": "date"
+    },
+    "lieu_id": {
+      "type": "string"
+    },
+    "housing": {
+      "type": "string",
+      "enum": [
+        "Internat",
+        "Externat"
+      ],
+      "default": "Internat"
+    },
+    "price": {
+      "type": "number",
+      "default": 0
+    },
+    "deposit": {
+      "type": "number",
+      "default": 0
+    },
+    "capacity": {
+      "type": "number"
+    },
+    "is_open": {
+      "type": "boolean",
+      "default": false
+    },
+    "public_label": {
+      "type": "string"
+    },
+    "internal_notes": {
+      "type": "string"
+    },
+    "deleted_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "code",
+    "type",
+    "subtype",
+    "start_date",
+    "end_date"
+  ]
+}

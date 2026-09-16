@@ -1,0 +1,64 @@
+{
+  "name": "Inscription",
+  "type": "object",
+  "properties": {
+    "reference": {
+      "type": "string"
+    },
+    "stage_id": {
+      "type": "string"
+    },
+    "first_name": {
+      "type": "string"
+    },
+    "last_name": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string",
+      "format": "email"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "birth_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "message": {
+      "type": "string"
+    },
+    "payment_method": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "validated",
+        "rejected",
+        "cancelled"
+      ],
+      "default": "pending"
+    },
+    "contract_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "amount_paid": {
+      "type": "number",
+      "default": 0
+    },
+    "internal_notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "reference",
+    "stage_id",
+    "first_name",
+    "last_name",
+    "email",
+    "status"
+  ]
+}

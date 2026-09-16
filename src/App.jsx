@@ -6,7 +6,23 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
-// Add page imports here
+import { Navigate } from 'react-router-dom';
+import ProtectedRoute from '@/components/ProtectedRoute';
+import Login from '@/pages/Login';
+import Register from '@/pages/Register';
+import ForgotPassword from '@/pages/ForgotPassword';
+import ResetPassword from '@/pages/ResetPassword';
+import AppLayout from '@/components/AppLayout';
+import PublicHome from '@/pages/PublicHome';
+import PublicInscription from '@/pages/PublicInscription';
+import Dashboard from '@/pages/Dashboard';
+import Formateurs from '@/pages/Formateurs';
+import Stages from '@/pages/Stages';
+import StageDetail from '@/pages/StageDetail';
+import Inscriptions from '@/pages/Inscriptions';
+import Lieux from '@/pages/Lieux';
+import Notifications from '@/pages/Notifications';
+import MyProfile from '@/pages/MyProfile';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -34,7 +50,26 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Routes>
-      {/* Add your page Route elements here */}
+      <Route path="/" element={<PublicHome />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/inscription" element={<PublicInscription />} />
+
+      <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
+        <Route element={<AppLayout />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/formateurs" element={<Formateurs />} />
+          <Route path="/stages" element={<Stages />} />
+          <Route path="/stages/:id" element={<StageDetail />} />
+          <Route path="/inscriptions" element={<Inscriptions />} />
+          <Route path="/lieux" element={<Lieux />} />
+          <Route path="/notifications" element={<Notifications />} />
+          <Route path="/profil" element={<MyProfile />} />
+        </Route>
+      </Route>
+
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

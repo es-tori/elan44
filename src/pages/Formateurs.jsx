@@ -1,0 +1,116 @@
+import { useState, useMemo } from 'react';
+import { useCollection } from '@/lib/useCollection';
+import { base44 } from '@/api/base44Client';
+import { businessRoleLabel } from '@/lib/roles';
+import { statusColor, statusLabel, formatDateShort } from '@/lib/format';
+import { useToast } from '@/components/ui/use-toast';
+import { Check, X, Ban, RotateCcw } from 'lucide-react';
+
+export default function Formateurs() {
+  const { items, reload } = useCollection('Profile', {}, '-created_date', 200);
+  const { toast } = useToast();
+  const [filter, setFilter] = useState('all');
+
+  const filtered = useMemo(
+    () => (filter === 'all' ? items : items.filter((p) => p.status === filter)),
+    [items, filter]
+  );
+  const counts = {
+    pending: items.filter((p) => p.status === 'pending').length,
+    active: items.filter((p) => p.status === 'active').length,
+    suspended: items.filter((p) => p.status === 'suspended').length,
+  };
+
+  const act = async (id, status) => {
+    try {
+      await base44.entities.Profile.update(id, { status });
+      toast({ title: 'Statut mis à jour' });
+      reload();
+    } catch (e) {
+      toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold text-slate-900">Formateurs & directeurs</h1>
+        <p className="text-slate-500 mt-1">Validez les demandes de compte et gérez les membres.</p>
+      </div>
+
+      <div className="grid grid-cols-3 gap-3">
+        {[['pending', 'En attente'], ['active', 'Actifs'], ['suspended', 'Suspendus']].map(([k, l]) => (
+          <div key={k} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <div className="text-xs uppercase text-slate-500 font-medium">{l}</div>
+            <div className="text-2xl font-semibold tabular-nums text-slate-900 mt-1">{counts[k]}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {[['all', 'Tous'], ['pending', 'En attente'], ['active', 'Actifs'], ['suspended', 'Suspendus'], ['rejected', 'Refusés']].map(([k, l]) => (
+          <button
+            key={k}
+            onClick={() => setFilter(k)}
+            className={`px-3 py-1.5 rounded-lg text-sm font-medium ${
+              filter === k ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            {l}
+          </button>
+        ))}
+      </div>
+
+      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
+              <tr>
+                <th className="text-left font-medium px-5 py-2.5">Nom</th>
+                <th className="text-left font-medium px-5 py-2.5">Email</th>
+                <th className="text-left font-medium px-5 py-2.5">Rôle</th>
+                <th className="text-left font-medium px-5 py-2.5">Demande</th>
+                <th className="text-left font-medium px-5 py-2.5">Statut</th>
+                <th className="text-left font-medium px-5 py-2.5">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filtered.map((p) => (
+                <tr key={p.id} className="hover:bg-slate-50">
+                  <td className="px-5 py-3 font-medium text-slate-900">{p.first_name} {p.last_name}</td>
+                  <td className="px-5 py-3 text-slate-600">{p.email}</td>
+                  <td className="px-5 py-3 text-slate-600">{businessRoleLabel(p.business_role)}</td>
+                  <td className="px-5 py-3 text-slate-600 tabular-nums">{formatDateShort(p.created_date)}</td>
+                  <td className="px-5 py-3">
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColor(p.status)}`}>
+                      {statusLabel(p.status)}
+                    </span>
+                  </td>
+                  <td className="px-5 py-3">
+                    <div className="flex gap-1">
+                      {p.status === 'pending' && (
+                        <>
+                          <button onClick={() => act(p.id, 'active')} className="p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Valider"><Check className="w-4 h-4" /></button>
+                          <button onClick={() => act(p.id, 'rejected')} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Refuser"><X className="w-4 h-4" /></button>
+                        </>
+                      )}
+                      {p.status === 'active' && (
+                        <button onClick={() => act(p.id, 'suspended')} className="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50" title="Suspendre"><Ban className="w-4 h-4" /></button>
+                      )}
+                      {p.status === 'suspended' && (
+                        <button onClick={() => act(p.id, 'active')} className="p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Réactiver"><RotateCcw className="w-4 h-4" /></button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {filtered.length === 0 && (
+                <tr><td colSpan={6} className="px-5 py-10 text-center text-slate-400">Aucun membre.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

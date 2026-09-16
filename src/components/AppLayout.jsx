@@ -1,0 +1,122 @@
+import { useState } from 'react';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/lib/AuthContext';
+import { Bell, LogOut, User as UserIcon, ChevronDown } from 'lucide-react';
+import SolarBadge from '@/components/SolarBadge';
+import { isAdmin } from '@/lib/roles';
+
+const adminNav = [
+  { to: '/dashboard', label: 'Tableau de bord' },
+  { to: '/formateurs', label: 'Formateurs' },
+  { to: '/stages', label: 'Stages' },
+  { to: '/inscriptions', label: 'Inscriptions' },
+  { to: '/lieux', label: 'Lieux' },
+];
+const memberNav = [
+  { to: '/dashboard', label: 'Mon espace' },
+  { to: '/stages', label: 'Mes stages' },
+];
+const commonNav = [
+  { to: '/notifications', label: 'Notifications' },
+  { to: '/profil', label: 'Mon profil' },
+];
+
+export default function AppLayout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const admin = isAdmin(user);
+  const nav = [...(admin ? adminNav : memberNav), ...commonNav];
+  const initial = (user?.full_name || user?.email || '?').charAt(0).toUpperCase();
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <header className="fixed top-0 inset-x-0 z-40 bg-white border-b border-slate-200">
+        <div className="h-16 px-4 sm:px-6 flex items-center gap-4">
+          <NavLink to="/dashboard" className="flex items-center gap-2.5 shrink-0">
+            <SolarBadge className="w-9 h-9" />
+            <span className="font-semibold text-slate-900 text-lg tracking-tight">OFAC</span>
+          </NavLink>
+          <nav className="hidden md:flex items-center gap-1 ml-4 overflow-x-auto">
+            {nav.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  `px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                    isActive
+                      ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            <NavLink to="/notifications" className="relative p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Notifications">
+              <Bell className="w-5 h-5" />
+            </NavLink>
+            <div className="relative">
+              <button
+                onClick={() => setMenuOpen((o) => !o)}
+                className="flex items-center gap-2 p-1.5 pr-2 rounded-lg hover:bg-slate-100"
+              >
+                <div className="w-8 h-8 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-semibold">
+                  {initial}
+                </div>
+                <span className="hidden sm:block text-sm font-medium text-slate-700 max-w-[140px] truncate">
+                  {user?.full_name || user?.email}
+                </span>
+                <ChevronDown className="w-4 h-4 text-slate-400" />
+              </button>
+              {menuOpen && (
+                <>
+                  <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
+                  <div className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-20">
+                    <div className="px-3 py-2 border-b border-slate-100">
+                      <div className="text-sm font-medium text-slate-900 truncate">{user?.full_name || 'Membre'}</div>
+                      <div className="text-xs text-slate-500 truncate">{user?.email}</div>
+                      <div className="text-xs text-amber-600 font-medium mt-0.5">{admin ? 'Administrateur' : 'Membre'}</div>
+                    </div>
+                    <button
+                      onClick={() => { setMenuOpen(false); navigate('/profil'); }}
+                      className="w-full text-left px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                    >
+                      <UserIcon className="w-4 h-4" /> Mon profil
+                    </button>
+                    <button
+                      onClick={() => logout()}
+                      className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+                    >
+                      <LogOut className="w-4 h-4" /> Se déconnecter
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+        <nav className="md:hidden flex items-center gap-1 px-4 pb-2 overflow-x-auto">
+          {nav.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap ${
+                  isActive ? 'bg-amber-50 text-amber-700' : 'text-slate-600'
+                }`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+      </header>
+      <main className="pt-28 md:pt-20 px-4 sm:px-6 max-w-7xl mx-auto pb-20">
+        <Outlet />
+      </main>
+    </div>
+  );
+}

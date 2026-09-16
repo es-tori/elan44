@@ -1,0 +1,182 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useCollection } from '@/lib/useCollection';
+import { base44 } from '@/api/base44Client';
+import { formatEUR, formatDateShort } from '@/lib/format';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { useToast } from '@/components/ui/use-toast';
+import { Plus, ArrowRight } from 'lucide-react';
+
+const SUBTYPES = {
+  BAFA: ['BAFA Formation Générale', 'BAFA Approfondissement', 'BAFA Qualification'],
+  BAFD: ['BAFD Formation Générale', 'BAFD Perfectionnement'],
+};
+
+export default function Stages() {
+  const { items: stages, reload } = useCollection('Stage', {}, '-start_date', 100);
+  const { items: lieux } = useCollection('Lieu', {}, '-created_date', 100);
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const create = async (data) => {
+    setSaving(true);
+    try {
+      await base44.entities.Stage.create(data);
+      toast({ title: 'Stage créé' });
+      setOpen(false);
+      reload();
+    } catch (e) {
+      toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-900">Stages</h1>
+          <p className="text-slate-500 mt-1">Gérez les sessions BAFA / BAFD.</p>
+        </div>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button><Plus className="w-4 h-4 mr-2" />Nouveau stage</Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader><DialogTitle>Créer un stage</DialogTitle></DialogHeader>
+            <StageForm lieux={lieux} saving={saving} onSubmit={create} />
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
+              <tr>
+                <th className="text-left font-medium px-5 py-2.5">Code</th>
+                <th className="text-left font-medium px-5 py-2.5">Sous-type</th>
+                <th className="text-left font-medium px-5 py-2.5">Dates</th>
+                <th className="text-left font-medium px-5 py-2.5">Lieu</th>
+                <th className="text-left font-medium px-5 py-2.5">Tarif</th>
+                <th className="text-left font-medium px-5 py-2.5">Places</th>
+                <th className="text-left font-medium px-5 py-2.5">État</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {stages.map((s) => {
+                const lieu = lieux.find((l) => l.id === s.lieu_id);
+                return (
+                  <tr key={s.id} className="hover:bg-slate-50">
+                    <td className="px-5 py-3 font-mono font-medium text-slate-900">{s.code}</td>
+                    <td className="px-5 py-3 text-slate-600">{s.subtype}</td>
+                    <td className="px-5 py-3 text-slate-600 tabular-nums">{formatDateShort(s.start_date)} → {formatDateShort(s.end_date)}</td>
+                    <td className="px-5 py-3 text-slate-600">{lieu?.name || '—'}</td>
+                    <td className="px-5 py-3 text-slate-600 tabular-nums">{formatEUR(s.price)}</td>
+                    <td className="px-5 py-3 text-slate-600 tabular-nums">{s.capacity || '∞'}</td>
+                    <td className="px-5 py-3">
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${s.is_open ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
+                        {s.is_open ? 'Ouvert' : 'Fermé'}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3">
+                      <Link to={`/stages/${s.id}`} className="text-amber-600 hover:underline inline-flex items-center gap-1 text-sm">
+                        Ouvrir <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
+              {stages.length === 0 && (
+                <tr><td colSpan={8} className="px-5 py-10 text-center text-slate-400">Aucun stage.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StageForm({ lieux, onSubmit, saving }) {
+  const [form, setForm] = useState({
+    code: '', type: 'BAFA', subtype: 'BAFA Formation Générale',
+    start_date: '', end_date: '', is_discontinuous: false, break_start: '', break_end: '',
+    lieu_id: '', housing: 'Internat', price: 0, deposit: 0, capacity: '',
+    is_open: false, public_label: '', internal_notes: '',
+  });
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (!form.code || !form.start_date || !form.end_date) return;
+    onSubmit({
+      ...form,
+      price: Number(form.price) || 0,
+      deposit: Number(form.deposit) || 0,
+      capacity: form.capacity ? Number(form.capacity) : null,
+    });
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-1.5">
+          <Label>Code session *</Label>
+          <Input value={form.code} onChange={(e) => set('code', e.target.value)} placeholder="BAFA-2026-01" required />
+        </div>
+        <div className="space-y-1.5">
+          <Label>Type</Label>
+          <select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={form.type}
+            onChange={(e) => { set('type', e.target.value); set('subtype', SUBTYPES[e.target.value][0]); }}>
+            <option>BAFA</option><option>BAFD</option>
+          </select>
+        </div>
+        <div className="space-y-1.5 col-span-2">
+          <Label>Sous-type</Label>
+          <select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={form.subtype} onChange={(e) => set('subtype', e.target.value)}>
+            {SUBTYPES[form.type].map((s) => <option key={s}>{s}</option>)}
+          </select>
+        </div>
+        <div className="space-y-1.5"><Label>Début *</Label><Input type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} required /></div>
+        <div className="space-y-1.5"><Label>Fin *</Label><Input type="date" value={form.end_date} onChange={(e) => set('end_date', e.target.value)} required /></div>
+        <div className="space-y-1.5 col-span-2">
+          <Label>Lieu</Label>
+          <select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={form.lieu_id} onChange={(e) => set('lieu_id', e.target.value)}>
+            <option value="">—</option>
+            {lieux.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <Label>Hébergement</Label>
+          <select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={form.housing} onChange={(e) => set('housing', e.target.value)}>
+            <option>Internat</option><option>Externat</option>
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <Label>Places max</Label>
+          <Input type="number" min="0" value={form.capacity} onChange={(e) => set('capacity', e.target.value)} placeholder="∞" />
+        </div>
+        <div className="space-y-1.5"><Label>Tarif total (€)</Label><Input type="number" min="0" step="0.01" value={form.price} onChange={(e) => set('price', e.target.value)} /></div>
+        <div className="space-y-1.5"><Label>Acompte (€)</Label><Input type="number" min="0" step="0.01" value={form.deposit} onChange={(e) => set('deposit', e.target.value)} /></div>
+        <div className="col-span-2 flex items-center gap-6 pt-1">
+          <label className="flex items-center gap-2 text-sm text-slate-700"><Checkbox checked={form.is_open} onCheckedChange={(v) => set('is_open', !!v)} /> Ouvert aux inscriptions</label>
+          <label className="flex items-center gap-2 text-sm text-slate-700"><Checkbox checked={form.is_discontinuous} onCheckedChange={(v) => set('is_discontinuous', !!v)} /> Stage discontinu</label>
+        </div>
+        <div className="space-y-1.5 col-span-2"><Label>Libellé public</Label><Input value={form.public_label} onChange={(e) => set('public_label', e.target.value)} placeholder="Stage BAFA — Formation générale" /></div>
+        <div className="space-y-1.5 col-span-2"><Label>Notes de gestion (internes)</Label><Textarea value={form.internal_notes} onChange={(e) => set('internal_notes', e.target.value)} rows={2} /></div>
+      </div>
+      <DialogFooter>
+        <Button type="submit" disabled={saving}>{saving ? 'Création…' : 'Créer le stage'}</Button>
+      </DialogFooter>
+    </form>
+  );
+}

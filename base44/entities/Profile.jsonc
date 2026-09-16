@@ -1,0 +1,62 @@
+{
+  "name": "Profile",
+  "type": "object",
+  "properties": {
+    "first_name": {
+      "type": "string"
+    },
+    "last_name": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string",
+      "format": "email"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "civility": {
+      "type": "string"
+    },
+    "business_role": {
+      "type": "string",
+      "enum": [
+        "formateur",
+        "directeur",
+        "permanent"
+      ],
+      "default": "formateur"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "active",
+        "rejected",
+        "suspended"
+      ],
+      "default": "pending"
+    },
+    "parcours": {
+      "type": "string"
+    },
+    "avatar_url": {
+      "type": "string"
+    },
+    "change_password_required": {
+      "type": "boolean",
+      "default": false
+    },
+    "deleted_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "first_name",
+    "last_name",
+    "email",
+    "business_role",
+    "status"
+  ]
+}
