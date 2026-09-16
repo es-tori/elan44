@@ -9,6 +9,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Plus, Trash2, Pencil, ArrowUp, ArrowDown } from 'lucide-react';
 
 const FTYPES = ['text', 'longtext', 'email', 'tel', 'number', 'date', 'select', 'radio', 'checkbox', 'file', 'agreement'];
+const TYPE_LABELS = { text: 'Texte court', longtext: 'Texte long', email: 'Email', tel: 'Téléphone', number: 'Nombre', date: 'Date', select: 'Liste déroulante', radio: 'Choix unique', checkbox: 'Choix multiple', file: 'Fichier', agreement: 'Acceptation (case à cocher)' };
 
 export default function FormBuilder() {
   const { items, reload } = useCollection('InscriptionForm', {}, '-created_date', 100);
@@ -87,7 +88,7 @@ function FormEditor({ form, onClose, onSave }) {
                 <div className="flex gap-2">
                   <Input placeholder="Libellé public" value={field.label} onChange={(e) => upd(i, 'label', e.target.value)} />
                   <select className="w-36 h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={field.type} onChange={(e) => upd(i, 'type', e.target.value)}>
-                    {FTYPES.map((t) => <option key={t}>{t}</option>)}
+                    {FTYPES.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
                   </select>
                   <div className="flex flex-col">
                     <button type="button" onClick={() => move(i, -1)} className="p-1 text-slate-400 hover:text-slate-700"><ArrowUp className="w-3 h-3" /></button>
