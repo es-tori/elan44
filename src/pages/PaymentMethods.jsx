@@ -20,9 +20,18 @@ export default function PaymentMethods() {
 
   useEffect(() => {
     (async () => {
-      if (items.length === 0) {
-        try { await base44.entities.PaymentMethod.bulkCreate(DEFAULTS); reload(); } catch (e) { /* ignore */ }
-      }
+      const byKey = {};
+      const dupes = [];
+      items.forEach((m) => {
+        if (m.key) { if (byKey[m.key]) dupes.push(m); else byKey[m.key] = m; }
+      });
+      const missing = DEFAULTS.filter((d) => !byKey[d.key]);
+      if (dupes.length === 0 && missing.length === 0) return;
+      try {
+        if (dupes.length) await base44.entities.PaymentMethod.deleteMany({ id: { $in: dupes.map((d) => d.id) } });
+        if (missing.length) await base44.entities.PaymentMethod.bulkCreate(missing);
+        reload();
+      } catch (e) { /* ignore */ }
     })();
   }, [items.length]);
 

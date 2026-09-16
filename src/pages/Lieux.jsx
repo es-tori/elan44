@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { Plus, Image as ImageIcon } from 'lucide-react';
+import LieuForm from '@/components/LieuForm';
 
 export default function Lieux() {
   const { items, reload } = useCollection('Lieu', {}, '-created_date', 100);
@@ -15,6 +16,7 @@ export default function Lieux() {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [regionFilter, setRegionFilter] = useState('');
 
   const addPhoto = async (lieuId, file) => {
     try {
@@ -38,6 +40,9 @@ export default function Lieux() {
     }
   };
 
+  const regions = Array.from(new Set(items.map((l) => l.region).filter(Boolean))).sort();
+  const filtered = regionFilter ? items.filter((l) => l.region === regionFilter) : items;
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
@@ -54,8 +59,16 @@ export default function Lieux() {
         </Dialog>
       </div>
 
+      <div className="flex items-center gap-3">
+        <Label className="text-slate-500">Région</Label>
+        <select value={regionFilter} onChange={(e) => setRegionFilter(e.target.value)} className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm">
+          <option value="">Toutes</option>
+          {regions.map((r) => <option key={r} value={r}>{r}</option>)}
+        </select>
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {items.map((l) => (
+        {filtered.map((l) => (
           <div key={l.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
             <div className="font-semibold text-slate-900">{l.name}</div>
             <div className="text-sm text-slate-500 mt-1">
@@ -73,41 +86,10 @@ export default function Lieux() {
             </div>
           </div>
         ))}
-        {items.length === 0 && (
+        {filtered.length === 0 && (
           <div className="col-span-full text-center text-slate-400 py-10">Aucun lieu.</div>
         )}
       </div>
     </div>
-  );
-}
-
-function LieuForm({ onSubmit, saving }) {
-  const [form, setForm] = useState({
-    name: '', address: '', city: '', postal_code: '', region: '',
-    country: 'France', practical_info: '', internal_notes: '',
-  });
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-
-  const submit = (e) => {
-    e.preventDefault();
-    if (!form.name || !form.region) return;
-    onSubmit(form);
-  };
-
-  return (
-    <form onSubmit={submit} className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-1.5"><Label>Nom *</Label><Input value={form.name} onChange={(e) => set('name', e.target.value)} required /></div>
-        <div className="space-y-1.5"><Label>Région *</Label><Input value={form.region} onChange={(e) => set('region', e.target.value)} required /></div>
-        <div className="space-y-1.5 col-span-2"><Label>Adresse</Label><Input value={form.address} onChange={(e) => set('address', e.target.value)} /></div>
-        <div className="space-y-1.5"><Label>Code postal</Label><Input value={form.postal_code} onChange={(e) => set('postal_code', e.target.value)} /></div>
-        <div className="space-y-1.5"><Label>Ville</Label><Input value={form.city} onChange={(e) => set('city', e.target.value)} /></div>
-        <div className="space-y-1.5"><Label>Pays</Label><Input value={form.country} onChange={(e) => set('country', e.target.value)} /></div>
-        <div className="space-y-1.5 col-span-2"><Label>Informations pratiques</Label><Textarea value={form.practical_info} onChange={(e) => set('practical_info', e.target.value)} rows={2} /></div>
-      </div>
-      <DialogFooter>
-        <Button type="submit" disabled={saving}>{saving ? 'Création…' : 'Créer'}</Button>
-      </DialogFooter>
-    </form>
   );
 }

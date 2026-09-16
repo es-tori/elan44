@@ -13,6 +13,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { Plus, ArrowRight } from 'lucide-react';
+import LieuForm from '@/components/LieuForm';
 
 const SUBTYPES = {
   BAFA: ['BAFA Formation Générale', 'BAFA Approfondissement', 'BAFA Qualification'],
@@ -24,7 +25,7 @@ export default function Stages() {
   const admin = isAdmin(user);
   const [myProfile, setMyProfile] = useState(null);
   const { items: stages, reload } = useCollection('Stage', {}, '-start_date', 100);
-  const { items: lieux } = useCollection('Lieu', {}, '-created_date', 100);
+  const { items: lieux, reload: reloadLieux } = useCollection('Lieu', {}, '-created_date', 100);
   const { items: team } = useCollection('StageTeam', { profile_id: myProfile?.id }, '-assigned_date', 100);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -58,7 +59,7 @@ export default function Stages() {
           {admin && <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" />Nouveau stage</Button></DialogTrigger>}
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>Créer un stage</DialogTitle></DialogHeader>
-            <StageForm lieux={lieux} saving={saving} onSubmit={create} />
+            <StageForm lieux={lieux} reloadLieux={reloadLieux} saving={saving} onSubmit={create} />
           </DialogContent>
         </Dialog>
       </div>
@@ -113,7 +114,7 @@ export default function Stages() {
   );
 }
 
-function StageForm({ lieux, onSubmit, saving }) {
+function StageForm({ lieux, reloadLieux, onSubmit, saving }) {
   const [form, setForm] = useState({
     code: '', type: 'BAFA', subtype: 'BAFA Formation Générale',
     start_date: '', end_date: '', is_discontinuous: false, break_start: '', break_end: '',
@@ -121,6 +122,23 @@ function StageForm({ lieux, onSubmit, saving }) {
     is_open: false, public_label: '', internal_notes: '',
   });
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const [lieuOpen, setLieuOpen] = useState(false);
+  const [creatingLieu, setCreatingLieu] = useState(false);
+  const { toast } = useToast();
+  const createLieu = async (data) => {
+    setCreatingLieu(true);
+    try {
+      const l = await base44.entities.Lieu.create({ ...data, status: 'active' });
+      reloadLieux();
+      set('lieu_id', l.id);
+      setLieuOpen(false);
+      toast({ title: 'Lieu créé' });
+    } catch (e) {
+      toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
+    } finally {
+      setCreatingLieu(false);
+    }
+  };
 
   const submit = (e) => {
     e.preventDefault();
@@ -156,11 +174,20 @@ function StageForm({ lieux, onSubmit, saving }) {
         <div className="space-y-1.5"><Label>Début *</Label><Input type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} required /></div>
         <div className="space-y-1.5"><Label>Fin *</Label><Input type="date" value={form.end_date} onChange={(e) => set('end_date', e.target.value)} required /></div>
         <div className="space-y-1.5 col-span-2">
-          <Label>Lieu</Label>
+          <div className="flex items-center justify-between">
+            <Label>Lieu</Label>
+            <button type="button" onClick={() => setLieuOpen(true)} className="text-sm text-amber-600 font-medium hover:underline">+ Créer un lieu</button>
+          </div>
           <select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={form.lieu_id} onChange={(e) => set('lieu_id', e.target.value)}>
             <option value="">—</option>
             {lieux.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
+          <Dialog open={lieuOpen} onOpenChange={setLieuOpen}>
+            <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader><DialogTitle>Nouveau lieu</DialogTitle></DialogHeader>
+              <LieuForm saving={creatingLieu} submitLabel="Créer le lieu" onSubmit={createLieu} />
+            </DialogContent>
+          </Dialog>
         </div>
         <div className="space-y-1.5">
           <Label>Hébergement</Label>
@@ -178,6 +205,12 @@ function StageForm({ lieux, onSubmit, saving }) {
           <label className="flex items-center gap-2 text-sm text-slate-700"><Checkbox checked={form.is_open} onCheckedChange={(v) => set('is_open', !!v)} /> Ouvert aux inscriptions</label>
           <label className="flex items-center gap-2 text-sm text-slate-700"><Checkbox checked={form.is_discontinuous} onCheckedChange={(v) => set('is_discontinuous', !!v)} /> Stage discontinu</label>
         </div>
+        {form.is_discontinuous && (
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1.5"><Label>Début de la pause (non stage)</Label><Input type="date" value={form.break_start} onChange={(e) => set('break_start', e.target.value)} /></div>
+            <div className="space-y-1.5"><Label>Fin de la pause (non stage)</Label><Input type="date" value={form.break_end} onChange={(e) => set('break_end', e.target.value)} /></div>
+          </div>
+        )}
         <div className="space-y-1.5 col-span-2"><Label>Libellé public</Label><Input value={form.public_label} onChange={(e) => set('public_label', e.target.value)} placeholder="Stage BAFA — Formation générale" /></div>
         <div className="space-y-1.5 col-span-2"><Label>Notes de gestion (internes)</Label><Textarea value={form.internal_notes} onChange={(e) => set('internal_notes', e.target.value)} rows={2} /></div>
       </div>
