@@ -1,0 +1,23 @@
+{
+  "name": "SignatureDocumentTarget",
+  "type": "object",
+  "properties": {
+    "version_id": {
+      "type": "string"
+    },
+    "member_id": {
+      "type": "string"
+    },
+    "assigned_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "origin": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "version_id",
+    "member_id"
+  ]
+}

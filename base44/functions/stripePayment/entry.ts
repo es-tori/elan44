@@ -1,0 +1,140 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { secrets } from 'base44:runtime';
+
+const STRIPE_API = 'https://api.stripe.com/v1';
+
+export default async function (req) {
+  try {
+    const body = await req.json().catch(() => ({}));
+    const action = body.action;
+    const key = secrets.get('STRIPE_SECRET_KEY');
+
+    if (action === 'create_session') {
+      const base44 = createClientFromRequest(req);
+      const user = await base44.auth.me();
+      if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      const { inscriptionId } = body;
+      if (!inscriptionId) return Response.json({ error: 'inscriptionId requis' }, { status: 400 });
+      if (!key) return Response.json({ error: 'Stripe non configuré (clé serveur manquante).' }, { status: 503 });
+
+      const ins = await base44.asServiceRole.entities.Inscription.get(inscriptionId);
+      if (!ins) return Response.json({ error: 'Dossier introuvable' }, { status: 404 });
+      const amount = Math.max(0, Math.round(Number(ins.contract_amount || 0) * 100));
+      if (amount <= 0) return Response.json({ error: 'Montant nul, paiement non requis' }, { status: 400 });
+
+      const origin = req.headers.get('origin') || req.headers.get('referer') || 'https://ofac.app';
+      const params = new URLSearchParams();
+      params.append('mode', 'payment');
+      params.append('currency', 'eur');
+      params.append('amount', String(amount));
+      params.append('client_reference_id', ins.id);
+      params.append('metadata[inscription_id]', ins.id);
+      params.append('metadata[reference]', ins.reference || '');
+      params.append('success_url', `${origin}/paiement/retour?success=true&ins=${ins.id}`);
+      params.append('cancel_url', `${origin}/paiement/retour?cancelled=true&ins=${ins.id}`);
+
+      const res = await fetch(`${STRIPE_API}/checkout/sessions`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params.toString(),
+      });
+      const data = await res.json();
+      if (!res.ok) return Response.json({ error: data.error?.message || 'Erreur Stripe' }, { status: 502 });
+
+      const attempts = await base44.asServiceRole.entities.PaymentAttempt.filter({ inscription_id: ins.id }, '-created_date', 50);
+      const nextNum = (attempts.length || 0) + 1;
+      await base44.asServiceRole.entities.PaymentAttempt.create({
+        inscription_id: ins.id,
+        attempt_number: nextNum,
+        mode: key.startsWith('sk_live') ? 'live' : 'test',
+        amount: Number(ins.contract_amount || 0),
+        currency: 'eur',
+        idempotency_key: `cs_${data.id}`,
+        stripe_session_id: data.id,
+        status: 'created',
+      });
+
+      return Response.json({ url: data.url, sessionId: data.id });
+    }
+
+    if (action === 'webhook') {
+      const sig = req.headers.get('stripe-signature') || '';
+      const rawBody = await req.text();
+      const whSecret = secrets.get('STRIPE_WEBHOOK_SECRET');
+      if (!whSecret) return Response.json({ error: 'webhook secret manquant' }, { status: 503 });
+      const event = await verifyStripeEvent(rawBody, sig, whSecret);
+      if (!event) return Response.json({ error: 'signature invalide' }, { status: 400 });
+
+      const base44 = createClientFromRequest(req);
+      const svc = base44.asServiceRole;
+
+      if (event.type === 'checkout.session.completed' || event.type === 'payment_intent.succeeded') {
+        const obj = event.data.object;
+        const insId = obj.client_reference_id || obj.metadata?.inscription_id;
+        if (insId) {
+          const ins = await svc.entities.Inscription.get(insId);
+          if (ins) {
+            const paid = (obj.amount_total || obj.amount_received || 0) / 100;
+            await svc.entities.Inscription.update(insId, { amount_paid: paid });
+            await svc.entities.PaymentAttempt.updateMany(
+              { inscription_id: insId },
+              { $set: { status: 'succeeded' } }
+            );
+            await svc.entities.AuditLog.create({
+              actor_id: 'stripe', action: 'payment.succeeded',
+              resource: `inscription:${insId}`, result: 'ok', context: `amount=${paid}`,
+            });
+          }
+        }
+      }
+      if (event.type === 'checkout.session.expired' || event.type === 'payment_intent.payment_failed') {
+        const obj = event.data.object;
+        const insId = obj.client_reference_id || obj.metadata?.inscription_id;
+        if (insId) {
+          await svc.entities.PaymentAttempt.updateMany(
+            { inscription_id: insId, status: 'created' },
+            { $set: { status: 'failed' } }
+          );
+        }
+      }
+      return Response.json({ received: true });
+    }
+
+    if (action === 'status') {
+      const base44 = createClientFromRequest(req);
+      const user = await base44.auth.me();
+      if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      const { inscriptionId } = body;
+      const attempts = await base44.asServiceRole.entities.PaymentAttempt.filter(
+        { inscription_id: inscriptionId }, '-created_date', 10
+      );
+      return Response.json({ attempts });
+    }
+
+    return Response.json({ error: 'action inconnue' }, { status: 400 });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+}
+
+async function verifyStripeEvent(rawBody, sig, secret) {
+  const parts = sig.split(',').reduce((acc, p) => {
+    const idx = p.indexOf('=');
+    if (idx > 0) acc[p.slice(0, idx)] = p.slice(idx + 1);
+    return acc;
+  }, {});
+  const t = parts.t;
+  const v1 = parts.v1;
+  if (!t || !v1) return null;
+  const signed = `${t}.${rawBody}`;
+  const enc = new TextEncoder();
+  const cryptoKey = await crypto.subtle.importKey(
+    'raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+  );
+  const sigBytes = await crypto.subtle.sign('HMAC', cryptoKey, enc.encode(signed));
+  const computed = [...new Uint8Array(sigBytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  if (computed !== v1) return null;
+  // tolerance 5 min
+  if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return null;
+  try { return JSON.parse(rawBody); } catch { return null; }
+}

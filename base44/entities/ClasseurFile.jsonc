@@ -1,0 +1,33 @@
+{
+  "name": "ClasseurFile",
+  "type": "object",
+  "properties": {
+    "classeur_id": {
+      "type": "string"
+    },
+    "folder_id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "file_url": {
+      "type": "string"
+    },
+    "mime": {
+      "type": "string"
+    },
+    "size": {
+      "type": "number"
+    },
+    "deleted_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "classeur_id",
+    "name",
+    "file_url"
+  ]
+}

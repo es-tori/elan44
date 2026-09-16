@@ -1,0 +1,41 @@
+{
+  "name": "StageFrais",
+  "type": "object",
+  "properties": {
+    "stage_id": {
+      "type": "string"
+    },
+    "profile_id": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Transport",
+        "Alimentation",
+        "Mat\u00e9riel p\u00e9dagogique",
+        "Autres"
+      ]
+    },
+    "designation": {
+      "type": "string"
+    },
+    "ticket_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "amount": {
+      "type": "number",
+      "default": 0
+    },
+    "justificatif_url": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "stage_id",
+    "profile_id",
+    "category",
+    "amount"
+  ]
+}

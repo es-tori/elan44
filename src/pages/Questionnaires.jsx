@@ -1,0 +1,124 @@
+import { useState } from 'react';
+import { useAuth } from '@/lib/AuthContext';
+import { useCollection } from '@/lib/useCollection';
+import { base44 } from '@/api/base44Client';
+import { isAdmin } from '@/lib/roles';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { useToast } from '@/components/ui/use-toast';
+import { Link } from 'react-router-dom';
+import { Plus, Trash2, ArrowRight } from 'lucide-react';
+
+const SUBTYPES = ['BAFA Formation Générale', 'BAFA Approfondissement', 'BAFA Qualification', 'BAFD Formation Générale', 'BAFD Perfectionnement', 'F2F'];
+const QTYPES = ['text', 'longtext', 'choice', 'multiple', 'scale'];
+
+export default function Questionnaires() {
+  const { user } = useAuth();
+  const admin = isAdmin(user);
+  const { items, reload } = useCollection('Questionnaire', {}, '-created_date', 100);
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+
+  const create = async (data) => {
+    try { await base44.entities.Questionnaire.create(data); toast({ title: 'Questionnaire créé' }); setOpen(false); reload(); }
+    catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
+  };
+  const setStatus = async (id, status) => { await base44.entities.Questionnaire.update(id, { status }); reload(); };
+
+  if (!admin) {
+    // member: list published to respond
+    return (
+      <div className="space-y-6">
+        <div><h1 className="text-2xl font-semibold text-slate-900">Questionnaires</h1><p className="text-slate-500 mt-1">Questionnaires à compléter.</p></div>
+        <div className="space-y-3">
+          {items.filter((q) => q.status === 'published').map((q) => (
+            <Link key={q.id} to={`/questionnaire/${q.id}`} className="block bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:border-amber-300">
+              <div className="flex items-center justify-between">
+                <div><div className="font-semibold text-slate-900">{q.title}</div><div className="text-sm text-slate-500 mt-0.5">{q.target_subtype}</div></div>
+                <ArrowRight className="w-5 h-5 text-amber-600" />
+              </div>
+            </Link>
+          ))}
+          {items.filter((q) => q.status === 'published').length === 0 && <div className="text-slate-400 text-sm">Aucun questionnaire à compléter.</div>}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-4">
+        <div><h1 className="text-2xl font-semibold text-slate-900">Questionnaires</h1><p className="text-slate-500 mt-1">Bibliothèque de questionnaires.</p></div>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" />Nouveau</Button></DialogTrigger>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader><DialogTitle>Créer un questionnaire</DialogTitle></DialogHeader>
+            <QForm onCreate={create} />
+          </DialogContent>
+        </Dialog>
+      </div>
+      <div className="space-y-3">
+        {items.map((q) => (
+          <div key={q.id} className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex items-center justify-between gap-4">
+            <div>
+              <div className="font-semibold text-slate-900">{q.title}</div>
+              <div className="text-sm text-slate-500 mt-0.5">{q.target_subtype} · {(q.questions || []).length} question(s)</div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${q.status === 'published' ? 'bg-green-100 text-green-700' : q.status === 'draft' ? 'bg-slate-100 text-slate-500' : 'bg-red-100 text-red-700'}`}>{q.status}</span>
+              {q.status === 'draft' && <Button size="sm" variant="outline" onClick={() => setStatus(q.id, 'published')}>Diffuser</Button>}
+              {q.status === 'published' && <Button size="sm" variant="outline" onClick={() => setStatus(q.id, 'disabled')}>Désactiver</Button>}
+            </div>
+          </div>
+        ))}
+        {items.length === 0 && <div className="text-center text-slate-400 py-10">Aucun questionnaire.</div>}
+      </div>
+    </div>
+  );
+}
+
+function QForm({ onCreate }) {
+  const [form, setForm] = useState({ title: '', description: '', target_subtype: SUBTYPES[0], status: 'draft', questions: [] });
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const addQ = () => set('questions', [...form.questions, { id: `q${Date.now()}`, label: '', type: 'text', required: false, options: [] }]);
+  const updQ = (i, k, v) => set('questions', form.questions.map((q, j) => j === i ? { ...q, [k]: v } : q));
+  const delQ = (i) => set('questions', form.questions.filter((_, j) => j !== i));
+
+  const submit = (e) => { e.preventDefault(); if (!form.title) return; onCreate(form); };
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-1.5"><Label>Titre *</Label><Input value={form.title} onChange={(e) => set('title', e.target.value)} required /></div>
+        <div className="space-y-1.5"><Label>Cible</Label>
+          <select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={form.target_subtype} onChange={(e) => set('target_subtype', e.target.value)}>
+            {SUBTYPES.map((s) => <option key={s}>{s}</option>)}
+          </select>
+        </div>
+        <div className="space-y-1.5 col-span-2"><Label>Description</Label><Textarea value={form.description} onChange={(e) => set('description', e.target.value)} rows={2} /></div>
+      </div>
+      <div className="border-t border-slate-100 pt-3 space-y-3">
+        <div className="flex items-center justify-between"><Label>Questions</Label><button type="button" onClick={addQ} className="text-sm text-amber-600 font-medium hover:underline">+ Ajouter</button></div>
+        {form.questions.map((q, i) => (
+          <div key={q.id} className="border border-slate-200 rounded-lg p-3 space-y-2">
+            <div className="flex gap-2">
+              <Input placeholder="Libellé de la question" value={q.label} onChange={(e) => updQ(i, 'label', e.target.value)} />
+              <select className="w-40 h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={q.type} onChange={(e) => updQ(i, 'type', e.target.value)}>
+                {QTYPES.map((t) => <option key={t}>{t}</option>)}
+              </select>
+              <label className="flex items-center gap-1 text-xs text-slate-600 whitespace-nowrap"><input type="checkbox" checked={q.required} onChange={(e) => updQ(i, 'required', e.target.checked)} />Oblig.</label>
+              <button type="button" onClick={() => delQ(i)} className="p-2 text-red-600"><Trash2 className="w-4 h-4" /></button>
+            </div>
+            {(q.type === 'choice' || q.type === 'multiple') && (
+              <Input placeholder="Options séparées par des virgules" value={(q.options || []).join(', ')} onChange={(e) => updQ(i, 'options', e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} />
+            )}
+          </div>
+        ))}
+      </div>
+      <DialogFooter><Button type="submit">Créer</Button></DialogFooter>
+    </form>
+  );
+}

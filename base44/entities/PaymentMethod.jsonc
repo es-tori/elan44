@@ -1,0 +1,39 @@
+{
+  "name": "PaymentMethod",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string"
+    },
+    "label": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "order": {
+      "type": "number",
+      "default": 0
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "stripe",
+        "offline"
+      ],
+      "default": "offline"
+    },
+    "installments": {
+      "type": "number",
+      "default": 1
+    }
+  },
+  "required": [
+    "key",
+    "label"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "name": "StageTeam",
+  "type": "object",
+  "properties": {
+    "stage_id": {
+      "type": "string"
+    },
+    "profile_id": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "formateur",
+        "directeur"
+      ],
+      "default": "formateur"
+    },
+    "assigned_by": {
+      "type": "string"
+    },
+    "assigned_date": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "stage_id",
+    "profile_id",
+    "role"
+  ]
+}

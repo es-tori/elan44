@@ -1,0 +1,26 @@
+{
+  "name": "QuestionnaireResponse",
+  "type": "object",
+  "properties": {
+    "questionnaire_id": {
+      "type": "string"
+    },
+    "profile_id": {
+      "type": "string"
+    },
+    "stage_id": {
+      "type": "string"
+    },
+    "answers": {
+      "type": "object"
+    },
+    "submitted_date": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "questionnaire_id",
+    "profile_id"
+  ]
+}

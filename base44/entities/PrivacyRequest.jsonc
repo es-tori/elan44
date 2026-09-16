@@ -1,0 +1,52 @@
+{
+  "name": "PrivacyRequest",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "access",
+        "rectification",
+        "erasure",
+        "limitation",
+        "objection",
+        "portability"
+      ]
+    },
+    "email": {
+      "type": "string",
+      "format": "email"
+    },
+    "profile_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "new",
+        "in_progress",
+        "closed"
+      ],
+      "default": "new"
+    },
+    "received_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "details": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "type",
+    "email",
+    "status"
+  ]
+}

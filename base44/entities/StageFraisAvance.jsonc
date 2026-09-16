@@ -1,0 +1,31 @@
+{
+  "name": "StageFraisAvance",
+  "type": "object",
+  "properties": {
+    "ticket_id": {
+      "type": "string"
+    },
+    "stage_id": {
+      "type": "string"
+    },
+    "payeur_id": {
+      "type": "string"
+    },
+    "beneficiary_id": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "ticket_id",
+    "stage_id",
+    "beneficiary_id",
+    "amount"
+  ]
+}

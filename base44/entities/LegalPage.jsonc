@@ -1,0 +1,29 @@
+{
+  "name": "LegalPage",
+  "type": "object",
+  "properties": {
+    "slug": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "published",
+        "archived"
+      ],
+      "default": "draft"
+    },
+    "current_version": {
+      "type": "number",
+      "default": 1
+    }
+  },
+  "required": [
+    "slug",
+    "title"
+  ]
+}

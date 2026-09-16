@@ -1,0 +1,23 @@
+{
+  "name": "ClasseurFolder",
+  "type": "object",
+  "properties": {
+    "classeur_id": {
+      "type": "string"
+    },
+    "parent_id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "order": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "classeur_id",
+    "name"
+  ]
+}

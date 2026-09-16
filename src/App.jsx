@@ -23,6 +23,23 @@ import Inscriptions from '@/pages/Inscriptions';
 import Lieux from '@/pages/Lieux';
 import Notifications from '@/pages/Notifications';
 import MyProfile from '@/pages/MyProfile';
+import Frais from '@/pages/Frais';
+import DocumentsAdmin from '@/pages/DocumentsAdmin';
+import Signer from '@/pages/Signer';
+import Questionnaires from '@/pages/Questionnaires';
+import RespondQuestionnaire from '@/pages/RespondQuestionnaire';
+import F2f from '@/pages/F2f';
+import Classeurs from '@/pages/Classeurs';
+import LegalPages from '@/pages/LegalPages';
+import LegalPublic from '@/pages/LegalPublic';
+import PaymentMethods from '@/pages/PaymentMethods';
+import AuditLogPage from '@/pages/AuditLogPage';
+import Corbeille from '@/pages/Corbeille';
+import Rgpd from '@/pages/Rgpd';
+import MesDonnees from '@/pages/MesDonnees';
+import SuperAdmin from '@/pages/SuperAdmin';
+import Accounts from '@/pages/Accounts';
+import PaiementRetour from '@/pages/PaiementRetour';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -56,6 +73,8 @@ const AuthenticatedApp = () => {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/inscription" element={<PublicInscription />} />
+      <Route path="/paiement/retour" element={<PaiementRetour />} />
+      <Route path="/legal/:slug" element={<LegalPublic />} />
 
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route element={<AppLayout />}>
@@ -65,6 +84,21 @@ const AuthenticatedApp = () => {
           <Route path="/stages/:id" element={<StageDetail />} />
           <Route path="/inscriptions" element={<Inscriptions />} />
           <Route path="/lieux" element={<Lieux />} />
+          <Route path="/f2f" element={<F2f />} />
+          <Route path="/classeurs" element={<Classeurs />} />
+          <Route path="/questionnaires" element={<Questionnaires />} />
+          <Route path="/questionnaire/:id" element={<RespondQuestionnaire />} />
+          <Route path="/documents" element={<DocumentsAdmin />} />
+          <Route path="/a-signer" element={<Signer />} />
+          <Route path="/mes-frais/:stageId" element={<Frais />} />
+          <Route path="/moyens-paiement" element={<PaymentMethods />} />
+          <Route path="/pages-legales" element={<LegalPages />} />
+          <Route path="/journal" element={<AuditLogPage />} />
+          <Route path="/corbeille" element={<Corbeille />} />
+          <Route path="/rgpd" element={<Rgpd />} />
+          <Route path="/mes-donnees" element={<MesDonnees />} />
+          <Route path="/admin" element={<SuperAdmin />} />
+          <Route path="/comptes" element={<Accounts />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/profil" element={<MyProfile />} />
         </Route>

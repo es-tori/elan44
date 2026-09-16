@@ -1,0 +1,55 @@
+{
+  "name": "PaymentAttempt",
+  "type": "object",
+  "properties": {
+    "inscription_id": {
+      "type": "string"
+    },
+    "attempt_number": {
+      "type": "number",
+      "default": 1
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "test",
+        "live"
+      ],
+      "default": "test"
+    },
+    "amount": {
+      "type": "number",
+      "default": 0
+    },
+    "currency": {
+      "type": "string",
+      "default": "eur"
+    },
+    "idempotency_key": {
+      "type": "string"
+    },
+    "stripe_session_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "created",
+        "pending",
+        "action_required",
+        "succeeded",
+        "failed",
+        "expired"
+      ],
+      "default": "created"
+    },
+    "error": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "inscription_id",
+    "amount",
+    "status"
+  ]
+}

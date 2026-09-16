@@ -1,0 +1,20 @@
+{
+  "name": "F2fParticipant",
+  "type": "object",
+  "properties": {
+    "f2f_id": {
+      "type": "string"
+    },
+    "profile_id": {
+      "type": "string"
+    },
+    "added_date": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "f2f_id",
+    "profile_id"
+  ]
+}

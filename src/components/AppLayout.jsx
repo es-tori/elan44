@@ -11,10 +11,18 @@ const adminNav = [
   { to: '/stages', label: 'Stages' },
   { to: '/inscriptions', label: 'Inscriptions' },
   { to: '/lieux', label: 'Lieux' },
+  { to: '/f2f', label: 'F2F' },
+  { to: '/classeurs', label: 'Classeurs' },
+  { to: '/questionnaires', label: 'Questionnaires' },
+  { to: '/documents', label: 'Documents' },
+  { to: '/admin', label: 'Admin' },
 ];
 const memberNav = [
   { to: '/dashboard', label: 'Mon espace' },
   { to: '/stages', label: 'Mes stages' },
+  { to: '/a-signer', label: 'À signer' },
+  { to: '/questionnaires', label: 'Questionnaires' },
+  { to: '/mes-donnees', label: 'Mes données' },
 ];
 const commonNav = [
   { to: '/notifications', label: 'Notifications' },

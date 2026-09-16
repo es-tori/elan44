@@ -1,0 +1,31 @@
+{
+  "name": "SignatureDocumentVersion",
+  "type": "object",
+  "properties": {
+    "document_id": {
+      "type": "string"
+    },
+    "version_number": {
+      "type": "number",
+      "default": 1
+    },
+    "file_url": {
+      "type": "string"
+    },
+    "file_name": {
+      "type": "string"
+    },
+    "checksum": {
+      "type": "string"
+    },
+    "published_date": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "document_id",
+    "version_number",
+    "file_url"
+  ]
+}

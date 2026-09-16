@@ -1,0 +1,39 @@
+{
+  "name": "DocumentSignature",
+  "type": "object",
+  "properties": {
+    "target_id": {
+      "type": "string"
+    },
+    "version_id": {
+      "type": "string"
+    },
+    "member_id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "agreement_text": {
+      "type": "string"
+    },
+    "signed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "signature_url": {
+      "type": "string"
+    },
+    "archive_url": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "target_id",
+    "member_id",
+    "signed_at"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "name": "F2fSession",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "initiale",
+        "continue"
+      ],
+      "default": "initiale"
+    },
+    "level": {
+      "type": "number"
+    },
+    "theme": {
+      "type": "string"
+    },
+    "session_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "program": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "archived"
+      ],
+      "default": "active"
+    },
+    "deleted_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "type",
+    "session_date"
+  ]
+}

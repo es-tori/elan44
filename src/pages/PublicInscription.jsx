@@ -36,11 +36,10 @@ export default function PublicInscription() {
   const submit = async (e) => {
     e.preventDefault();
     if (!stage) return;
-    if (PAYMENT_METHODS.find((m) => m.key === form.payment_method)?.stripe) return;
     setSaving(true);
     try {
       const reference = `INS-${Date.now().toString(36).toUpperCase()}`;
-      await base44.entities.Inscription.create({
+      const ins = await base44.entities.Inscription.create({
         reference,
         stage_id: stage.id,
         first_name: form.first_name,
@@ -54,6 +53,11 @@ export default function PublicInscription() {
         contract_amount: stage.price,
         amount_paid: 0,
       });
+      if (form.payment_method === 'card') {
+        const res = await base44.functions.invoke('stripePayment', { action: 'create_session', inscriptionId: ins.id });
+        if (res.data?.url) { window.location.href = res.data.url; return; }
+        throw new Error(res.data?.error || 'Stripe non configuré');
+      }
       setRef(reference);
       setStep('done');
     } catch (err) {
@@ -143,29 +147,28 @@ export default function PublicInscription() {
                 {PAYMENT_METHODS.map((m) => (
                   <label
                     key={m.key}
-                    className={`flex items-center gap-3 p-3 rounded-lg border ${
+                    className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer ${
                       form.payment_method === m.key ? 'border-amber-300 bg-amber-50' : 'border-slate-200'
-                    } ${m.stripe ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
+                    }`}
                   >
                     <input
                       type="radio"
                       name="pm"
-                      checked={form.payment_method === m.key && !m.stripe}
-                      onChange={() => !m.stripe && set('payment_method', m.key)}
-                      disabled={m.stripe}
+                      checked={form.payment_method === m.key}
+                      onChange={() => set('payment_method', m.key)}
                     />
                     <span className="text-sm text-slate-700">{m.label}</span>
                     {m.stripe && (
                       <span className="text-xs text-slate-400 ml-auto flex items-center gap-1">
-                        <Lock className="w-3 h-3" /> À configurer
+                        <Lock className="w-3 h-3" /> Stripe
                       </span>
                     )}
                   </label>
                 ))}
               </div>
               <p className="text-xs text-slate-500">
-                Le paiement en ligne par carte sera disponible après configuration du connecteur Stripe.
-                Votre dossier est créé en attente ; le bureau vous contactera pour le règlement.
+                Paiement carte sécurisé via Stripe. Si la clé Stripe n'est pas encore configurée,
+                le règlement carte échouera ; choisissez un autre moyen et le bureau vous contactera.
               </p>
             </div>
 

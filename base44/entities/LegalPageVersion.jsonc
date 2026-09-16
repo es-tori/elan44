@@ -1,0 +1,28 @@
+{
+  "name": "LegalPageVersion",
+  "type": "object",
+  "properties": {
+    "page_id": {
+      "type": "string"
+    },
+    "version_number": {
+      "type": "number",
+      "default": 1
+    },
+    "content": {
+      "type": "string"
+    },
+    "published_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "author": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "page_id",
+    "version_number",
+    "content"
+  ]
+}
