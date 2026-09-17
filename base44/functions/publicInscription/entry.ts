@@ -12,7 +12,10 @@ export default async function (req) {
       }
       const stage = await svc.entities.Stage.get(body.stage_id);
       if (!stage) return Response.json({ error: 'Session introuvable' }, { status: 404 });
-      if (!stage.is_open) return Response.json({ error: 'Session fermée aux inscriptions' }, { status: 400 });
+      const MS_PER_DAY = 24 * 60 * 60 * 1000;
+      const closeLimit = stage.start_date ? new Date(new Date(stage.start_date).getTime() - 2 * MS_PER_DAY) : null;
+      const isOpen = stage.is_open && (stage.manual_reopen || !closeLimit || new Date() < closeLimit);
+      if (!isOpen) return Response.json({ error: 'Session fermée aux inscriptions' }, { status: 400 });
 
       if (stage.capacity) {
         const existing = await svc.entities.Inscription.filter({ stage_id: stage.id }, '-created_date', 500);

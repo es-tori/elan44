@@ -37,7 +37,6 @@ import AuditLogPage from '@/pages/AuditLogPage';
 import Corbeille from '@/pages/Corbeille';
 import Rgpd from '@/pages/Rgpd';
 import MesDonnees from '@/pages/MesDonnees';
-import SuperAdmin from '@/pages/SuperAdmin';
 import Accounts from '@/pages/Accounts';
 import PaiementRetour from '@/pages/PaiementRetour';
 import InscriptionSuivi from '@/pages/InscriptionSuivi';
@@ -45,8 +44,7 @@ import Diplomes from '@/pages/Diplomes';
 import FormBuilder from '@/pages/FormBuilder';
 import Identite from '@/pages/Identite';
 import Taches from '@/pages/Taches';
-import Paiements from '@/pages/Paiements';
-import RapportsFinanciers from '@/pages/RapportsFinanciers';
+import Finances from '@/pages/Finances';
 import Parametres from '@/pages/Parametres';
 
 const AuthenticatedApp = () => {
@@ -106,14 +104,12 @@ const AuthenticatedApp = () => {
           <Route path="/corbeille" element={<Corbeille />} />
           <Route path="/rgpd" element={<Rgpd />} />
           <Route path="/mes-donnees" element={<MesDonnees />} />
-          <Route path="/admin" element={<SuperAdmin />} />
           <Route path="/comptes" element={<Accounts />} />
           <Route path="/mes-diplomes" element={<Diplomes />} />
           <Route path="/formulaire-inscription" element={<FormBuilder />} />
           <Route path="/identite" element={<Identite />} />
           <Route path="/taches" element={<Taches />} />
-          <Route path="/paiements" element={<Paiements />} />
-          <Route path="/rapports-financiers" element={<RapportsFinanciers />} />
+          <Route path="/finances" element={<Finances />} />
           <Route path="/parametres" element={<Parametres />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/profil" element={<MyProfile />} />

@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 
-export default function AddressAutocomplete({ onSelect, placeholder }) {
-  const [q, setQ] = useState('');
+export default function AddressAutocomplete({ onSelect, placeholder, value, onChange }) {
+  const controlled = value !== undefined;
+  const [internalQ, setInternalQ] = useState('');
+  const q = controlled ? value : internalQ;
+  const setQ = (v) => { if (controlled) onChange?.(v); else setInternalQ(v); };
+
   const [results, setResults] = useState([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -38,12 +42,8 @@ export default function AddressAutocomplete({ onSelect, placeholder }) {
     const p = f.properties;
     const ctx = (p.context || '').split(',').map((s) => s.trim());
     const region = ctx[2] || ctx[1] || '';
-    onSelect({
-      address: p.name && p.name !== p.city ? p.name : p.label,
-      postal_code: p.postcode || '',
-      city: p.city || '',
-      region,
-    });
+    const address = p.name && p.name !== p.city ? p.name : p.label;
+    onSelect?.({ address, postal_code: p.postcode || '', city: p.city || '', region });
     setQ(p.label);
     setOpen(false);
   };

@@ -1,7 +1,7 @@
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
-import SolarBadge from '@/components/SolarBadge';
+import OrgLogo from '@/components/OrgLogo';
 import { LogIn, UserPlus, GraduationCap } from 'lucide-react';
 
 export default function PublicHome() {
@@ -11,7 +11,7 @@ export default function PublicHome() {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <header className="h-16 px-6 flex items-center gap-2.5 border-b border-slate-200 bg-white">
-        <SolarBadge className="w-9 h-9" />
+        <OrgLogo className="w-9 h-9" />
         <span className="font-semibold text-slate-900 text-lg">OFAC</span>
       </header>
       <main className="flex-1 max-w-5xl mx-auto w-full px-6 py-16 flex flex-col justify-center">

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import SolarBadge from '@/components/SolarBadge';
+import OrgLogo from '@/components/OrgLogo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -30,7 +30,7 @@ export default function InscriptionSuivi() {
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="h-16 px-6 flex items-center gap-2.5 border-b border-slate-200 bg-white">
-        <Link to="/" className="flex items-center gap-2.5"><SolarBadge className="w-9 h-9" /><span className="font-semibold text-slate-900 text-lg">OFAC</span></Link>
+        <Link to="/" className="flex items-center gap-2.5"><OrgLogo className="w-9 h-9" /><span className="font-semibold text-slate-900 text-lg">OFAC</span></Link>
       </header>
       <main className="max-w-xl mx-auto px-4 sm:px-6 py-10">
         <h1 className="text-2xl font-semibold text-slate-900">Suivi de mon dossier</h1>

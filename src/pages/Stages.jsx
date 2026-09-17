@@ -4,6 +4,7 @@ import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { isAdmin } from '@/lib/roles';
+import { effectiveOpen, autoClosed } from '@/lib/stageAccess';
 import { formatEUR, formatDateShort } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
-import { Plus, ArrowRight } from 'lucide-react';
+import { Plus, ArrowRight, Pencil, Lock, Unlock } from 'lucide-react';
 import LieuForm from '@/components/LieuForm';
 
 const SUBTYPES = {
@@ -29,6 +30,7 @@ export default function Stages() {
   const { items: team } = useCollection('StageTeam', { profile_id: myProfile?.id }, '-assigned_date', 100);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => { if (user) base44.entities.Profile.filter({ created_by_id: user.id }, '-created_date', 1).then((r) => setMyProfile(r[0] || null)); }, [user]);
@@ -37,8 +39,8 @@ export default function Stages() {
   const create = async (data) => {
     setSaving(true);
     try {
-      await base44.entities.Stage.create(data);
-      toast({ title: 'Stage créé' });
+      await base44.entities.Stage.create({ ...data, is_open: true, manual_reopen: false });
+      toast({ title: 'Stage créé et ouvert aux inscriptions' });
       setOpen(false);
       reload();
     } catch (e) {
@@ -48,12 +50,40 @@ export default function Stages() {
     }
   };
 
+  const update = async (data) => {
+    setSaving(true);
+    try {
+      const { id, ...rest } = data;
+      await base44.entities.Stage.update(editing.id, rest);
+      toast({ title: 'Stage mis à jour' });
+      setEditing(null);
+      reload();
+    } catch (e) {
+      toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleOpen = async (s, forceOpen) => {
+    try {
+      await base44.entities.Stage.update(s.id, {
+        is_open: forceOpen,
+        manual_reopen: forceOpen, // une réouverture manuelle force l'ouverture
+      });
+      toast({ title: forceOpen ? 'Stage rouvert' : 'Stage fermé' });
+      reload();
+    } catch (e) {
+      toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">Stages</h1>
-          <p className="text-slate-500 mt-1">Gérez les sessions BAFA / BAFD.</p>
+          <p className="text-slate-500 mt-1">Gérez les sessions BAFA / BAFD. Ouverture auto à la création, fermeture auto 2 jours avant le début.</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           {admin && <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" />Nouveau stage</Button></DialogTrigger>}
@@ -82,6 +112,8 @@ export default function Stages() {
             <tbody className="divide-y divide-slate-100">
               {visibleStages.map((s) => {
                 const lieu = lieux.find((l) => l.id === s.lieu_id);
+                const open = effectiveOpen(s);
+                const closed = autoClosed(s);
                 return (
                   <tr key={s.id} className="hover:bg-slate-50">
                     <td className="px-5 py-3 font-mono font-medium text-slate-900">{s.code}</td>
@@ -91,14 +123,26 @@ export default function Stages() {
                     <td className="px-5 py-3 text-slate-600 tabular-nums">{formatEUR(s.price)}</td>
                     <td className="px-5 py-3 text-slate-600 tabular-nums">{s.capacity || '∞'}</td>
                     <td className="px-5 py-3">
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${s.is_open ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
-                        {s.is_open ? 'Ouvert' : 'Fermé'}
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${open ? 'bg-green-100 text-green-700' : closed ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>
+                        {open ? 'Ouvert' : closed ? 'Fermé auto' : 'Fermé'}
                       </span>
                     </td>
                     <td className="px-5 py-3">
-                      <Link to={`/stages/${s.id}`} className="text-amber-600 hover:underline inline-flex items-center gap-1 text-sm">
-                        Ouvrir <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
+                      <div className="flex items-center gap-1">
+                        <Link to={`/stages/${s.id}`} className="text-amber-600 hover:underline inline-flex items-center gap-1 text-sm">
+                          Ouvrir <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                        {admin && (
+                          <>
+                            <button onClick={() => setEditing(s)} className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800" title="Modifier"><Pencil className="w-4 h-4" /></button>
+                            {open ? (
+                              <button onClick={() => toggleOpen(s, false)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Fermer"><Lock className="w-4 h-4" /></button>
+                            ) : (
+                              <button onClick={() => toggleOpen(s, true)} className="p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Rouvrir"><Unlock className="w-4 h-4" /></button>
+                            )}
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -110,21 +154,40 @@ export default function Stages() {
           </table>
         </div>
       </div>
+
+      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Modifier le stage</DialogTitle></DialogHeader>
+          {editing && <StageForm lieux={lieux} reloadLieux={reloadLieux} saving={saving} initial={editing} onSubmit={update} />}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
-function StageForm({ lieux, reloadLieux, onSubmit, saving }) {
+function StageForm({ lieux, reloadLieux, onSubmit, saving, initial }) {
   const [form, setForm] = useState({
-    code: '', type: 'BAFA', subtype: 'BAFA Formation Générale',
-    start_date: '', end_date: '', is_discontinuous: false, break_start: '', break_end: '',
-    lieu_id: '', housing: 'Internat', price: 0, deposit: 0, capacity: '',
-    is_open: false, public_label: '', internal_notes: '',
+    code: initial?.code || '',
+    type: initial?.type || 'BAFA',
+    subtype: initial?.subtype || 'BAFA Formation Générale',
+    start_date: initial?.start_date || '',
+    end_date: initial?.end_date || '',
+    is_discontinuous: initial?.is_discontinuous || false,
+    break_start: initial?.break_start || '',
+    break_end: initial?.break_end || '',
+    lieu_id: initial?.lieu_id || '',
+    housing: initial?.housing || 'Internat',
+    price: initial?.price ?? 0,
+    deposit: initial?.deposit ?? 0,
+    capacity: initial?.capacity ?? '',
+    public_label: initial?.public_label || '',
+    internal_notes: initial?.internal_notes || '',
   });
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const [lieuOpen, setLieuOpen] = useState(false);
   const [creatingLieu, setCreatingLieu] = useState(false);
   const { toast } = useToast();
+
   const createLieu = async (data) => {
     setCreatingLieu(true);
     try {
@@ -140,9 +203,15 @@ function StageForm({ lieux, reloadLieux, onSubmit, saving }) {
     }
   };
 
+  const endBeforeStart = form.start_date && form.end_date && form.end_date < form.start_date;
+
   const submit = (e) => {
     e.preventDefault();
     if (!form.code || !form.start_date || !form.end_date) return;
+    if (endBeforeStart) {
+      toast({ title: 'Dates invalides', description: 'La fin du stage doit être après le début.', variant: 'destructive' });
+      return;
+    }
     onSubmit({
       ...form,
       price: Number(form.price) || 0,
@@ -172,7 +241,19 @@ function StageForm({ lieux, reloadLieux, onSubmit, saving }) {
           </select>
         </div>
         <div className="space-y-1.5"><Label>Début *</Label><Input type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} required /></div>
-        <div className="space-y-1.5"><Label>Fin *</Label><Input type="date" value={form.end_date} onChange={(e) => set('end_date', e.target.value)} required /></div>
+        <div className="space-y-1.5"><Label>Fin *</Label><Input type="date" value={form.end_date} min={form.start_date || undefined} onChange={(e) => set('end_date', e.target.value)} required /></div>
+        {endBeforeStart && (
+          <p className="col-span-2 text-xs text-red-600 -mt-2">La fin du stage doit être postérieure au début.</p>
+        )}
+        <div className="col-span-2">
+          <label className="flex items-center gap-2 text-sm text-slate-700"><Checkbox checked={form.is_discontinuous} onCheckedChange={(v) => set('is_discontinuous', !!v)} /> Stage discontinu</label>
+        </div>
+        {form.is_discontinuous && (
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1.5"><Label>Début de la pause (non stage)</Label><Input type="date" value={form.break_start} onChange={(e) => set('break_start', e.target.value)} /></div>
+            <div className="space-y-1.5"><Label>Fin de la pause (non stage)</Label><Input type="date" value={form.break_end} onChange={(e) => set('break_end', e.target.value)} /></div>
+          </div>
+        )}
         <div className="space-y-1.5 col-span-2">
           <div className="flex items-center justify-between">
             <Label>Lieu</Label>
@@ -201,21 +282,11 @@ function StageForm({ lieux, reloadLieux, onSubmit, saving }) {
         </div>
         <div className="space-y-1.5"><Label>Tarif total (€)</Label><Input type="number" min="0" step="0.01" value={form.price} onChange={(e) => set('price', e.target.value)} /></div>
         <div className="space-y-1.5"><Label>Acompte (€)</Label><Input type="number" min="0" step="0.01" value={form.deposit} onChange={(e) => set('deposit', e.target.value)} /></div>
-        <div className="col-span-2 flex items-center gap-6 pt-1">
-          <label className="flex items-center gap-2 text-sm text-slate-700"><Checkbox checked={form.is_open} onCheckedChange={(v) => set('is_open', !!v)} /> Ouvert aux inscriptions</label>
-          <label className="flex items-center gap-2 text-sm text-slate-700"><Checkbox checked={form.is_discontinuous} onCheckedChange={(v) => set('is_discontinuous', !!v)} /> Stage discontinu</label>
-        </div>
-        {form.is_discontinuous && (
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5"><Label>Début de la pause (non stage)</Label><Input type="date" value={form.break_start} onChange={(e) => set('break_start', e.target.value)} /></div>
-            <div className="space-y-1.5"><Label>Fin de la pause (non stage)</Label><Input type="date" value={form.break_end} onChange={(e) => set('break_end', e.target.value)} /></div>
-          </div>
-        )}
         <div className="space-y-1.5 col-span-2"><Label>Libellé public</Label><Input value={form.public_label} onChange={(e) => set('public_label', e.target.value)} placeholder="Stage BAFA — Formation générale" /></div>
         <div className="space-y-1.5 col-span-2"><Label>Notes de gestion (internes)</Label><Textarea value={form.internal_notes} onChange={(e) => set('internal_notes', e.target.value)} rows={2} /></div>
       </div>
       <DialogFooter>
-        <Button type="submit" disabled={saving}>{saving ? 'Création…' : 'Créer le stage'}</Button>
+        <Button type="submit" disabled={saving}>{saving ? 'Enregistrement…' : initial ? 'Enregistrer' : 'Créer le stage'}</Button>
       </DialogFooter>
     </form>
   );

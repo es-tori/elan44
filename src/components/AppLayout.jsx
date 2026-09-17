@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { Bell, LogOut, User as UserIcon, ChevronDown } from 'lucide-react';
-import SolarBadge from '@/components/SolarBadge';
+import OrgLogo from '@/components/OrgLogo';
 import { isAdmin } from '@/lib/roles';
 
 const adminNav1 = [
@@ -14,13 +14,11 @@ const adminNav1 = [
   { to: '/formulaire-inscription', label: 'Formulaire' },
 ];
 const adminNav2 = [
-  { to: '/paiements', label: 'Paiements' },
-  { to: '/rapports-financiers', label: 'Finances' },
+  { to: '/finances', label: 'Finances' },
   { to: '/f2f', label: 'F2F' },
   { to: '/classeurs', label: 'Classeurs' },
   { to: '/questionnaires', label: 'Questionnaires' },
   { to: '/documents', label: 'Documents' },
-  { to: '/admin', label: 'Admin' },
   { to: '/parametres', label: 'Paramètres' },
 ];
 const memberNav = [
@@ -56,7 +54,7 @@ export default function AppLayout() {
       <header className="fixed top-0 inset-x-0 z-40 bg-white border-b border-slate-200">
         <div className="h-16 px-4 sm:px-6 flex items-center gap-4">
           <NavLink to="/dashboard" className="flex items-center gap-2.5 shrink-0">
-            <SolarBadge className="w-9 h-9" />
+            <OrgLogo className="w-9 h-9" />
             <span className="font-semibold text-slate-900 text-lg tracking-tight">OFAC</span>
           </NavLink>
           <nav className="hidden md:flex items-center gap-1 ml-4">

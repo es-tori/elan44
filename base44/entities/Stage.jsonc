@@ -67,6 +67,10 @@
     },
     "is_open": {
       "type": "boolean",
+      "default": true
+    },
+    "manual_reopen": {
+      "type": "boolean",
       "default": false
     },
     "public_label": {

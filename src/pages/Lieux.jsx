@@ -2,12 +2,10 @@ import { useState } from 'react';
 import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
-import { Plus, Image as ImageIcon } from 'lucide-react';
+import { Plus, Image as ImageIcon, Pencil } from 'lucide-react';
 import LieuForm from '@/components/LieuForm';
 
 export default function Lieux() {
@@ -17,6 +15,7 @@ export default function Lieux() {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [regionFilter, setRegionFilter] = useState('');
+  const [editing, setEditing] = useState(null);
 
   const addPhoto = async (lieuId, file) => {
     try {
@@ -29,9 +28,23 @@ export default function Lieux() {
   const create = async (data) => {
     setSaving(true);
     try {
-      await base44.entities.Lieu.create(data);
+      await base44.entities.Lieu.create({ ...data, status: 'active' });
       toast({ title: 'Lieu créé' });
       setOpen(false);
+      reload();
+    } catch (e) {
+      toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const update = async (data) => {
+    setSaving(true);
+    try {
+      await base44.entities.Lieu.update(editing.id, data);
+      toast({ title: 'Lieu mis à jour' });
+      setEditing(null);
       reload();
     } catch (e) {
       toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
@@ -70,11 +83,17 @@ export default function Lieux() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {filtered.map((l) => (
           <div key={l.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-            <div className="font-semibold text-slate-900">{l.name}</div>
+            <div className="flex items-start justify-between gap-2">
+              <div className="font-semibold text-slate-900">{l.name}</div>
+              <button onClick={() => setEditing(l)} className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800" title="Modifier">
+                <Pencil className="w-4 h-4" />
+              </button>
+            </div>
             <div className="text-sm text-slate-500 mt-1">
               {l.address}{l.address && ', '}{l.postal_code} {l.city}
             </div>
             <div className="text-xs text-slate-400 mt-1">{l.region}, {l.country}</div>
+            {l.practical_info && <div className="text-xs text-slate-500 mt-2 line-clamp-2">{l.practical_info}</div>}
             <div className="mt-3 flex flex-wrap gap-2">
               {photos.filter((p) => p.lieu_id === l.id).map((p) => (
                 <img key={p.id} src={p.file_url} alt="" className="w-16 h-16 rounded-lg object-cover border border-slate-200" />
@@ -90,6 +109,13 @@ export default function Lieux() {
           <div className="col-span-full text-center text-slate-400 py-10">Aucun lieu.</div>
         )}
       </div>
+
+      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
+        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Modifier le lieu</DialogTitle></DialogHeader>
+          {editing && <LieuForm initial={editing} saving={saving} submitLabel="Enregistrer" onSubmit={update} />}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

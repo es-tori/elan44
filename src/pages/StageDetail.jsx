@@ -4,7 +4,8 @@ import { base44 } from '@/api/base44Client';
 import { formatEUR, formatDate, statusColor, statusLabel } from '@/lib/format';
 import { useCollection } from '@/lib/useCollection';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, MapPin, UserPlus, UserMinus, Receipt } from 'lucide-react';
+import { ArrowLeft, MapPin, UserPlus, UserMinus, Receipt, Lock, Unlock } from 'lucide-react';
+import { effectiveOpen, autoClosed } from '@/lib/stageAccess';
 
 export default function StageDetail() {
   const { id } = useParams();
@@ -27,6 +28,12 @@ export default function StageDetail() {
     reloadTeam();
   };
   const removeMember = async (tid) => { await base44.entities.StageTeam.delete(tid); reloadTeam(); };
+  const toggleOpen = async (s, forceOpen) => {
+    try {
+      await base44.entities.Stage.update(s.id, { is_open: forceOpen, manual_reopen: forceOpen });
+      setStage({ ...s, is_open: forceOpen, manual_reopen: forceOpen });
+    } catch (e) { /* ignore */ }
+  };
 
   if (loading) return <div className="text-slate-400">Chargement…</div>;
   if (!stage) return <div className="text-slate-500">Stage introuvable. <Link to="/stages" className="text-amber-600">Retour</Link></div>;
@@ -45,7 +52,12 @@ export default function StageDetail() {
           </div>
           <div className="text-right">
             <div className="text-2xl font-semibold tabular-nums text-slate-900">{formatEUR(stage.price)}</div>
-            <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${stage.is_open ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>{stage.is_open ? 'Ouvert' : 'Fermé'}</span>
+            <div className="flex items-center gap-2 justify-end">
+              <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${effectiveOpen(stage) ? 'bg-green-100 text-green-700' : autoClosed(stage) ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>{effectiveOpen(stage) ? 'Ouvert' : autoClosed(stage) ? 'Fermé auto' : 'Fermé'}</span>
+              <button onClick={() => toggleOpen(stage, !effectiveOpen(stage))} className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100" title={effectiveOpen(stage) ? 'Fermer' : 'Rouvrir'}>
+                {effectiveOpen(stage) ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
         </div>
       </div>
