@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
@@ -11,17 +11,11 @@ import OrgLogo from '@/components/OrgLogo';
 import { formatEUR, formatDate } from '@/lib/format';
 import { CheckCircle2, ArrowLeft, Lock } from 'lucide-react';
 
-const PAYMENT_METHODS = [
-  { key: 'card', label: 'Carte bancaire', stripe: true },
-  { key: 'cash', label: 'Espèces', stripe: false },
-  { key: 'aid', label: 'Aide (CAF / MSA / CE)', stripe: false },
-  { key: 'structure', label: 'Ma structure paie pour moi', stripe: false },
-];
-
 export default function PublicInscription() {
   const { items: stages } = useCollection('Stage', { is_open: true }, 'start_date', 100);
   const { items: lieux } = useCollection('Lieu', {}, '-created_date', 100);
   const { items: forms } = useCollection('InscriptionForm', { is_active: true, is_default: true }, '-created_date', 1);
+  const { items: payMethods } = useCollection('PaymentMethod', { is_active: true }, 'order', 50);
   const defaultForm = forms[0];
   const extraFields = (defaultForm?.fields || []).filter((f) => !['first_name', 'last_name', 'email', 'phone', 'birth_date', 'message'].includes(f.id));
 
@@ -30,10 +24,14 @@ export default function PublicInscription() {
   const [stage, setStage] = useState(null);
   const [saving, setSaving] = useState(false);
   const [ref, setRef] = useState('');
-  const [form, setForm] = useState({ first_name: '', last_name: '', email: '', phone: '', birth_date: '', message: '', payment_method: 'cash' });
+  const [form, setForm] = useState({ first_name: '', last_name: '', email: '', phone: '', birth_date: '', message: '', payment_method: '' });
   const [dynamic, setDynamic] = useState({});
   const [consents, setConsents] = useState({});
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  useEffect(() => {
+    if (!form.payment_method && payMethods.length) set('payment_method', payMethods[0].key);
+  }, [payMethods.length]);
 
   const lieu = (id) => lieux.find((l) => l.id === id);
 
@@ -58,7 +56,8 @@ export default function PublicInscription() {
       });
       if (res.data?.error) throw new Error(res.data.error);
       const insId = res.data.id;
-      if (form.payment_method === 'card') {
+      const selected = payMethods.find((m) => m.key === form.payment_method);
+      if (selected?.type === 'stripe') {
         const pay = await base44.functions.invoke('stripePayment', { action: 'create_session', inscriptionId: insId });
         if (pay.data?.url) { window.location.href = pay.data.url; return; }
         throw new Error(pay.data?.error || 'Stripe non configuré');
@@ -173,15 +172,16 @@ export default function PublicInscription() {
             <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-3">
               <h2 className="font-semibold text-slate-900">Mode de règlement</h2>
               <div className="space-y-2">
-                {PAYMENT_METHODS.map((m) => (
+                {payMethods.map((m) => (
                   <label key={m.key} className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer ${form.payment_method === m.key ? 'border-amber-300 bg-amber-50' : 'border-slate-200'}`}>
                     <input type="radio" name="pm" checked={form.payment_method === m.key} onChange={() => set('payment_method', m.key)} />
                     <span className="text-sm text-slate-700">{m.label}</span>
-                    {m.stripe && <span className="text-xs text-slate-400 ml-auto flex items-center gap-1"><Lock className="w-3 h-3" /> Stripe</span>}
+                    {m.type === 'stripe' && <span className="text-xs text-slate-400 ml-auto flex items-center gap-1"><Lock className="w-3 h-3" /> Stripe</span>}
                   </label>
                 ))}
+                {payMethods.length === 0 && <div className="text-sm text-slate-400">Aucun moyen de paiement configuré.</div>}
               </div>
-              <p className="text-xs text-slate-500">Paiement carte sécurisé via Stripe. Si la clé Stripe n'est pas encore configurée, le règlement carte échouera ; choisissez un autre moyen.</p>
+              <p className="text-xs text-slate-500">Paiement carte sécurisé via Stripe. Pour les autres moyens, le bureau vous contactera pour le règlement.</p>
             </div>
 
             <div className="flex items-start gap-2 text-xs text-slate-500">

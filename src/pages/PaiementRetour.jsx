@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import SolarBadge from '@/components/SolarBadge';
+import OrgLogo from '@/components/OrgLogo';
 import { CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 
 export default function PaiementRetour() {
@@ -35,7 +35,7 @@ export default function PaiementRetour() {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <header className="h-16 px-6 flex items-center gap-2.5 border-b border-slate-200 bg-white">
-        <Link to="/" className="flex items-center gap-2.5"><SolarBadge className="w-9 h-9" /><span className="font-semibold text-slate-900 text-lg">OFAC</span></Link>
+        <Link to="/" className="flex items-center gap-2.5"><OrgLogo className="w-9 h-9" /><span className="font-semibold text-slate-900 text-lg">OFAC</span></Link>
       </header>
       <main className="flex-1 flex items-center justify-center px-6">
         <div className="bg-white border border-slate-200 rounded-xl p-8 shadow-sm text-center max-w-md w-full">

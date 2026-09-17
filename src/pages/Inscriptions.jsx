@@ -3,7 +3,7 @@ import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
 import { formatEUR, formatDateShort, statusColor, statusLabel } from '@/lib/format';
 import { useToast } from '@/components/ui/use-toast';
-import { Check, X, Mail, Download } from 'lucide-react';
+import { Check, X, Mail, Download, Banknote } from 'lucide-react';
 import { downloadCSV, downloadPDF } from '@/lib/exports';
 
 const TABS = [
@@ -51,6 +51,17 @@ export default function Inscriptions() {
     window.location.href = `mailto:${i.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     await base44.entities.Relance.create({ inscription_id: i.id, sent_date: new Date().toISOString(), method: 'email', status: 'prepared' });
     toast({ title: 'Relance préparée' });
+  };
+
+  const encaisser = async (i) => {
+    if (!window.confirm(`Marquer ce dossier comme entièrement payé (${formatEUR(i.contract_amount)}) ?`)) return;
+    try {
+      await base44.entities.Inscription.update(i.id, { amount_paid: i.contract_amount });
+      toast({ title: 'Paiement enregistré' });
+      reload();
+    } catch (e) {
+      toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
+    }
   };
 
   const exportData = (type) => {
@@ -116,13 +127,18 @@ export default function Inscriptions() {
                     <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColor(i.status)}`}>{statusLabel(i.status)}</span>
                   </td>
                   <td className="px-5 py-3">
-                    {i.status === 'pending' && (
-                      <div className="flex gap-1">
-                        <button onClick={() => act(i.id, 'validated')} className="p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Valider"><Check className="w-4 h-4" /></button>
-                        <button onClick={() => act(i.id, 'rejected')} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Refuser"><X className="w-4 h-4" /></button>
-                        <button onClick={() => relance(i)} className="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50" title="Préparer une relance"><Mail className="w-4 h-4" /></button>
-                      </div>
-                    )}
+                    <div className="flex gap-1">
+                      {i.status === 'pending' && (
+                        <>
+                          <button onClick={() => act(i.id, 'validated')} className="p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Valider"><Check className="w-4 h-4" /></button>
+                          <button onClick={() => act(i.id, 'rejected')} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Refuser"><X className="w-4 h-4" /></button>
+                          <button onClick={() => relance(i)} className="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50" title="Préparer une relance"><Mail className="w-4 h-4" /></button>
+                        </>
+                      )}
+                      {(i.contract_amount || 0) - (i.amount_paid || 0) > 0 && (
+                        <button onClick={() => encaisser(i)} className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50" title="Encaisser (règlement hors ligne)"><Banknote className="w-4 h-4" /></button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
