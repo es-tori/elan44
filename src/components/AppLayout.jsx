@@ -1,24 +1,25 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
-import { Bell, LogOut, User as UserIcon, ChevronDown } from 'lucide-react';
+import { Bell, LogOut, User as UserIcon, ChevronDown, FileText } from 'lucide-react';
 import OrgLogo from '@/components/OrgLogo';
 import { isAdmin } from '@/lib/roles';
 
-const adminNav1 = [
-  { to: '/dashboard', label: 'Tableau de bord' },
-  { to: '/formateurs', label: 'Formateurs' },
-  { to: '/stages', label: 'Stages' },
-  { to: '/inscriptions', label: 'Inscriptions' },
-  { to: '/lieux', label: 'Lieux' },
-  { to: '/formulaire-inscription', label: 'Formulaire' },
-];
-const adminNav2 = [
-  { to: '/finances', label: 'Finances' },
-  { to: '/f2f', label: 'F2F' },
-  { to: '/classeurs', label: 'Classeurs' },
+const formulairesSub = [
+  { to: '/formulaire-inscription', label: "Formulaires d'inscription" },
   { to: '/questionnaires', label: 'Questionnaires' },
   { to: '/documents', label: 'Documents' },
+];
+const adminNav = [
+  { to: '/dashboard', label: 'Tableau de bord' },
+  { to: '/inscriptions', label: 'Inscriptions' },
+  { to: '/stages', label: 'Stages' },
+  { to: '/formateurs', label: 'Formateurs' },
+  { to: '/f2f', label: 'F2F' },
+  { to: '/classeurs', label: 'Classeurs' },
+  { to: '/finances', label: 'Finances' },
+  { to: '/lieux', label: 'Lieux' },
+  { dropdown: true, label: 'Formulaires', items: formulairesSub },
   { to: '/parametres', label: 'Paramètres' },
 ];
 const memberNav = [
@@ -44,9 +45,8 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const admin = isAdmin(user);
-  const nav1 = admin ? adminNav1 : memberNav;
-  const nav2 = admin ? adminNav2 : [];
-  const nav = [...nav1, ...nav2, ...commonNav];
+  const nav = admin ? adminNav : memberNav;
+  const mobileNav = [...nav.flatMap((i) => (i.dropdown ? i.items : i)), ...commonNav];
   const initial = (user?.full_name || user?.email || '?').charAt(0).toUpperCase();
 
   return (
@@ -57,11 +57,30 @@ export default function AppLayout() {
             <OrgLogo className="w-9 h-9" />
             <span className="font-semibold text-slate-900 text-lg tracking-tight">OFAC</span>
           </NavLink>
-          <nav className="hidden md:flex items-center gap-1 ml-4">
-            {nav1.map((item) => (
-              <NavLink key={item.to} to={item.to} className={({ isActive }) => navClass(isActive)}>
-                {item.label}
-              </NavLink>
+          <nav className="hidden md:flex items-center gap-0.5 ml-4">
+            {nav.map((item) => (
+              item.dropdown ? (
+                <div key={item.label} className="relative group">
+                  <button className={navClass(false)}>
+                    {item.label} <ChevronDown className="w-3 h-3 inline ml-0.5" />
+                  </button>
+                  <div className="absolute left-0 top-full pt-1 hidden group-hover:block z-50">
+                    <div className="bg-white border border-slate-200 rounded-xl shadow-lg py-1 min-w-[220px]">
+                      {item.items.map((sub) => (
+                        <NavLink key={sub.to} to={sub.to} className={({ isActive }) =>
+                          `flex items-center gap-2 px-3 py-2 text-sm ${isActive ? 'text-amber-700 bg-amber-50' : 'text-slate-700 hover:bg-slate-50'}`
+                        }>
+                          <FileText className="w-3.5 h-3.5 text-slate-400" />{sub.label}
+                        </NavLink>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <NavLink key={item.to} to={item.to} className={({ isActive }) => navClass(isActive)}>
+                  {item.label}
+                </NavLink>
+              )
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
@@ -108,17 +127,8 @@ export default function AppLayout() {
             </div>
           </div>
         </div>
-        {admin && (
-          <div className="hidden md:flex items-center gap-1 px-6 pb-2 border-t border-slate-100">
-            {nav2.map((item) => (
-              <NavLink key={item.to} to={item.to} className={({ isActive }) => navClass(isActive)}>
-                {item.label}
-              </NavLink>
-            ))}
-          </div>
-        )}
         <nav className="md:hidden flex items-center gap-1 px-4 pb-2 overflow-x-auto">
-          {nav.map((item) => (
+          {mobileNav.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -133,7 +143,7 @@ export default function AppLayout() {
           ))}
         </nav>
       </header>
-      <main className={`pt-28 ${admin ? '' : 'md:pt-20'} px-4 sm:px-6 max-w-7xl mx-auto pb-20`}>
+      <main className="pt-20 px-4 sm:px-6 max-w-7xl mx-auto pb-20">
         <Outlet />
       </main>
     </div>

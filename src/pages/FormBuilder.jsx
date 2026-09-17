@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
-import { Plus, Trash2, Pencil, ArrowUp, ArrowDown } from 'lucide-react';
+import { Plus, Trash2, Pencil, ArrowUp, ArrowDown, Copy, ExternalLink } from 'lucide-react';
 
 const FTYPES = ['text', 'longtext', 'email', 'tel', 'number', 'date', 'select', 'radio', 'checkbox', 'file', 'agreement'];
 const TYPE_LABELS = { text: 'Texte court', longtext: 'Texte long', email: 'Email', tel: 'Téléphone', number: 'Nombre', date: 'Date', select: 'Liste déroulante', radio: 'Choix unique', checkbox: 'Choix multiple', file: 'Fichier', agreement: 'Acceptation (case à cocher)' };
@@ -32,12 +32,33 @@ export default function FormBuilder() {
     catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
   };
   const toggle = async (f) => { await base44.entities.InscriptionForm.update(f.id, { is_active: !f.is_active }); reload(); };
+  const remove = async (f) => {
+    if (!window.confirm(`Supprimer le formulaire « ${f.title} » ?`)) return;
+    try { await base44.entities.InscriptionForm.delete(f.id); reload(); toast({ title: 'Formulaire supprimé' }); }
+    catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
+  };
+  const origin = window.location.origin;
+  const copyLink = (url) => { navigator.clipboard?.writeText(url); toast({ title: 'Lien copé' }); };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div><h1 className="text-2xl font-semibold text-slate-900">Formulaires d'inscription</h1><p className="text-slate-500 mt-1">Configurez les champs collectés publiquement.</p></div>
         <Button onClick={create}><Plus className="w-4 h-4 mr-2" />Nouveau formulaire</Button>
+      </div>
+      <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2.5">
+        <div className="text-sm font-semibold text-amber-900">Liens publics à partager</div>
+        {[
+          { label: 'Inscription en ligne', url: `${origin}/inscription` },
+          { label: 'Suivi de dossier', url: `${origin}/inscription/suivi` },
+        ].map((l) => (
+          <div key={l.label} className="flex items-center gap-2 text-sm">
+            <span className="text-slate-600 w-32 shrink-0">{l.label}</span>
+            <code className="text-xs bg-white px-2 py-1 rounded border border-amber-200 flex-1 truncate">{l.url}</code>
+            <button onClick={() => copyLink(l.url)} className="p-1.5 rounded-lg text-amber-700 hover:bg-amber-100" title="Copier"><Copy className="w-4 h-4" /></button>
+            <a href={l.url} target="_blank" rel="noreferrer" className="p-1.5 rounded-lg text-amber-700 hover:bg-amber-100" title="Ouvrir"><ExternalLink className="w-4 h-4" /></a>
+          </div>
+        ))}
       </div>
       <div className="space-y-3">
         {items.map((f) => (
@@ -50,6 +71,7 @@ export default function FormBuilder() {
               <Button size="sm" variant="outline" onClick={() => setEditing(f)}><Pencil className="w-4 h-4" /></Button>
               {!f.is_default && <Button size="sm" variant="outline" onClick={() => setDefault(f)}>Défaut</Button>}
               <Button size="sm" variant="outline" onClick={() => toggle(f)}>{f.is_active ? 'Désactiver' : 'Activer'}</Button>
+              <Button size="sm" variant="outline" onClick={() => remove(f)} className="text-red-600 hover:bg-red-50"><Trash2 className="w-4 h-4" /></Button>
             </div>
           </div>
         ))}
