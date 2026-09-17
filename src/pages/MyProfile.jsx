@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -6,14 +7,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
-import { isAdmin, BUSINESS_ROLES } from '@/lib/roles';
+import { isAdmin, rolesForUser, businessRoleLabel } from '@/lib/roles';
 import { statusColor, statusLabel } from '@/lib/format';
+import { Camera, Award } from 'lucide-react';
 
 export default function MyProfile() {
   const { user } = useAuth();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const { toast } = useToast();
   const admin = isAdmin(user);
 
@@ -30,6 +33,25 @@ export default function MyProfile() {
     })();
   }, [user?.id]);
 
+  const onAvatar = async (file) => {
+    setUploading(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
+      if (profile?.id) {
+        const updated = await base44.entities.Profile.update(profile.id, { avatar_url: file_url });
+        setProfile(updated);
+      } else {
+        // pré-création : on stocke temporairement
+        setProfile((p) => ({ ...(p || {}), avatar_url: file_url }));
+      }
+      toast({ title: 'Photo mise à jour' });
+    } catch (e) {
+      toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const save = async (data) => {
     setSaving(true);
     try {
@@ -40,6 +62,7 @@ export default function MyProfile() {
         const created = await base44.entities.Profile.create({
           ...data,
           email: user.email,
+          avatar_url: profile?.avatar_url || null,
           status: admin ? 'active' : 'pending',
         });
         setProfile(created);
@@ -54,41 +77,68 @@ export default function MyProfile() {
 
   if (loading) return <div className="text-slate-400">Chargement…</div>;
 
+  const avatar = profile?.avatar_url;
+  const initial = (profile?.first_name || user?.email || '?').charAt(0).toUpperCase();
+
   return (
     <div className="space-y-6 max-w-2xl">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Mon profil</h1>
-        <p className="text-slate-500 mt-1">Vos informations personnelles.</p>
+        <p className="text-slate-500 mt-1">Vos informations personnelles{admin ? ' (compte bureau)' : ' (compte formateur)'}.</p>
       </div>
       <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
         <div className="flex items-center gap-4 mb-6">
-          <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-2xl font-semibold">
-            {(profile?.first_name || user?.email || '?').charAt(0).toUpperCase()}
+          <div className="relative">
+            {avatar ? (
+              <img src={avatar} alt="" className="w-16 h-16 rounded-full object-cover border border-slate-200" />
+            ) : (
+              <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-2xl font-semibold">{initial}</div>
+            )}
+            <label className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-white border border-slate-200 flex items-center justify-center cursor-pointer hover:bg-slate-50 shadow-sm">
+              <Camera className="w-3.5 h-3.5 text-slate-600" />
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files[0] && onAvatar(e.target.files[0])} disabled={uploading} />
+            </label>
           </div>
           <div>
             <div className="font-semibold text-slate-900 text-lg">
               {profile ? `${profile.first_name} ${profile.last_name}` : 'Profil à compléter'}
             </div>
             <div className="text-sm text-slate-500">{user?.email}</div>
-            {profile?.status && (
-              <span className={`inline-block mt-1 text-xs px-2 py-0.5 rounded-full ${statusColor(profile.status)}`}>
-                {statusLabel(profile.status)}
-              </span>
-            )}
+            <div className="flex items-center gap-2 mt-1">
+              {profile?.status && (
+                <span className={`text-xs px-2 py-0.5 rounded-full ${statusColor(profile.status)}`}>{statusLabel(profile.status)}</span>
+              )}
+              {profile?.business_role && (
+                <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{businessRoleLabel(profile.business_role)}</span>
+              )}
+            </div>
           </div>
         </div>
-        <ProfileForm initial={profile} saving={saving} onSubmit={save} />
+        <ProfileForm initial={profile} saving={saving} onSubmit={save} admin={admin} />
       </div>
+
+      {!admin && (
+        <Link to="/mes-diplomes" className="block bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:border-amber-300 transition">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><Award className="w-5 h-5" /></div>
+            <div>
+              <div className="font-semibold text-slate-900">Mes diplômes BAFA / BAFD</div>
+              <div className="text-xs text-slate-500 mt-0.5">Justificatifs et renouvellement RAE</div>
+            </div>
+          </div>
+        </Link>
+      )}
     </div>
   );
 }
 
-function ProfileForm({ initial, onSubmit, saving }) {
+function ProfileForm({ initial, onSubmit, saving, admin }) {
+  const roleOptions = rolesForUser({ role: admin ? 'admin' : 'user' });
   const [form, setForm] = useState({
     first_name: initial?.first_name || '',
     last_name: initial?.last_name || '',
     phone: initial?.phone || '',
-    business_role: initial?.business_role || 'formateur',
+    business_role: initial?.business_role || roleOptions[0].value,
     parcours: initial?.parcours || '',
   });
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
@@ -106,15 +156,16 @@ function ProfileForm({ initial, onSubmit, saving }) {
         <div className="space-y-1.5"><Label>Nom *</Label><Input value={form.last_name} onChange={(e) => set('last_name', e.target.value)} required /></div>
         <div className="space-y-1.5"><Label>Téléphone</Label><Input value={form.phone} onChange={(e) => set('phone', e.target.value)} /></div>
         <div className="space-y-1.5">
-          <Label>Rôle demandé</Label>
+          <Label>Rôle</Label>
           <select
             className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm"
             value={form.business_role}
             onChange={(e) => set('business_role', e.target.value)}
             disabled={!!initial}
           >
-            {BUSINESS_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+            {roleOptions.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
           </select>
+          {initial && <p className="text-xs text-slate-400">Le rôle métier ne peut plus être modifié après création. Contactez le bureau.</p>}
         </div>
         <div className="space-y-1.5 col-span-2">
           <Label>Parcours de formation</Label>

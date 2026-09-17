@@ -106,6 +106,16 @@ function FormEditor({ form, onClose, onSave }) {
                 {field.type === 'agreement' && (
                   <Input placeholder="URL du document lié" value={field.agreement_url || ''} onChange={(e) => upd(i, 'agreement_url', e.target.value)} />
                 )}
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                  <span>Afficher si</span>
+                  <select className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs" value={field.condition?.field_id || ''} onChange={(e) => upd(i, 'condition', { ...field.condition, field_id: e.target.value, value: field.condition?.value || '' })}>
+                    <option value="">toujours</option>
+                    {(f.fields || []).filter((x, j) => j < i && ['select', 'radio', 'checkbox'].includes(x.type)).map((x) => <option key={x.id} value={x.id}>{x.label || 'Champ'}</option>)}
+                  </select>
+                  {field.condition?.field_id && (
+                    <Input className="h-8 w-40 text-xs" placeholder="réponse attendue" value={field.condition?.value || ''} onChange={(e) => upd(i, 'condition', { ...field.condition, value: e.target.value })} />
+                  )}
+                </div>
               </div>
             ))}
           </div>

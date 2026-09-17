@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
-import SolarBadge from '@/components/SolarBadge';
+import OrgLogo from '@/components/OrgLogo';
 import { formatEUR, formatDate } from '@/lib/format';
 import { CheckCircle2, ArrowLeft, Lock } from 'lucide-react';
 
@@ -100,7 +100,7 @@ export default function PublicInscription() {
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="h-16 px-6 flex items-center gap-2.5 border-b border-slate-200 bg-white">
-        <Link to="/" className="flex items-center gap-2.5"><SolarBadge className="w-9 h-9" /><span className="font-semibold text-slate-900 text-lg">OFAC</span></Link>
+        <Link to="/" className="flex items-center gap-2.5"><OrgLogo className="w-9 h-9" /><span className="font-semibold text-slate-900 text-lg">OFAC</span></Link>
       </header>
       <main className="max-w-2xl mx-auto px-4 sm:px-6 py-10">
         {step === 'choose' && (
@@ -153,19 +153,22 @@ export default function PublicInscription() {
               </div>
             </div>
 
-            {extraFields.length > 0 && (
-              <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
-                <h2 className="font-semibold text-slate-900">{defaultForm.title || 'Informations complémentaires'}</h2>
-                <div className="grid grid-cols-2 gap-4">
-                  {extraFields.map((f) => (
-                    <div key={f.id} className={`space-y-1.5 ${f.full_width ? 'col-span-2' : ''}`}>
-                      <Label>{f.label} {f.required && <span className="text-red-500">*</span>}</Label>
-                      {renderField(f)}
-                    </div>
-                  ))}
+            {(() => {
+              const visFields = extraFields.filter((f) => !f.condition || !f.condition.field_id || dynamic[f.condition.field_id] === f.condition.value);
+              return visFields.length > 0 && (
+                <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+                  <h2 className="font-semibold text-slate-900">{defaultForm.title || 'Informations complémentaires'}</h2>
+                  <div className="grid grid-cols-2 gap-4">
+                    {visFields.map((f) => (
+                      <div key={f.id} className={`space-y-1.5 ${f.full_width ? 'col-span-2' : ''}`}>
+                        <Label>{f.label} {f.required && <span className="text-red-500">*</span>}</Label>
+                        {renderField(f)}
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-3">
               <h2 className="font-semibold text-slate-900">Mode de règlement</h2>

@@ -13,14 +13,23 @@ import { formatDate } from '@/lib/format';
 import { logAction } from '@/lib/audit';
 import { Bell, Send } from 'lucide-react';
 
+const TARGETS = [
+  { value: 'all', label: 'Tous les membres' },
+  { value: 'formateurs', label: 'Formateurs' },
+  { value: 'directeurs', label: 'Directeurs' },
+  { value: 'bureau', label: 'Bureau / Permanents' },
+];
+
 export default function Notifications() {
   const { user } = useAuth();
   const admin = isAdmin(user);
   const { items, reload } = useCollection('Notification', { recipient_id: user?.id }, '-created_date', 50);
   const { items: profiles } = useCollection('Profile', { status: 'active' }, '-created_date', 200);
+  const { items: users } = useCollection('User', {}, '-created_date', 200);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState({ title: '', body: '' });
+  const [target, setTarget] = useState('all');
   const [saving, setSaving] = useState(false);
 
   const markAll = async () => {
@@ -35,11 +44,26 @@ export default function Notifications() {
     if (!msg.title) return;
     setSaving(true);
     try {
+      let recipientIds = [];
+      if (target === 'bureau') {
+        recipientIds = users.filter((u) => u.role === 'admin').map((u) => u.id);
+      } else {
+        let list = profiles;
+        if (target === 'formateurs') list = list.filter((p) => p.business_role === 'formateur');
+        if (target === 'directeurs') list = list.filter((p) => p.business_role === 'directeur');
+        recipientIds = list.map((p) => p.created_by_id).filter(Boolean);
+      }
+      recipientIds = Array.from(new Set(recipientIds));
+      if (recipientIds.length === 0) {
+        toast({ title: 'Aucun destinataire', description: 'Aucun compte ne correspond à cette cible.', variant: 'destructive' });
+        setSaving(false);
+        return;
+      }
       await base44.entities.Notification.bulkCreate(
-        profiles.map((p) => ({ recipient_id: p.created_by_id, sender_id: user.id, type: 'message', title: msg.title, body: msg.body, is_read: false }))
+        recipientIds.map((rid) => ({ recipient_id: rid, sender_id: user.id, type: 'message', title: msg.title, body: msg.body, is_read: false }))
       );
-      await logAction('notification.sent', `to:${profiles.length}members`);
-      toast({ title: 'Message envoyé' });
+      await logAction('notification.sent', `target:${target};to:${recipientIds.length}`);
+      toast({ title: 'Message envoyé', description: `${recipientIds.length} destinataire(s)` });
       setOpen(false);
       setMsg({ title: '', body: '' });
     } catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
@@ -58,8 +82,13 @@ export default function Notifications() {
             <Dialog open={open} onOpenChange={setOpen}>
               <DialogTrigger asChild><Button variant="outline"><Send className="w-4 h-4 mr-2" />Nouveau message</Button></DialogTrigger>
               <DialogContent>
-                <DialogHeader><DialogTitle>Message à tous les membres actifs</DialogTitle></DialogHeader>
+                <DialogHeader><DialogTitle>Message ciblé</DialogTitle></DialogHeader>
                 <form onSubmit={send} className="space-y-4">
+                  <div className="space-y-1.5"><Label>Destinataires</Label>
+                    <select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={target} onChange={(e) => setTarget(e.target.value)}>
+                      {TARGETS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                    </select>
+                  </div>
                   <div className="space-y-1.5"><Label>Titre *</Label><Input value={msg.title} onChange={(e) => setMsg((m) => ({ ...m, title: e.target.value }))} required /></div>
                   <div className="space-y-1.5"><Label>Message</Label><Textarea value={msg.body} onChange={(e) => setMsg((m) => ({ ...m, body: e.target.value }))} rows={4} /></div>
                   <DialogFooter><Button type="submit" disabled={saving}>{saving ? 'Envoi…' : 'Envoyer'}</Button></DialogFooter>

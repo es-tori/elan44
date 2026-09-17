@@ -11,6 +11,16 @@
     "added_date": {
       "type": "string",
       "format": "date-time"
+    },
+    "attended": {
+      "type": "boolean",
+      "default": false
+    },
+    "note": {
+      "type": "string"
+    },
+    "file_url": {
+      "type": "string"
     }
   },
   "required": [

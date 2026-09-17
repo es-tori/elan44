@@ -18,14 +18,16 @@ export default function Formateurs() {
   const { items: notes, reload: reloadNotes } = useCollection('ProfileInternalNote', { profile_id: notesFor?.id || '__none__' }, '-created_date', 50);
   const { toast } = useToast();
 
+  // Seuls les profils formateurs / directeurs sont gérés ici ; les comptes bureau (permanent) sont gérés dans « Comptes ».
+  const members = useMemo(() => items.filter((p) => p.business_role !== 'permanent'), [items]);
   const filtered = useMemo(
-    () => (filter === 'all' ? items : items.filter((p) => p.status === filter)),
-    [items, filter]
+    () => (filter === 'all' ? members : members.filter((p) => p.status === filter)),
+    [members, filter]
   );
   const counts = {
-    pending: items.filter((p) => p.status === 'pending').length,
-    active: items.filter((p) => p.status === 'active').length,
-    suspended: items.filter((p) => p.status === 'suspended').length,
+    pending: members.filter((p) => p.status === 'pending').length,
+    active: members.filter((p) => p.status === 'active').length,
+    suspended: members.filter((p) => p.status === 'suspended').length,
   };
 
   const act = async (id, status) => {

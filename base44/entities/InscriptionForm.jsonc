@@ -59,6 +59,17 @@
           },
           "agreement_url": {
             "type": "string"
+          },
+          "condition": {
+            "type": "object",
+            "properties": {
+              "field_id": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            }
           }
         }
       }

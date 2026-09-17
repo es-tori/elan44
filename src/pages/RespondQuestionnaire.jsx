@@ -27,12 +27,21 @@ export default function RespondQuestionnaire() {
 
   const set = (qid, v) => setAnswers((a) => ({ ...a, [qid]: v }));
 
+  const isVisible = (qq) => {
+    if (!qq.condition || !qq.condition.question_id) return true;
+    return answers[qq.condition.question_id] === qq.condition.equals;
+  };
+  const visibleQuestions = (q?.questions || []).filter(isVisible);
+
   const submit = async (e) => {
     e.preventDefault();
     setSaving(true);
     try {
+      // ne soumettre que les réponses aux questions visibles
+      const clean = {};
+      visibleQuestions.forEach((qq) => { if (answers[qq.id] !== undefined) clean[qq.id] = answers[qq.id]; });
       await base44.entities.QuestionnaireResponse.create({
-        questionnaire_id: id, profile_id: profile?.id, answers, submitted_date: new Date().toISOString(),
+        questionnaire_id: id, profile_id: profile?.id, answers: clean, submitted_date: new Date().toISOString(),
       });
       setSubmitted(true);
     } catch (err) { toast({ title: 'Erreur', description: err.message, variant: 'destructive' }); }
@@ -53,7 +62,7 @@ export default function RespondQuestionnaire() {
       <Link to="/questionnaires" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft className="w-4 h-4" /> Retour</Link>
       <div><h1 className="text-2xl font-semibold text-slate-900">{q.title}</h1>{q.description && <p className="text-slate-500 mt-1">{q.description}</p>}</div>
       <form onSubmit={submit} className="space-y-5">
-        {(q.questions || []).map((qq, i) => (
+        {visibleQuestions.map((qq, i) => (
           <div key={qq.id} className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-2">
             <Label>{i + 1}. {qq.label} {qq.required && <span className="text-red-500">*</span>}</Label>
             {qq.type === 'text' && <Input value={answers[qq.id] || ''} onChange={(e) => set(qq.id, e.target.value)} required={qq.required} />}
@@ -68,6 +77,7 @@ export default function RespondQuestionnaire() {
             {qq.type === 'scale' && <Input type="number" min="0" max="10" value={answers[qq.id] || ''} onChange={(e) => set(qq.id, e.target.value)} required={qq.required} />}
           </div>
         ))}
+        {visibleQuestions.length === 0 && <div className="text-slate-400 text-sm">Aucune question à afficher pour le moment.</div>}
         <Button type="submit" size="lg" disabled={saving}>{saving ? 'Envoi…' : 'Envoyer mes réponses'}</Button>
       </form>
     </div>

@@ -59,6 +59,17 @@
             "items": {
               "type": "string"
             }
+          },
+          "condition": {
+            "type": "object",
+            "properties": {
+              "question_id": {
+                "type": "string"
+              },
+              "equals": {
+                "type": "string"
+              }
+            }
           }
         }
       }

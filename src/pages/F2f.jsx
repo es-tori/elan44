@@ -8,11 +8,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { formatDateShort } from '@/lib/format';
-import { Plus, UserPlus, UserMinus } from 'lucide-react';
+import { Plus, UserPlus, UserMinus, Check, FileText, Paperclip } from 'lucide-react';
 
 export default function F2f() {
   const { items, reload } = useCollection('F2fSession', {}, '-session_date', 100);
-  const { items: participants } = useCollection('F2fParticipant', {}, '-added_date', 500);
+  const { items: participants, reload: reloadP } = useCollection('F2fParticipant', {}, '-added_date', 500);
   const { items: profiles } = useCollection('Profile', { status: 'active' }, '-created_date', 200);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -23,15 +23,21 @@ export default function F2f() {
     catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
   };
   const addParticipant = async (f2fId, profileId) => {
-    try { await base44.entities.F2fParticipant.create({ f2f_id: f2fId, profile_id: profileId, added_date: new Date().toISOString() }); reload(); }
+    try { await base44.entities.F2fParticipant.create({ f2f_id: f2fId, profile_id: profileId, added_date: new Date().toISOString() }); reloadP(); }
     catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
   };
-  const removeParticipant = async (pid) => { await base44.entities.F2fParticipant.delete(pid); reload(); };
+  const removeParticipant = async (pid) => { await base44.entities.F2fParticipant.delete(pid); reloadP(); };
+  const setAttended = async (p, v) => { try { await base44.entities.F2fParticipant.update(p.id, { attended: v }); reloadP(); } catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); } };
+  const setNote = async (p, note) => { try { await base44.entities.F2fParticipant.update(p.id, { note }); } catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); } };
+  const onFile = async (p, file) => {
+    try { const { file_url } = await base44.integrations.Core.UploadPublicFile({ file }); await base44.entities.F2fParticipant.update(p.id, { file_url }); reloadP(); toast({ title: 'Fichier ajouté' }); }
+    catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
+  };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <div><h1 className="text-2xl font-semibold text-slate-900">Formation de Formateurs</h1><p className="text-slate-500 mt-1">Sessions F2F initiales et continues.</p></div>
+        <div><h1 className="text-2xl font-semibold text-slate-900">Formation de Formateurs</h1><p className="text-slate-500 mt-1">Sessions F2F initiales et continues — présence, notes et fichiers.</p></div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" />Nouvelle session</Button></DialogTrigger>
           <DialogContent><DialogHeader><DialogTitle>Nouvelle session F2F</DialogTitle></DialogHeader><F2fForm onCreate={create} /></DialogContent>
@@ -40,12 +46,13 @@ export default function F2f() {
       <div className="space-y-3">
         {items.map((s) => {
           const parts = participants.filter((p) => p.f2f_id === s.id);
+          const present = parts.filter((p) => p.attended).length;
           return (
             <div key={s.id} className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
               <div className="flex items-center justify-between">
                 <div>
                   <div className="font-semibold text-slate-900">{s.type === 'initiale' ? `Initiale — Niveau ${s.level}` : `Continue — ${s.theme || ''}`}</div>
-                  <div className="text-sm text-slate-500 mt-0.5">{formatDateShort(s.session_date)} · {parts.length} participant(s)</div>
+                  <div className="text-sm text-slate-500 mt-0.5">{formatDateShort(s.session_date)} · {parts.length} participant(s) · {present} présent(s)</div>
                 </div>
                 <Button variant="outline" size="sm" onClick={() => setActive(active === s.id ? null : s.id)}>Participants</Button>
               </div>
@@ -55,13 +62,39 @@ export default function F2f() {
                   {parts.map((p) => {
                     const prof = profiles.find((pr) => pr.id === p.profile_id);
                     return (
-                      <div key={p.id} className="flex items-center justify-between text-sm">
-                        <span className="text-slate-700">{prof ? `${prof.first_name} ${prof.last_name}` : '—'}</span>
-                        <button onClick={() => removeParticipant(p.id)} className="text-red-600 p-1"><UserMinus className="w-4 h-4" /></button>
+                      <div key={p.id} className="border border-slate-100 rounded-lg p-3 space-y-2">
+                        <div className="flex items-center justify-between text-sm">
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => setAttended(p, !p.attended)}
+                              className={`w-5 h-5 rounded-md border flex items-center justify-center ${p.attended ? 'bg-green-600 border-green-600 text-white' : 'border-slate-300 text-transparent hover:border-green-500'}`}
+                              title="Présence"
+                            ><Check className="w-3.5 h-3.5" /></button>
+                            <span className="text-slate-800 font-medium">{prof ? `${prof.first_name} ${prof.last_name}` : '—'}</span>
+                            {p.attended && <span className="text-xs text-green-600">Présent</span>}
+                          </div>
+                          <button onClick={() => removeParticipant(p.id)} className="text-red-600 p-1"><UserMinus className="w-4 h-4" /></button>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <Input
+                            className="h-8 text-xs flex-1 min-w-[160px]"
+                            placeholder="Note / observation"
+                            defaultValue={p.note || ''}
+                            onBlur={(e) => { if ((p.note || '') !== e.target.value) setNote(p, e.target.value); }}
+                          />
+                          <label className="h-8 px-2 rounded-md border border-slate-200 flex items-center gap-1 text-xs text-slate-600 cursor-pointer hover:bg-slate-50">
+                            <Paperclip className="w-3.5 h-3.5" />
+                            {p.file_url ? 'Remplacer' : 'Fichier'}
+                            <input type="file" className="hidden" onChange={(e) => e.target.files[0] && onFile(p, e.target.files[0])} />
+                          </label>
+                          {p.file_url && (
+                            <a href={p.file_url} target="_blank" rel="noreferrer" className="h-8 px-2 rounded-md border border-slate-200 flex items-center gap-1 text-xs text-amber-600 hover:bg-amber-50"><FileText className="w-3.5 h-3.5" /> Voir</a>
+                          )}
+                        </div>
                       </div>
                     );
                   })}
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 pt-1">
                     <select className="flex-1 h-9 rounded-md border border-slate-200 bg-white px-3 text-sm" id={`sel-${s.id}`}>
                       <option value="">Ajouter un participant…</option>
                       {profiles.filter((pr) => !parts.some((p) => p.profile_id === pr.id)).map((pr) => <option key={pr.id} value={pr.id}>{pr.first_name} {pr.last_name}</option>)}

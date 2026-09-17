@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { Link } from 'react-router-dom';
-import { Plus, Trash2, ArrowRight, UserX } from 'lucide-react';
+import { Plus, Trash2, ArrowRight, UserX, Share2, Copy } from 'lucide-react';
 
 const SUBTYPES = ['BAFA Formation Générale', 'BAFA Approfondissement', 'BAFA Qualification', 'BAFD Formation Générale', 'BAFD Perfectionnement', 'F2F'];
 const QTYPES = ['text', 'longtext', 'choice', 'multiple', 'scale'];
@@ -24,6 +24,7 @@ export default function Questionnaires() {
   const [open, setOpen] = useState(false);
   const [exemptFor, setExemptFor] = useState(null);
   const [exemptForm, setExemptForm] = useState({ profile_id: '', reason: '' });
+  const [shareFor, setShareFor] = useState(null);
   const { items: exemptions, reload: reloadEx } = useCollection('QuestionnaireExemption', { questionnaire_id: exemptFor?.id || '__none__' }, '-created_date', 50);
 
   const create = async (data) => {
@@ -37,9 +38,13 @@ export default function Questionnaires() {
     catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
   };
   const revokeExemption = async (id) => { await base44.entities.QuestionnaireExemption.update(id, { status: 'revoked' }); reloadEx(); };
+  const copyLink = (id) => {
+    const url = `${window.location.origin}/questionnaire/${id}`;
+    navigator.clipboard.writeText(url);
+    toast({ title: 'Lien copié' });
+  };
 
   if (!admin) {
-    // member: list published to respond
     return (
       <div className="space-y-6">
         <div><h1 className="text-2xl font-semibold text-slate-900">Questionnaires</h1><p className="text-slate-500 mt-1">Questionnaires à compléter.</p></div>
@@ -81,12 +86,36 @@ export default function Questionnaires() {
               <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${q.status === 'published' ? 'bg-green-100 text-green-700' : q.status === 'draft' ? 'bg-slate-100 text-slate-500' : 'bg-red-100 text-red-700'}`}>{q.status}</span>
               {q.status === 'draft' && <Button size="sm" variant="outline" onClick={() => setStatus(q.id, 'published')}>Diffuser</Button>}
               {q.status === 'published' && <Button size="sm" variant="outline" onClick={() => setStatus(q.id, 'disabled')}>Désactiver</Button>}
+              <Button size="sm" variant="outline" onClick={() => setShareFor(q)}><Share2 className="w-4 h-4 mr-1" />Partager</Button>
               <Button size="sm" variant="outline" onClick={() => setExemptFor(q)}><UserX className="w-4 h-4 mr-1" />Exemptions</Button>
             </div>
           </div>
         ))}
         {items.length === 0 && <div className="text-center text-slate-400 py-10">Aucun questionnaire.</div>}
       </div>
+
+      {shareFor && (
+        <Dialog open onOpenChange={() => setShareFor(null)}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>Partager — {shareFor.title}</DialogTitle></DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <Label>Lien d'accès (membres connectés)</Label>
+                <div className="flex gap-2">
+                  <Input readOnly value={`${window.location.origin}/questionnaire/${shareFor.id}`} />
+                  <Button variant="outline" onClick={() => copyLink(shareFor.id)}><Copy className="w-4 h-4" /></Button>
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Code d'intégration (embed)</Label>
+                <Textarea readOnly rows={3} value={`<iframe src="${window.location.origin}/questionnaire/${shareFor.id}" width="100%" height="640" frameborder="0"></iframe>`} />
+              </div>
+              <p className="text-xs text-slate-500">Le lien est accessible aux membres connectés. Pour une diffusion large, diffusez le questionnaire puis partagez le lien.</p>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
       {exemptFor && (
         <Dialog open onOpenChange={() => setExemptFor(null)}>
           <DialogContent>
@@ -137,21 +166,36 @@ function QForm({ onCreate }) {
       </div>
       <div className="border-t border-slate-100 pt-3 space-y-3">
         <div className="flex items-center justify-between"><Label>Questions</Label><button type="button" onClick={addQ} className="text-sm text-amber-600 font-medium hover:underline">+ Ajouter</button></div>
-        {form.questions.map((q, i) => (
-          <div key={q.id} className="border border-slate-200 rounded-lg p-3 space-y-2">
-            <div className="flex gap-2">
-              <Input placeholder="Libellé de la question" value={q.label} onChange={(e) => updQ(i, 'label', e.target.value)} />
-              <select className="w-40 h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={q.type} onChange={(e) => updQ(i, 'type', e.target.value)}>
-                {QTYPES.map((t) => <option key={t}>{t}</option>)}
-              </select>
-              <label className="flex items-center gap-1 text-xs text-slate-600 whitespace-nowrap"><input type="checkbox" checked={q.required} onChange={(e) => updQ(i, 'required', e.target.checked)} />Oblig.</label>
-              <button type="button" onClick={() => delQ(i)} className="p-2 text-red-600"><Trash2 className="w-4 h-4" /></button>
+        {form.questions.map((q, i) => {
+          const dependents = form.questions.filter((x, j) => j < i && (x.type === 'choice' || x.type === 'multiple'));
+          return (
+            <div key={q.id} className="border border-slate-200 rounded-lg p-3 space-y-2">
+              <div className="flex gap-2">
+                <Input placeholder="Libellé de la question" value={q.label} onChange={(e) => updQ(i, 'label', e.target.value)} />
+                <select className="w-40 h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={q.type} onChange={(e) => updQ(i, 'type', e.target.value)}>
+                  {QTYPES.map((t) => <option key={t}>{t}</option>)}
+                </select>
+                <label className="flex items-center gap-1 text-xs text-slate-600 whitespace-nowrap"><input type="checkbox" checked={q.required} onChange={(e) => updQ(i, 'required', e.target.checked)} />Oblig.</label>
+                <button type="button" onClick={() => delQ(i)} className="p-2 text-red-600"><Trash2 className="w-4 h-4" /></button>
+              </div>
+              {(q.type === 'choice' || q.type === 'multiple') && (
+                <Input placeholder="Options séparées par des virgules" value={(q.options || []).join(', ')} onChange={(e) => updQ(i, 'options', e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} />
+              )}
+              {dependents.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                  <span>Afficher si</span>
+                  <select className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs" value={q.condition?.question_id || ''} onChange={(e) => updQ(i, 'condition', { ...q.condition, question_id: e.target.value, equals: q.condition?.equals || '' })}>
+                    <option value="">toujours</option>
+                    {dependents.map((d) => <option key={d.id} value={d.id}>{d.label || 'Question'}</option>)}
+                  </select>
+                  {q.condition?.question_id && (
+                    <Input className="h-8 w-40 text-xs" placeholder="réponse attendue" value={q.condition?.equals || ''} onChange={(e) => updQ(i, 'condition', { ...q.condition, equals: e.target.value })} />
+                  )}
+                </div>
+              )}
             </div>
-            {(q.type === 'choice' || q.type === 'multiple') && (
-              <Input placeholder="Options séparées par des virgules" value={(q.options || []).join(', ')} onChange={(e) => updQ(i, 'options', e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} />
-            )}
-          </div>
-        ))}
+          );
+        })}
       </div>
       <DialogFooter><Button type="submit">Créer</Button></DialogFooter>
     </form>
