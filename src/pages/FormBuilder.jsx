@@ -1,12 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
-import { Plus, Trash2, Pencil, ArrowUp, ArrowDown, Copy, ExternalLink } from 'lucide-react';
+import { Plus, Trash2, ArrowUp, ArrowDown, Copy, ExternalLink, Save } from 'lucide-react';
 
 const FTYPES = ['text', 'longtext', 'email', 'tel', 'number', 'date', 'select', 'radio', 'checkbox', 'file', 'agreement'];
 const TYPE_LABELS = { text: 'Texte court', longtext: 'Texte long', email: 'Email', tel: 'Téléphone', number: 'Nombre', date: 'Date', select: 'Liste déroulante', radio: 'Choix unique', checkbox: 'Choix multiple', file: 'Fichier', agreement: 'Acceptation (case à cocher)' };
@@ -14,38 +13,76 @@ const TYPE_LABELS = { text: 'Texte court', longtext: 'Texte long', email: 'Email
 export default function FormBuilder() {
   const { items, reload } = useCollection('InscriptionForm', {}, '-created_date', 100);
   const { toast } = useToast();
-  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(null);
+  const [saving, setSaving] = useState(false);
 
-  const create = async () => {
+  useEffect(() => {
+    if (items.length > 0 && !form) {
+      const def = items.find((f) => f.is_default) || items[0];
+      setForm({ ...def, fields: [...(def.fields || [])] });
+    }
+  }, [items.length]);
+
+  useEffect(() => {
+    if (items.length === 0 && !form) {
+      (async () => {
+        try {
+          const f = await base44.entities.InscriptionForm.create({ title: "Formulaire d'inscription", is_active: true, is_default: true, fields: [] });
+          reload();
+          setForm({ ...f, fields: [] });
+        } catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
+      })();
+    }
+  }, [items.length]);
+
+  const set = (k, v) => setForm((s) => ({ ...s, [k]: v }));
+  const save = async () => {
+    if (!form?.id) return;
+    setSaving(true);
     try {
-      const f = await base44.entities.InscriptionForm.create({ title: 'Nouveau formulaire', is_active: false, is_default: false, fields: [] });
+      await base44.entities.InscriptionForm.update(form.id, form);
+      toast({ title: 'Formulaire enregistré' });
       reload();
-      setEditing(f);
     } catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
+    setSaving(false);
   };
-  const save = async (form) => {
-    try { await base44.entities.InscriptionForm.update(editing.id, form); toast({ title: 'Enregistré' }); reload(); setEditing(null); }
+  const toggle = async () => {
+    const next = !form.is_active;
+    set('is_active', next);
+    try { await base44.entities.InscriptionForm.update(form.id, { is_active: next }); reload(); }
     catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
   };
-  const setDefault = async (f) => {
-    try { await base44.entities.InscriptionForm.updateMany({ is_default: true }, { $set: { is_default: false } }); await base44.entities.InscriptionForm.update(f.id, { is_default: true }); reload(); toast({ title: 'Formulaire par défaut' }); }
-    catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
+
+  const addField = () => set('fields', [...(form.fields || []), { id: `f${Date.now()}`, label: '', type: 'text', required: false, full_width: false, options: [] }]);
+  const upd = (i, k, v) => set('fields', (form.fields || []).map((x, j) => (j === i ? { ...x, [k]: v } : x)));
+  const del = (i) => set('fields', (form.fields || []).filter((_, j) => j !== i));
+  const move = (i, dir) => {
+    const arr = [...(form.fields || [])];
+    const j = i + dir;
+    if (j < 0 || j >= arr.length) return;
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+    set('fields', arr);
   };
-  const toggle = async (f) => { await base44.entities.InscriptionForm.update(f.id, { is_active: !f.is_active }); reload(); };
-  const remove = async (f) => {
-    if (!window.confirm(`Supprimer le formulaire « ${f.title} » ?`)) return;
-    try { await base44.entities.InscriptionForm.delete(f.id); reload(); toast({ title: 'Formulaire supprimé' }); }
-    catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
-  };
+
   const origin = window.location.origin;
   const copyLink = (url) => { navigator.clipboard?.writeText(url); toast({ title: 'Lien copé' }); };
+
+  if (!form) return <div className="text-center text-slate-400 py-20">Chargement du formulaire…</div>;
+  const fields = form.fields || [];
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <div><h1 className="text-2xl font-semibold text-slate-900">Formulaires d'inscription</h1><p className="text-slate-500 mt-1">Configurez les champs collectés publiquement.</p></div>
-        <Button onClick={create}><Plus className="w-4 h-4 mr-2" />Nouveau formulaire</Button>
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-900">Formulaire d'inscription</h1>
+          <p className="text-slate-500 mt-1">Configurez les informations collectées lors de l'inscription en ligne.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={toggle}>{form.is_active ? 'Désactiver' : 'Activer'}</Button>
+          <Button onClick={save} disabled={saving}><Save className="w-4 h-4 mr-2" />{saving ? 'Enregistrement…' : 'Enregistrer'}</Button>
+        </div>
       </div>
+
       <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2.5">
         <div className="text-sm font-semibold text-amber-900">Liens publics à partager</div>
         {[
@@ -60,90 +97,58 @@ export default function FormBuilder() {
           </div>
         ))}
       </div>
-      <div className="space-y-3">
-        {items.map((f) => (
-          <div key={f.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex items-center justify-between">
-            <div>
-              <div className="font-semibold text-slate-900">{f.title} {f.is_default && <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">Par défaut</span>}</div>
-              <div className="text-xs text-slate-500 mt-0.5">{(f.fields || []).length} champ(s) · {f.is_active ? 'Actif' : 'Inactif'}</div>
+
+      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+        <h2 className="font-semibold text-slate-900">Paramètres du formulaire</h2>
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1.5"><Label>Titre affiché aux stagiaires</Label><Input value={form.title} onChange={(e) => set('title', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label>Description</Label><Input value={form.description || ''} onChange={(e) => set('description', e.target.value)} placeholder="Texte d'aide affiché en haut du formulaire" /></div>
+        </div>
+      </div>
+
+      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold text-slate-900">Champs collectés</h2>
+          <button onClick={addField} className="text-sm text-amber-600 font-medium hover:underline">+ Ajouter un champ</button>
+        </div>
+        <p className="text-xs text-slate-500">Prénom, Nom, Email, Téléphone, Date de naissance et Message sont toujours inclus. Ajoutez ici vos champs supplémentaires avec options de réponse et conditions d'affichage.</p>
+        {fields.map((field, i) => (
+          <div key={field.id} className="border border-slate-200 rounded-lg p-3 space-y-2">
+            <div className="flex gap-2">
+              <Input placeholder="Libellé du champ" value={field.label} onChange={(e) => upd(i, 'label', e.target.value)} />
+              <select className="w-40 h-9 rounded-md border border-slate-200 bg-white px-3 text-sm" value={field.type} onChange={(e) => upd(i, 'type', e.target.value)}>
+                {FTYPES.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
+              </select>
+              <div className="flex flex-col">
+                <button type="button" onClick={() => move(i, -1)} className="p-1 text-slate-400 hover:text-slate-700"><ArrowUp className="w-3 h-3" /></button>
+                <button type="button" onClick={() => move(i, 1)} className="p-1 text-slate-400 hover:text-slate-700"><ArrowDown className="w-3 h-3" /></button>
+              </div>
+              <button type="button" onClick={() => del(i)} className="p-2 text-red-600 hover:bg-red-50 rounded"><Trash2 className="w-4 h-4" /></button>
             </div>
-            <div className="flex items-center gap-2">
-              <Button size="sm" variant="outline" onClick={() => setEditing(f)}><Pencil className="w-4 h-4" /></Button>
-              {!f.is_default && <Button size="sm" variant="outline" onClick={() => setDefault(f)}>Défaut</Button>}
-              <Button size="sm" variant="outline" onClick={() => toggle(f)}>{f.is_active ? 'Désactiver' : 'Activer'}</Button>
-              <Button size="sm" variant="outline" onClick={() => remove(f)} className="text-red-600 hover:bg-red-50"><Trash2 className="w-4 h-4" /></Button>
+            <div className="flex items-center gap-4 text-xs text-slate-600">
+              <label className="flex items-center gap-1"><input type="checkbox" checked={field.required} onChange={(e) => upd(i, 'required', e.target.checked)} />Obligatoire</label>
+              <label className="flex items-center gap-1"><input type="checkbox" checked={field.full_width} onChange={(e) => upd(i, 'full_width', e.target.checked)} />Pleine largeur</label>
+            </div>
+            {(field.type === 'select' || field.type === 'radio' || field.type === 'checkbox') && (
+              <Input placeholder="Options de réponse séparées par des virgules" value={(field.options || []).join(', ')} onChange={(e) => upd(i, 'options', e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} />
+            )}
+            {field.type === 'agreement' && (
+              <Input placeholder="URL du document lié (CG, règlement…)" value={field.agreement_url || ''} onChange={(e) => upd(i, 'agreement_url', e.target.value)} />
+            )}
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+              <span>Afficher si</span>
+              <select className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs" value={field.condition?.field_id || ''} onChange={(e) => upd(i, 'condition', { ...field.condition, field_id: e.target.value, value: field.condition?.value || '' })}>
+                <option value="">toujours</option>
+                {fields.filter((x, j) => j < i && ['select', 'radio', 'checkbox'].includes(x.type)).map((x) => <option key={x.id} value={x.id}>{x.label || 'Champ'}</option>)}
+              </select>
+              {field.condition?.field_id && (
+                <Input className="h-8 w-44 text-xs" placeholder="réponse attendue" value={field.condition?.value || ''} onChange={(e) => upd(i, 'condition', { ...field.condition, value: e.target.value })} />
+              )}
             </div>
           </div>
         ))}
-        {items.length === 0 && <div className="text-center text-slate-400 py-10">Aucun formulaire.</div>}
+        {fields.length === 0 && <div className="text-center text-slate-400 py-6 text-sm">Aucun champ supplémentaire. Cliquez sur « + Ajouter un champ » pour commencer.</div>}
       </div>
-      {editing && <FormEditor form={editing} onClose={() => setEditing(null)} onSave={save} />}
     </div>
-  );
-}
-
-function FormEditor({ form, onClose, onSave }) {
-  const [f, setF] = useState({ ...form });
-  const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
-  const addField = () => set('fields', [...(f.fields || []), { id: `f${Date.now()}`, label: '', type: 'text', required: false, full_width: false, options: [] }]);
-  const upd = (i, k, v) => set('fields', (f.fields || []).map((x, j) => j === i ? { ...x, [k]: v } : x));
-  const del = (i) => set('fields', (f.fields || []).filter((_, j) => j !== i));
-  const move = (i, dir) => {
-    const arr = [...(f.fields || [])];
-    const j = i + dir;
-    if (j < 0 || j >= arr.length) return;
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-    set('fields', arr);
-  };
-
-  return (
-    <Dialog open onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>Éditer le formulaire</DialogTitle></DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-1.5"><Label>Titre</Label><Input value={f.title} onChange={(e) => set('title', e.target.value)} /></div>
-          <div className="space-y-1.5"><Label>Description</Label><Input value={f.description || ''} onChange={(e) => set('description', e.target.value)} /></div>
-          <div className="border-t border-slate-100 pt-3 space-y-3">
-            <div className="flex items-center justify-between"><Label>Champs</Label><button onClick={addField} className="text-sm text-amber-600 font-medium hover:underline">+ Ajouter</button></div>
-            {(f.fields || []).map((field, i) => (
-              <div key={field.id} className="border border-slate-200 rounded-lg p-3 space-y-2">
-                <div className="flex gap-2">
-                  <Input placeholder="Libellé public" value={field.label} onChange={(e) => upd(i, 'label', e.target.value)} />
-                  <select className="w-36 h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={field.type} onChange={(e) => upd(i, 'type', e.target.value)}>
-                    {FTYPES.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
-                  </select>
-                  <div className="flex flex-col">
-                    <button type="button" onClick={() => move(i, -1)} className="p-1 text-slate-400 hover:text-slate-700"><ArrowUp className="w-3 h-3" /></button>
-                    <button type="button" onClick={() => move(i, 1)} className="p-1 text-slate-400 hover:text-slate-700"><ArrowDown className="w-3 h-3" /></button>
-                  </div>
-                  <button type="button" onClick={() => del(i)} className="p-2 text-red-600"><Trash2 className="w-4 h-4" /></button>
-                </div>
-                <div className="flex items-center gap-4 text-xs text-slate-600">
-                  <label className="flex items-center gap-1"><input type="checkbox" checked={field.required} onChange={(e) => upd(i, 'required', e.target.checked)} />Obligatoire</label>
-                  <label className="flex items-center gap-1"><input type="checkbox" checked={field.full_width} onChange={(e) => upd(i, 'full_width', e.target.checked)} />Pleine largeur</label>
-                </div>
-                {(field.type === 'select' || field.type === 'radio') && (
-                  <Input placeholder="Options séparées par des virgules" value={(field.options || []).join(', ')} onChange={(e) => upd(i, 'options', e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} />
-                )}
-                {field.type === 'agreement' && (
-                  <Input placeholder="URL du document lié" value={field.agreement_url || ''} onChange={(e) => upd(i, 'agreement_url', e.target.value)} />
-                )}
-                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                  <span>Afficher si</span>
-                  <select className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs" value={field.condition?.field_id || ''} onChange={(e) => upd(i, 'condition', { ...field.condition, field_id: e.target.value, value: field.condition?.value || '' })}>
-                    <option value="">toujours</option>
-                    {(f.fields || []).filter((x, j) => j < i && ['select', 'radio', 'checkbox'].includes(x.type)).map((x) => <option key={x.id} value={x.id}>{x.label || 'Champ'}</option>)}
-                  </select>
-                  {field.condition?.field_id && (
-                    <Input className="h-8 w-40 text-xs" placeholder="réponse attendue" value={field.condition?.value || ''} onChange={(e) => upd(i, 'condition', { ...field.condition, value: e.target.value })} />
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-        <DialogFooter><Button onClick={() => onSave(f)}>Enregistrer</Button></DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
