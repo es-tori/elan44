@@ -88,13 +88,16 @@ export default async function (req) {
       if (amount <= 0) return Response.json({ error: 'Solde déjà réglé' }, { status: 400 });
 
       const origin = req.headers.get('origin') || req.headers.get('referer') || 'https://elan-training-hub.base44.app';
+      const label = ins.reference ? `Inscription ${ins.reference}` : 'Inscription formation';
       const params = new URLSearchParams();
       params.append('mode', 'payment');
-      params.append('currency', 'eur');
-      params.append('amount', String(amount));
       params.append('client_reference_id', ins.id);
       params.append('metadata[inscription_id]', ins.id);
       params.append('metadata[reference]', ins.reference || '');
+      params.append('line_items[0][quantity]', '1');
+      params.append('line_items[0][price_data][currency]', 'eur');
+      params.append('line_items[0][price_data][unit_amount]', String(amount));
+      params.append('line_items[0][price_data][product_data][name]', label);
       params.append('success_url', `${origin}/paiement/retour?success=true&ins=${ins.id}`);
       params.append('cancel_url', `${origin}/paiement/retour?cancelled=true&ins=${ins.id}`);
 

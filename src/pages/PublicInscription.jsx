@@ -24,7 +24,7 @@ export default function PublicInscription() {
   const [stage, setStage] = useState(null);
   const [saving, setSaving] = useState(false);
   const [ref, setRef] = useState('');
-  const [form, setForm] = useState({ first_name: '', last_name: '', email: '', phone: '', birth_date: '', message: '', payment_method: '' });
+  const [form, setForm] = useState({ first_name: '', last_name: '', email: '', phone: '', birth_date: '', payment_method: '' });
   const [dynamic, setDynamic] = useState({});
   const [consents, setConsents] = useState({});
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
@@ -49,7 +49,6 @@ export default function PublicInscription() {
         email: form.email,
         phone: form.phone,
         birth_date: form.birth_date,
-        message: form.message,
         payment_method: form.payment_method,
         answers: dynamic,
         consents: consentList,
@@ -58,7 +57,7 @@ export default function PublicInscription() {
       const insId = res.data.id;
       const selected = payMethods.find((m) => m.key === form.payment_method);
       if (selected?.type === 'stripe') {
-        const pay = await base44.functions.invoke('stripePayment', { action: 'create_session', inscriptionId: insId });
+        const pay = await base44.functions.invoke('stripePayment', { action: 'public_create_session', reference: res.data.reference, email: form.email });
         if (pay.data?.url) { window.location.href = pay.data.url; return; }
         throw new Error(pay.data?.error || 'Stripe non configuré');
       }
@@ -148,7 +147,6 @@ export default function PublicInscription() {
                 <div className="space-y-1.5 col-span-2"><Label>Email *</Label><Input type="email" value={form.email} onChange={(e) => set('email', e.target.value)} required /></div>
                 <div className="space-y-1.5"><Label>Téléphone</Label><Input value={form.phone} onChange={(e) => set('phone', e.target.value)} /></div>
                 <div className="space-y-1.5"><Label>Date de naissance</Label><Input type="date" value={form.birth_date} onChange={(e) => set('birth_date', e.target.value)} /></div>
-                <div className="space-y-1.5 col-span-2"><Label>Message au bureau (facultatif)</Label><Textarea value={form.message} onChange={(e) => set('message', e.target.value)} rows={2} /></div>
               </div>
             </div>
 
