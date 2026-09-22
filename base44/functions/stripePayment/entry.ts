@@ -17,40 +17,7 @@ export default async function (req) {
 
       const base44 = createClientFromRequest(req);
       const svc = base44.asServiceRole;
-
-      if (event.type === 'checkout.session.completed' || event.type === 'payment_intent.succeeded') {
-        const obj = event.data.object;
-        const insId = obj.client_reference_id || obj.metadata?.inscription_id;
-        if (insId) {
-          const ins = await svc.entities.Inscription.get(insId);
-          if (ins) {
-            const paid = (obj.amount_total || obj.amount_received || 0) / 100;
-            const newPaid = Math.min(
-              Number(ins.contract_amount || 0),
-              Number(ins.amount_paid || 0) + paid
-            );
-            await svc.entities.Inscription.update(insId, { amount_paid: newPaid });
-            await svc.entities.PaymentAttempt.updateMany(
-              { inscription_id: insId },
-              { $set: { status: 'succeeded' } }
-            );
-            await svc.entities.AuditLog.create({
-              actor_id: 'stripe', action: 'payment.succeeded',
-              resource: `inscription:${insId}`, result: 'ok', context: `amount=${paid}`,
-            });
-          }
-        }
-      }
-      if (event.type === 'checkout.session.expired' || event.type === 'payment_intent.payment_failed') {
-        const obj = event.data.object;
-        const insId = obj.client_reference_id || obj.metadata?.inscription_id;
-        if (insId) {
-          await svc.entities.PaymentAttempt.updateMany(
-            { inscription_id: insId, status: 'created' },
-            { $set: { status: 'failed' } }
-          );
-        }
-      }
+      await handleStripeEvent(svc, event);
       return Response.json({ received: true });
     }
 
@@ -174,4 +141,123 @@ async function verifyStripeEvent(rawBody, sig, secret) {
   if (computed !== v1) return null;
   if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return null;
   try { return JSON.parse(rawBody); } catch { return null; }
+}
+
+async function handleStripeEvent(svc, event) {
+  const obj = event.data.object;
+
+  if (event.type === 'checkout.session.completed') {
+    const insId = obj.client_reference_id || obj.metadata?.inscription_id;
+    if (!insId) return;
+
+    const attempts = await svc.entities.PaymentAttempt.filter(
+      { stripe_session_id: obj.id }, '-created_date', 10
+    );
+    const attempt = attempts[0];
+    if (!attempt) return;
+    if (attempt.status === 'succeeded') return;
+    if (obj.payment_status !== 'paid') return;
+
+    const expectedCents = Math.round(Number(attempt.amount) * 100);
+    const receivedCents = Number(obj.amount_total || obj.amount_received || 0);
+    if (receivedCents !== expectedCents) {
+      console.log(`[stripePayment] Amount mismatch: expected ${expectedCents}c, got ${receivedCents}c`);
+      return;
+    }
+    if (obj.currency && attempt.currency && String(obj.currency).toLowerCase() !== String(attempt.currency).toLowerCase()) return;
+
+    await svc.entities.PaymentAttempt.update(attempt.id, {
+      status: 'succeeded',
+      stripe_payment_intent: obj.payment_intent || '',
+    });
+
+    const ins = await svc.entities.Inscription.get(insId);
+    if (ins) {
+      const newPaid = Math.min(Number(ins.contract_amount || 0), Number(ins.amount_paid || 0) + Number(attempt.amount));
+      await svc.entities.Inscription.update(insId, { amount_paid: newPaid });
+    }
+
+    await svc.entities.AuditLog.create({
+      actor_id: 'stripe', action: 'payment.succeeded',
+      resource: `inscription:${insId}`, result: 'ok',
+      context: `amount=${attempt.amount}, attempt=${attempt.id}, event=${event.id}`,
+    });
+    return;
+  }
+
+  if (event.type === 'payment_intent.succeeded') {
+    const insId = obj.metadata?.inscription_id;
+    if (!insId) return;
+
+    let attempts = await svc.entities.PaymentAttempt.filter(
+      { stripe_payment_intent: obj.id }, '-created_date', 10
+    );
+    let attempt = attempts[0];
+
+    if (!attempt) {
+      const allAttempts = await svc.entities.PaymentAttempt.filter(
+        { inscription_id: insId }, '-created_date', 50
+      );
+      const receivedCents = Number(obj.amount_received || 0);
+      attempt = allAttempts.find(a =>
+        a.status !== 'succeeded' && a.status !== 'failed' &&
+        Math.round(Number(a.amount) * 100) === receivedCents
+      );
+    }
+
+    if (!attempt) return;
+    if (attempt.status === 'succeeded') return;
+
+    const expectedCents = Math.round(Number(attempt.amount) * 100);
+    const receivedCents = Number(obj.amount_received || 0);
+    if (receivedCents !== expectedCents) return;
+
+    await svc.entities.PaymentAttempt.update(attempt.id, {
+      status: 'succeeded',
+      stripe_payment_intent: obj.id,
+    });
+
+    const ins = await svc.entities.Inscription.get(insId);
+    if (ins) {
+      const newPaid = Math.min(Number(ins.contract_amount || 0), Number(ins.amount_paid || 0) + Number(attempt.amount));
+      await svc.entities.Inscription.update(insId, { amount_paid: newPaid });
+    }
+
+    await svc.entities.AuditLog.create({
+      actor_id: 'stripe', action: 'payment.succeeded',
+      resource: `inscription:${insId}`, result: 'ok',
+      context: `amount=${attempt.amount}, attempt=${attempt.id}, pi=${obj.id}, event=${event.id}`,
+    });
+    return;
+  }
+
+  if (event.type === 'checkout.session.expired') {
+    const attempts = await svc.entities.PaymentAttempt.filter(
+      { stripe_session_id: obj.id, status: 'created' }, '-created_date', 10
+    );
+    for (const a of attempts) {
+      await svc.entities.PaymentAttempt.update(a.id, { status: 'expired' });
+    }
+    return;
+  }
+
+  if (event.type === 'payment_intent.payment_failed') {
+    let attempts = await svc.entities.PaymentAttempt.filter(
+      { stripe_payment_intent: obj.id }, '-created_date', 10
+    );
+    if (!attempts.length) {
+      const insId = obj.metadata?.inscription_id;
+      if (insId) {
+        attempts = await svc.entities.PaymentAttempt.filter(
+          { inscription_id: insId, status: 'created' }, '-created_date', 10
+        );
+      }
+    }
+    for (const a of attempts) {
+      if (a.status !== 'succeeded') {
+        await svc.entities.PaymentAttempt.update(a.id, { status: 'failed' });
+      }
+    }
+    return;
+  }
 }

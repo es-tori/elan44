@@ -31,6 +31,9 @@
     "stripe_session_id": {
       "type": "string"
     },
+    "stripe_payment_intent": {
+      "type": "string"
+    },
     "status": {
       "type": "string",
       "enum": [
