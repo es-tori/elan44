@@ -10,6 +10,8 @@ import { useToast } from '@/components/ui/use-toast';
 import OrgLogo from '@/components/OrgLogo';
 import { formatEUR, formatDate } from '@/lib/format';
 import { CheckCircle2, ArrowLeft, Lock } from 'lucide-react';
+import InstallmentConsent from '@/components/InstallmentConsent';
+import { CONSENT_VERSION } from '@/lib/installments';
 
 export default function PublicInscription() {
   const { items: stages } = useCollection('Stage', { is_open: true }, 'start_date', 100);
@@ -27,6 +29,7 @@ export default function PublicInscription() {
   const [form, setForm] = useState({ first_name: '', last_name: '', email: '', phone: '', birth_date: '', payment_method: '' });
   const [dynamic, setDynamic] = useState({});
   const [consents, setConsents] = useState({});
+  const [installmentConsent, setInstallmentConsent] = useState(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   useEffect(() => {
@@ -38,6 +41,11 @@ export default function PublicInscription() {
   const submit = async (e) => {
     e.preventDefault();
     if (!stage) return;
+    const selectedPm = payMethods.find((m) => m.key === form.payment_method);
+    if (selectedPm && selectedPm.type === 'stripe' && Number(selectedPm.installments || 1) > 1 && !installmentConsent) {
+      toast({ title: 'Consentement requis', description: 'Veuillez accepter les prélèvements automatiques pour le paiement en 3 fois.', variant: 'destructive' });
+      return;
+    }
     setSaving(true);
     try {
       const consentList = Object.entries(consents).filter(([, v]) => v).map(([k]) => ({ purpose: k, version: '1' }));
@@ -57,7 +65,7 @@ export default function PublicInscription() {
       const insId = res.data.id;
       const selected = payMethods.find((m) => m.key === form.payment_method);
       if (selected?.type === 'stripe') {
-        const pay = await base44.functions.invoke('stripePayment', { action: 'public_create_session', reference: res.data.reference, email: form.email });
+        const pay = await base44.functions.invoke('stripePayment', { action: 'public_create_session', reference: res.data.reference, email: form.email, consent_version: CONSENT_VERSION, consent_date: new Date().toISOString(), consent_text: installmentConsent ? 'accepted' : '' });
         if (pay.data?.url) { window.location.href = pay.data.url; return; }
         throw new Error(pay.data?.error || 'Stripe non configuré');
       }
@@ -180,6 +188,10 @@ export default function PublicInscription() {
                 {payMethods.length === 0 && <div className="text-sm text-slate-400">Aucun moyen de paiement configuré.</div>}
               </div>
               <p className="text-xs text-slate-500">Paiement carte sécurisé via Stripe. Pour les autres moyens, le bureau vous contactera pour le règlement.</p>
+              {form.payment_method === 'card3x' && stage && (() => {
+                const pm = payMethods.find((m) => m.key === 'card3x');
+                return pm ? <InstallmentConsent stage={stage} paymentMethod={pm} consented={installmentConsent} onConsentChange={setInstallmentConsent} /> : null;
+              })()}
             </div>
 
             <div className="flex items-start gap-2 text-xs text-slate-500">

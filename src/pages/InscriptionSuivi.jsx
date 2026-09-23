@@ -6,12 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatEUR, formatDate, statusColor, statusLabel } from '@/lib/format';
-import { Search, CreditCard, Loader2 } from 'lucide-react';
+import { Search, CreditCard, Loader2, AlertCircle, CheckCircle2, Clock } from 'lucide-react';
 
 export default function InscriptionSuivi() {
   const [reference, setReference] = useState('');
   const [email, setEmail] = useState('');
   const [data, setData] = useState(null);
+  const [payStatus, setPayStatus] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [paying, setPaying] = useState(false);
@@ -33,15 +34,23 @@ export default function InscriptionSuivi() {
 
   const search = async (e) => {
     e.preventDefault();
-    setLoading(true); setError(''); setData(null);
+    setLoading(true); setError(''); setData(null); setPayStatus(null);
     try {
       const res = await base44.functions.invoke('publicInscription', { action: 'lookup', reference, email });
-      if (res.data?.dossier) setData(res.data);
-      else setError(res.data?.error || 'Dossier introuvable');
+      if (res.data?.dossier) {
+        setData(res.data);
+        try {
+          const payRes = await base44.functions.invoke('stripePayment', { action: 'public_status', reference, email });
+          setPayStatus(payRes.data);
+        } catch (e) { /* ignore */ }
+      } else setError(res.data?.error || 'Dossier introuvable');
     } catch (err) {
       setError(err.response?.data?.error || 'Dossier introuvable');
     } finally { setLoading(false); }
   };
+
+  const plan = payStatus?.installment_plan;
+  const remaining = data ? (data.dossier.contract_amount || 0) - (data.dossier.amount_paid || 0) : 0;
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -57,9 +66,7 @@ export default function InscriptionSuivi() {
           <Button type="submit" disabled={loading} className="w-full"><Search className="w-4 h-4 mr-2" />{loading ? 'Recherche…' : 'Consulter mon dossier'}</Button>
         </form>
         {error && <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
-        {data && (() => {
-          const remaining = (data.dossier.contract_amount || 0) - (data.dossier.amount_paid || 0);
-          return (
+        {data && (
           <div className="mt-6 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <div className="font-mono text-sm text-slate-500">{data.dossier.reference}</div>
@@ -73,15 +80,45 @@ export default function InscriptionSuivi() {
               ))}
             </div>
             <div className="text-xs text-slate-400">Dossier créé le {formatDate(data.dossier.created_date)}</div>
-            {remaining > 0 && (
+
+            {plan && (
+              <div className="pt-3 border-t border-slate-100 space-y-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  {plan.status === 'completed' ? <CheckCircle2 className="w-4 h-4 text-green-600" /> : plan.status === 'action_required' ? <AlertCircle className="w-4 h-4 text-amber-500" /> : <Clock className="w-4 h-4 text-slate-400" />}
+                  Échéancier 3× {plan.status === 'completed' ? 'terminé' : plan.status === 'action_required' ? 'authentification requise' : plan.status === 'failed' ? 'échec' : 'en cours'}
+                </div>
+                <div className="space-y-1">
+                  {plan.installment_amounts?.map((amt, i) => (
+                    <div key={i} className="flex justify-between text-sm">
+                      <span className={i < plan.installments_paid ? 'text-green-700' : 'text-slate-600'}>
+                        Échéance {i + 1}/{plan.installment_count} — {formatDate(plan.installment_dates?.[i])}
+                        {i === 0 ? ' (immédiate)' : ' (automatique)'}
+                        {i < plan.installments_paid ? ' ✓' : ''}
+                      </span>
+                      <span className="font-semibold tabular-nums text-slate-900">{formatEUR(amt)}</span>
+                    </div>
+                  ))}
+                </div>
+                {plan.status === 'action_required' && plan.next_action_url && (
+                  <a href={plan.next_action_url} className="inline-block px-4 py-2 bg-amber-500 text-white rounded-lg text-sm font-medium hover:bg-amber-600">S'authentifier pour finaliser le paiement</a>
+                )}
+              </div>
+            )}
+
+            {remaining > 0 && !plan && (
               <Button onClick={pay} disabled={paying} className="w-full">
                 {paying ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CreditCard className="w-4 h-4 mr-2" />}
                 {paying ? 'Redirection…' : `Payer le solde en ligne (${formatEUR(remaining)})`}
               </Button>
             )}
+            {remaining > 0 && plan && plan.status === 'pending' && (
+              <Button onClick={pay} disabled={paying} className="w-full">
+                {paying ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CreditCard className="w-4 h-4 mr-2" />}
+                {paying ? 'Redirection…' : `Payer la 1ère échéance (${formatEUR(plan.installment_amounts?.[0] || 0)})`}
+              </Button>
+            )}
           </div>
-          );
-        })()}
+        )}
       </main>
     </div>
   );

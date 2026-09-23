@@ -1,0 +1,109 @@
+{
+  "name": "InstallmentPlan",
+  "type": "object",
+  "properties": {
+    "inscription_id": {
+      "type": "string"
+    },
+    "payment_attempt_id": {
+      "type": "string"
+    },
+    "stripe_customer_id": {
+      "type": "string"
+    },
+    "stripe_subscription_schedule_id": {
+      "type": "string"
+    },
+    "stripe_subscription_id": {
+      "type": "string"
+    },
+    "stripe_payment_method_id": {
+      "type": "string"
+    },
+    "total_amount_cents": {
+      "type": "number"
+    },
+    "installment_amounts_cents": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "installment_count": {
+      "type": "number",
+      "default": 3
+    },
+    "installments_paid": {
+      "type": "number",
+      "default": 0
+    },
+    "installment_dates": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "date"
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "first_paid",
+        "active",
+        "completed",
+        "failed",
+        "action_required",
+        "cancelled"
+      ],
+      "default": "pending"
+    },
+    "consent_version": {
+      "type": "string"
+    },
+    "consent_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "consent_text": {
+      "type": "string"
+    },
+    "next_action_url": {
+      "type": "string"
+    },
+    "schedule_error": {
+      "type": "string"
+    },
+    "schedule_retry_count": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "inscription_id",
+    "total_amount_cents",
+    "installment_count",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

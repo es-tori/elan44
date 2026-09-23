@@ -54,7 +54,7 @@ export default function StripeConnectionStatus() {
           )}
         </div>
         <p className="text-xs text-green-700">
-          La clé serveur est valide. Le paiement carte est opérationnel. Le paiement en 3× n'est pas encore implémenté dans le flux d'inscription — l'activation ci-dessous ne suffit pas à proposer l'échéancier.
+          La clé serveur est valide. Le paiement carte est opérationnel. Le paiement en 3× sans frais est implémenté : 1ère échéance immédiate puis 2 débits automatiques à +1 et +2 mois (Subscription Schedule end_behavior=cancel, exactement 3 échéances). Activez-le dans la liste ci-dessus.
         </p>
         <Button variant="outline" size="sm" onClick={check} className="h-7 text-xs">
           <RefreshCw className="w-3 h-3 mr-1" /> Revérifier

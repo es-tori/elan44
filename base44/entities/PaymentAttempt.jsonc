@@ -34,6 +34,9 @@
     "stripe_payment_intent": {
       "type": "string"
     },
+    "stripe_invoice_id": {
+      "type": "string"
+    },
     "status": {
       "type": "string",
       "enum": [
@@ -47,6 +50,15 @@
       "default": "created"
     },
     "error": {
+      "type": "string"
+    },
+    "installment_number": {
+      "type": "number"
+    },
+    "total_installments": {
+      "type": "number"
+    },
+    "installment_plan_id": {
       "type": "string"
     }
   },
