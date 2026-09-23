@@ -5,6 +5,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatEUR } from '@/lib/format';
+import StripeConnectionStatus from '@/components/StripeConnectionStatus';
 
 const DEFAULTS = [
   { key: 'card', label: 'Carte bancaire', description: 'Paiement en ligne sécurisé via Stripe', order: 1, is_active: false, type: 'stripe', installments: 1 },
@@ -59,9 +60,7 @@ export default function PaymentMethods() {
         ))}
         {items.length === 0 && <div className="px-5 py-10 text-center text-slate-400">Chargement des moyens par défaut…</div>}
       </div>
-      <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-700">
-        Les moyens Stripe (carte, 3×) restent désactivés tant que la clé secrète Stripe n'est pas configurée côté serveur. Activez-les ici une fois la connexion vérifiée.
-      </div>
+      <StripeConnectionStatus />
     </div>
   );
 }
