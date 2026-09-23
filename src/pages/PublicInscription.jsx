@@ -65,7 +65,7 @@ export default function PublicInscription() {
       const insId = res.data.id;
       const selected = payMethods.find((m) => m.key === form.payment_method);
       if (selected?.type === 'stripe') {
-        const pay = await base44.functions.invoke('stripePayment', { action: 'public_create_session', reference: res.data.reference, email: form.email, consent_version: CONSENT_VERSION, consent_date: new Date().toISOString(), consent_text: installmentConsent ? 'accepted' : '' });
+        const pay = await base44.functions.invoke('stripePayment', { action: 'public_create_session', reference: res.data.reference, email: form.email, consent: installmentConsent, consent_version: CONSENT_VERSION });
         if (pay.data?.url) { window.location.href = pay.data.url; return; }
         throw new Error(pay.data?.error || 'Stripe non configuré');
       }

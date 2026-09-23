@@ -526,7 +526,7 @@ async function handleStripeEvent(deps, event) {
   return { ok: true };
 }
 
-module.exports = {
+export {
   STRIPE_API, API_VERSION, CONSENT_VERSION, CONSENT_TEXT,
   splitAmount, addMonthsWithClamping, calculateInstallmentDates,
   verifyStripeEvent, stripeFetch, stripeGet,

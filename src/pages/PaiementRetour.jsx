@@ -6,20 +6,21 @@ import { CheckCircle2, XCircle, Loader2, AlertCircle } from 'lucide-react';
 
 export default function PaiementRetour() {
   const params = new URLSearchParams(window.location.search);
-  const insId = params.get('ins');
+  const sessionId = params.get('session_id');
   const cancelled = params.get('cancelled') === 'true';
   const [status, setStatus] = useState(cancelled ? 'cancelled' : 'checking');
   const [planInfo, setPlanInfo] = useState(null);
 
   useEffect(() => {
     if (cancelled) return;
-    if (!insId) { setStatus('failed'); return; }
+    if (!sessionId) { setStatus('failed'); return; }
     let cancelledPoll = false;
     let tries = 0;
     const poll = async () => {
       tries++;
       try {
-        const res = await base44.functions.invoke('stripePayment', { action: 'public_status_by_id', inscriptionId: insId });
+        // Fix 7: Use session_id (validated server-side via Stripe) instead of ins_id
+        const res = await base44.functions.invoke('stripePayment', { action: 'public_status_by_session', session_id: sessionId });
         const data = res.data;
         if (data.installment_plan) setPlanInfo(data.installment_plan);
         if (data.latest === 'succeeded') {
@@ -34,7 +35,7 @@ export default function PaiementRetour() {
     };
     poll();
     return () => { cancelledPoll = true; };
-  }, [insId, cancelled]);
+  }, [sessionId, cancelled]);
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
