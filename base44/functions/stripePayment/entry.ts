@@ -4,7 +4,7 @@ import {
   handleStripeEvent, verifyStripeEvent,
   splitAmount, calculateInstallmentDates,
   stripeFetch, stripeGet, createInstallmentSchedule,
-  STRIPE_API, API_VERSION, CONSENT_VERSION, CONSENT_TEXT,
+  STRIPE_API, API_VERSION, CONSENT_VERSION, CONSENT_TEXT, CARD3X_READY,
 } from '../../shared/stripeHandlers.js';
 
 export default async function (req) {
@@ -63,6 +63,12 @@ export default async function (req) {
       const pmList = await svc.entities.PaymentMethod.filter({ key: ins.payment_method }, 'order', 1);
       const pm = pmList[0];
       const isInstallment = pm && pm.is_active === true && pm.type === 'stripe' && Number(pm.installments) === 3;
+
+      // Fix: Block 3× server-side if not ready (never fallback to 1×)
+      const wantsInstallment = pm && Number(pm.installments) >= 2;
+      if (wantsInstallment && (!CARD3X_READY || !isInstallment)) {
+        return Response.json({ error: '3× en préparation — validation Stripe test requise' }, { status: 403 });
+      }
 
       const remaining = Math.max(0, Number(ins.contract_amount || 0) - Number(ins.amount_paid || 0));
       const totalCents = Math.round(remaining * 100);
@@ -178,7 +184,8 @@ export default async function (req) {
         params.append('success_url', `${origin}/paiement/retour?success=true&session_id={CHECKOUT_SESSION_ID}`);
         params.append('cancel_url', `${origin}/paiement/retour?cancelled=true`);
 
-        const idempKey = `elan_attempt_${attempt.id}`;
+        // Fix: common idempotency key for same inscription/plan (not attempt ID)
+        const idempKey = `elan_ins_${ins.id}_checkout_${plan.id}`;
         const { ok, data } = await stripeFetch(fetch, key, '/checkout/sessions', params, idempKey);
         if (!ok) {
           await svc.entities.PaymentAttempt.update(attempt.id, { status: 'failed', error: data.error?.message || 'Erreur Stripe' });
@@ -232,7 +239,9 @@ export default async function (req) {
         params.append('success_url', `${origin}/paiement/retour?success=true&session_id={CHECKOUT_SESSION_ID}`);
         params.append('cancel_url', `${origin}/paiement/retour?cancelled=true`);
 
-        const idempKey = `elan_attempt_${attempt.id}`;
+        // Fix: common idempotency key for same inscription/generation (not attempt ID)
+        const expiredCount = existingAttempts.filter(a => a.status !== 'created').length;
+        const idempKey = `elan_ins_${ins.id}_checkout_onex_gen${expiredCount + 1}`;
         const { ok, data } = await stripeFetch(fetch, key, '/checkout/sessions', params, idempKey);
         if (!ok) {
           await svc.entities.PaymentAttempt.update(attempt.id, { status: 'failed', error: data.error?.message || 'Erreur Stripe' });
