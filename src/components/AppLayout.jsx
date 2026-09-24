@@ -21,6 +21,7 @@ const adminNav = [
   { to: '/lieux', label: 'Lieux' },
   { dropdown: true, label: 'Formulaires', items: formulairesSub },
   { to: '/parametres', label: 'Paramètres' },
+  { to: '/test-stripe', label: 'Test Stripe' },
 ];
 const memberNav = [
   { to: '/dashboard', label: 'Mon espace' },

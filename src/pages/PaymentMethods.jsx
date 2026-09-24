@@ -19,26 +19,35 @@ export default function PaymentMethods() {
   const { items, reload } = useCollection('PaymentMethod', {}, 'order', 100);
   const { toast } = useToast();
 
+  // Fix: only add missing defaults — no destructive deduplication on mount
   useEffect(() => {
     (async () => {
+      if (!items || items.length === 0) return;
       const byKey = {};
-      const dupes = [];
-      items.forEach((m) => {
-        if (m.key) { if (byKey[m.key]) dupes.push(m); else byKey[m.key] = m; }
-      });
+      items.forEach((m) => { if (m.key) byKey[m.key] = m; });
       const missing = DEFAULTS.filter((d) => !byKey[d.key]);
-      if (dupes.length === 0 && missing.length === 0) return;
+      if (missing.length === 0) return;
       try {
-        if (dupes.length) await base44.entities.PaymentMethod.deleteMany({ id: { $in: dupes.map((d) => d.id) } });
-        if (missing.length) await base44.entities.PaymentMethod.bulkCreate(missing);
+        await base44.entities.PaymentMethod.bulkCreate(missing);
         reload();
       } catch (e) { /* ignore */ }
     })();
   }, [items.length]);
 
+  // Fix: handle 404 (record deleted) — refetch to sync, stable save then refetch
   const toggle = async (m) => {
-    try { await base44.entities.PaymentMethod.update(m.id, { is_active: !m.is_active }); reload(); }
-    catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
+    try {
+      await base44.entities.PaymentMethod.update(m.id, { is_active: !m.is_active });
+      reload();
+    } catch (e) {
+      const is404 = e?.response?.status === 404 || e?.status === 404 || /404|not found/i.test(e?.message || '');
+      if (is404) {
+        reload();
+        toast({ title: 'Moyen supprimé', description: "Ce moyen n'existe plus, liste actualisée." });
+      } else {
+        toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
+      }
+    }
   };
 
   return (

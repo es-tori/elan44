@@ -1,0 +1,77 @@
+{
+  "name": "TestSession",
+  "type": "object",
+  "properties": {
+    "amount": {
+      "type": "number",
+      "default": 100
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "1x",
+        "3x"
+      ],
+      "default": "3x"
+    },
+    "test_clock_id": {
+      "type": "string"
+    },
+    "test_customer_id": {
+      "type": "string"
+    },
+    "test_inscription_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "created",
+        "checkout_pending",
+        "first_paid",
+        "active",
+        "completed",
+        "failed"
+      ],
+      "default": "created"
+    },
+    "installment_dates": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "date"
+      }
+    }
+  },
+  "required": [
+    "amount",
+    "mode",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

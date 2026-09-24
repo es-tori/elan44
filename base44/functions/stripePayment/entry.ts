@@ -184,8 +184,8 @@ export default async function (req) {
         params.append('success_url', `${origin}/paiement/retour?success=true&session_id={CHECKOUT_SESSION_ID}`);
         params.append('cancel_url', `${origin}/paiement/retour?cancelled=true`);
 
-        // Fix: common idempotency key for same inscription/plan (not attempt ID)
-        const idempKey = `elan_ins_${ins.id}_checkout_${plan.id}`;
+        // Fix: common idempotency key for same inscription (not plan ID — prevents concurrent double Checkout when 2 plans created)
+        const idempKey = `elan_ins_${ins.id}_checkout_3x`;
         const { ok, data } = await stripeFetch(fetch, key, '/checkout/sessions', params, idempKey);
         if (!ok) {
           await svc.entities.PaymentAttempt.update(attempt.id, { status: 'failed', error: data.error?.message || 'Erreur Stripe' });
