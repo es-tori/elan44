@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { formatDateShort } from '@/lib/format';
-import { Plus, Trash2, FileText } from 'lucide-react';
+import { Plus, Trash2, FileText, Pencil } from 'lucide-react';
 
 function raeStatus(date) {
   if (!date) return null;
@@ -43,6 +43,11 @@ export default function Diplomes() {
     catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
   };
   const del = async (id) => { await base44.entities.ProfileDiplome.delete(id); reload(); };
+  const [editDiplome, setEditDiplome] = useState(null);
+  const edit = async (data) => {
+    try { await base44.entities.ProfileDiplome.update(editDiplome.id, data); toast({ title: 'Diplôme modifié' }); setEditDiplome(null); reload(); }
+    catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
+  };
 
   if (!profile) return <div className="text-slate-400">Chargement…</div>;
 
@@ -55,6 +60,12 @@ export default function Diplomes() {
           <DialogContent><DialogHeader><DialogTitle>Nouveau diplôme</DialogTitle></DialogHeader><DiplomeForm categories={categories} onUpload={upload} onSubmit={add} /></DialogContent>
         </Dialog>
       </div>
+      <Dialog open={!!editDiplome} onOpenChange={(o) => !o && setEditDiplome(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Modifier le diplôme</DialogTitle></DialogHeader>
+          {editDiplome && <DiplomeForm categories={categories} onUpload={upload} onSubmit={edit} initial={editDiplome} submitLabel="Enregistrer" />}
+        </DialogContent>
+      </Dialog>
       <div className="space-y-3">
         {diplomes.map((d) => {
           const cat = categories.find((c) => c.id === d.category_id);
@@ -68,7 +79,8 @@ export default function Diplomes() {
               </div>
               <div className="flex items-center gap-2">
                 {rae && <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${rae.color}`}>{rae.label}</span>}
-                <button onClick={() => del(d.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50"><Trash2 className="w-4 h-4" /></button>
+                <button onClick={() => setEditDiplome(d)} className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Modifier"><Pencil className="w-4 h-4" /></button>
+                <button onClick={() => del(d.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Supprimer"><Trash2 className="w-4 h-4" /></button>
               </div>
             </div>
           );
@@ -79,8 +91,13 @@ export default function Diplomes() {
   );
 }
 
-function DiplomeForm({ categories, onUpload, onSubmit }) {
-  const [form, setForm] = useState({ category_id: '', other_name: '', rae_date: '', justificatif_url: '' });
+function DiplomeForm({ categories, onUpload, onSubmit, initial, submitLabel = 'Ajouter' }) {
+  const [form, setForm] = useState(() => ({
+    category_id: initial?.category_id || (initial?.other_name ? 'other' : ''),
+    other_name: initial?.other_name || '',
+    rae_date: initial?.rae_date || '',
+    justificatif_url: initial?.justificatif_url || '',
+  }));
   const [saving, setSaving] = useState(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const isOther = form.category_id === 'other';
@@ -109,7 +126,7 @@ function DiplomeForm({ categories, onUpload, onSubmit }) {
         <Input type="file" accept="application/pdf,image/*" onChange={async (e) => { if (e.target.files[0]) { const url = await onUpload(e.target.files[0]); set('justificatif_url', url); } }} />
         {form.justificatif_url && <div className="text-xs text-green-600">Fichier chargé</div>}
       </div>
-      <DialogFooter><Button type="submit" disabled={saving}>Ajouter</Button></DialogFooter>
+      <DialogFooter><Button type="submit" disabled={saving}>{submitLabel}</Button></DialogFooter>
     </form>
   );
 }
