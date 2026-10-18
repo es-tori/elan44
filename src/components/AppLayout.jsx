@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
-import { Bell, LogOut, User as UserIcon, ChevronDown, FileText } from 'lucide-react';
+import { useCollection } from '@/lib/useCollection';
+import { Bell, LogOut, User as UserIcon, ChevronDown, FileText, Database } from 'lucide-react';
 import OrgLogo from '@/components/OrgLogo';
 import { isAdmin } from '@/lib/roles';
 
@@ -29,7 +30,6 @@ const memberNav = [
   { to: '/a-signer', label: 'À signer' },
   { to: '/questionnaires', label: 'Questionnaires' },
   { to: '/mes-diplomes', label: 'Diplômes' },
-  { to: '/mes-donnees', label: 'Mes données' },
 ];
 const commonNav = [
   { to: '/notifications', label: 'Notifications' },
@@ -48,7 +48,12 @@ export default function AppLayout() {
   const admin = isAdmin(user);
   const nav = admin ? adminNav : memberNav;
   const mobileNav = [...nav.flatMap((i) => (i.dropdown ? i.items : i)), ...commonNav];
-  const initial = (user?.full_name || user?.email || '?').charAt(0).toUpperCase();
+  const { items: myProfiles } = useCollection('Profile', { created_by_id: user?.id || '__none__' }, '-created_date', 1);
+  const myProfile = myProfiles[0];
+  const displayName = (myProfile && (myProfile.first_name || myProfile.last_name))
+    ? `${myProfile.first_name || ''} ${myProfile.last_name || ''}`.trim()
+    : (user?.full_name || user?.email || '');
+  const initial = (displayName || '?').charAt(0).toUpperCase();
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -97,7 +102,7 @@ export default function AppLayout() {
                   {initial}
                 </div>
                 <span className="hidden sm:block text-sm font-medium text-slate-700 max-w-[140px] truncate">
-                  {user?.full_name || user?.email}
+                  {displayName}
                 </span>
                 <ChevronDown className="w-4 h-4 text-slate-400" />
               </button>
@@ -106,7 +111,7 @@ export default function AppLayout() {
                   <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
                   <div className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-20">
                     <div className="px-3 py-2 border-b border-slate-100">
-                      <div className="text-sm font-medium text-slate-900 truncate">{user?.full_name || 'Membre'}</div>
+                      <div className="text-sm font-medium text-slate-900 truncate">{displayName || 'Membre'}</div>
                       <div className="text-xs text-slate-500 truncate">{user?.email}</div>
                       <div className="text-xs text-amber-600 font-medium mt-0.5">{admin ? 'Administrateur' : 'Membre'}</div>
                     </div>
@@ -115,6 +120,12 @@ export default function AppLayout() {
                       className="w-full text-left px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2"
                     >
                       <UserIcon className="w-4 h-4" /> Mon profil
+                    </button>
+                    <button
+                      onClick={() => { setMenuOpen(false); navigate('/mes-donnees'); }}
+                      className="w-full text-left px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                    >
+                      <Database className="w-4 h-4" /> Mes données
                     </button>
                     <button
                       onClick={() => logout()}

@@ -28,6 +28,7 @@ export default function Dashboard() {
   const { items: profiles } = useCollection('Profile', {}, '-created_date', 100);
 
   const myProfile = profiles.find((p) => p.created_by_id === user?.id);
+  const greetingName = [myProfile?.first_name, myProfile?.last_name].filter(Boolean).join(' ');
   const { items: myTeam } = useCollection('StageTeam', { profile_id: myProfile?.id || '__none__' }, '-assigned_date', 50);
   const { items: questionnaires } = useCollection('Questionnaire', { status: 'published' }, '-created_date', 50);
 
@@ -38,7 +39,7 @@ export default function Dashboard() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">
-            Bonjour{user?.full_name ? `, ${user.full_name.split(' ')[0]}` : ''}
+            Bonjour{greetingName ? ` ${greetingName}` : ''}
           </h1>
           <p className="text-slate-500 mt-1">Bienvenue dans votre espace OFAC.</p>
         </div>

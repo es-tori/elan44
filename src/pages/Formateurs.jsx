@@ -9,8 +9,13 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { useAuth } from '@/lib/AuthContext';
+import { isAdmin } from '@/lib/roles';
+import DiplomeCategoryManager from '@/components/DiplomeCategoryManager';
 
 export default function Formateurs() {
+  const { user } = useAuth();
+  const admin = isAdmin(user);
   const { items, reload } = useCollection('Profile', {}, '-created_date', 200);
   const [filter, setFilter] = useState('all');
   const [notesFor, setNotesFor] = useState(null);
@@ -127,6 +132,8 @@ export default function Formateurs() {
           </table>
         </div>
       </div>
+      {admin && <DiplomeCategoryManager />}
+
       {notesFor && (
         <Dialog open onOpenChange={() => setNotesFor(null)}>
           <DialogContent>
