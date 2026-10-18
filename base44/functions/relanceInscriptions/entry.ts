@@ -1,9 +1,17 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { secrets } from 'base44:runtime';
 
 const THRESHOLD_HOURS = 48;
 
 export default async function (req) {
   try {
+    // Protect: shared secret required — prevents strangers from triggering mass emails
+    const expectedSecret = secrets.get('RELANCE_CRON_SECRET');
+    const providedSecret = req.headers.get('x-cron-secret') || new URL(req.url).searchParams.get('secret');
+    if (!expectedSecret || providedSecret !== expectedSecret) {
+      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const base44 = createClientFromRequest(req);
     const svc = base44.asServiceRole;
 
