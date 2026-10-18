@@ -28,6 +28,13 @@ export default async function (req) {
       const isOpen = stage.is_open && (stage.manual_reopen || !closeLimit || new Date() < closeLimit);
       if (!isOpen) return Response.json({ error: 'Session fermée aux inscriptions' }, { status: 400 });
 
+      // Anti-spam: limit pending inscriptions per email (max 5 across all sessions)
+      const byEmail = await svc.entities.Inscription.filter({ email: body.email }, '-created_date', 50);
+      const pendingByEmail = byEmail.filter((i) => i.status === 'pending' || i.status === 'validated').length;
+      if (pendingByEmail >= 5) {
+        return Response.json({ error: 'Trop d\'inscriptions en cours pour cet email — contactez l\'organisme.' }, { status: 429 });
+      }
+
       if (stage.capacity) {
         const existing = await svc.entities.Inscription.filter({ stage_id: stage.id }, '-created_date', 500);
         const occupied = existing.filter((i) => i.status === 'pending' || i.status === 'validated').length;
