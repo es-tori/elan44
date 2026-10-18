@@ -10,6 +10,17 @@ export default async function (req) {
       if (!body.stage_id || !body.first_name || !body.last_name || !body.email) {
         return Response.json({ error: 'Champs obligatoires manquants' }, { status: 400 });
       }
+      // Input validation: email format + field length caps (prevents spam/abuse)
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(String(body.email)) || String(body.email).length > 254) {
+        return Response.json({ error: 'Email invalide' }, { status: 400 });
+      }
+      const strFields = { first_name: body.first_name, last_name: body.last_name, phone: body.phone, message: body.message };
+      for (const [k, v] of Object.entries(strFields)) {
+        if (v != null && String(v).length > (k === 'message' ? 5000 : 200)) {
+          return Response.json({ error: `Champ ${k} trop long` }, { status: 400 });
+        }
+      }
       const stage = await svc.entities.Stage.get(body.stage_id);
       if (!stage) return Response.json({ error: 'Session introuvable' }, { status: 404 });
       const MS_PER_DAY = 24 * 60 * 60 * 1000;

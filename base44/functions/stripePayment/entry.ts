@@ -57,6 +57,10 @@ export default async function (req) {
         ins = await svc.entities.Inscription.get(body.inscriptionId);
       }
       if (!ins) return Response.json({ error: 'Dossier introuvable' }, { status: 404 });
+      // Guard: block payment sessions for rejected/cancelled dossiers
+      if (ins.status === 'rejected' || ins.status === 'cancelled') {
+        return Response.json({ error: 'Dossier non éligible au paiement' }, { status: 403 });
+      }
       if (!key) return Response.json({ error: 'Stripe non configuré (clé serveur manquante).' }, { status: 503 });
 
       // Fix 2: Check pm.is_active and installments === 3 exactly
