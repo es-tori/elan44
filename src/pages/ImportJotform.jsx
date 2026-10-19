@@ -27,6 +27,7 @@ export default function ImportJotform() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [expanded, setExpanded] = useState(null);
   const [mergingId, setMergingId] = useState(null);
+  const [selected, setSelected] = useState(new Set());
 
   const load = async () => {
     setLoading(true);
@@ -152,6 +153,25 @@ export default function ImportJotform() {
     await load();
   };
 
+  const toggleSelect = (id) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+  const allFilteredSelected = filtered.length > 0 && filtered.every((r) => selected.has(r.id));
+  const selectAllFiltered = (checked) => setSelected(checked ? new Set(filtered.map((r) => r.id)) : new Set());
+  const bulkDelete = async () => {
+    const ids = Array.from(selected);
+    if (!ids.length) return;
+    if (!window.confirm(`Supprimer ${ids.length} enregistrement(s) sélectionné(s) ?`)) return;
+    const Entity = tab === 'stage' ? base44.entities.JotformStage : base44.entities.JotformInscription;
+    await Entity.deleteMany({ id: { $in: ids } });
+    setSelected(new Set());
+    await load();
+  };
+
   return (
     <div className="space-y-5">
       <div>
@@ -168,7 +188,7 @@ export default function ImportJotform() {
         ].map((t) => (
           <button
             key={t.key}
-            onClick={() => { setTab(t.key); setStatusFilter('all'); setExpanded(null); }}
+            onClick={() => { setTab(t.key); setStatusFilter('all'); setExpanded(null); setSelected(new Set()); }}
             className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
               tab === t.key ? 'border-amber-500 text-amber-700' : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
@@ -210,6 +230,16 @@ export default function ImportJotform() {
         ))}
       </div>
 
+      {selected.size > 0 && (
+        <div className="flex items-center gap-3 px-4 py-2.5 bg-red-50 border border-red-200 rounded-xl">
+          <span className="text-sm font-medium text-red-700">{selected.size} sélectionné(s)</span>
+          <Button size="sm" variant="destructive" onClick={bulkDelete}>
+            <Trash2 className="w-4 h-4" /> Supprimer la sélection
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Annuler</Button>
+        </div>
+      )}
+
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         {loading ? (
           <div className="p-10 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-slate-400" /></div>
@@ -220,9 +250,26 @@ export default function ImportJotform() {
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
+            <div className="flex items-center gap-3 px-4 py-2 bg-slate-50 border-b border-slate-100">
+              <input
+                type="checkbox"
+                checked={allFilteredSelected}
+                onChange={(e) => selectAllFiltered(e.target.checked)}
+                className="w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
+              />
+              <span className="text-xs font-medium text-slate-500">
+                {filtered.length} enregistrement(s){selected.size > 0 ? ` · ${selected.size} sélectionné(s)` : ''}
+              </span>
+            </div>
             {filtered.map((rec) => (
               <div key={rec.id}>
                 <div className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50">
+                  <input
+                    type="checkbox"
+                    checked={selected.has(rec.id)}
+                    onChange={() => toggleSelect(rec.id)}
+                    className="w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
+                  />
                   <button onClick={() => setExpanded(expanded === rec.id ? null : rec.id)} className="text-slate-400 hover:text-slate-600">
                     {expanded === rec.id ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                   </button>
