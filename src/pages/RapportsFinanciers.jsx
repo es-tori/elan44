@@ -8,8 +8,9 @@ export default function RapportsFinanciers() {
   const { items: inscriptions } = useCollection('Inscription', {}, '-created_date', 500);
   const { items: frais } = useCollection('StageFrais', {}, '-created_date', 500);
 
+  const activeIns = inscriptions.filter((i) => !i.deleted_at);
   const rows = stages.map((s) => {
-    const ins = inscriptions.filter((i) => i.stage_id === s.id);
+    const ins = activeIns.filter((i) => i.stage_id === s.id);
     const ca = ins.reduce((sum, i) => sum + (i.amount_paid || 0), 0);
     const du = ins.reduce((sum, i) => sum + Math.max(0, (i.contract_amount || 0) - (i.amount_paid || 0)), 0);
     const f = frais.filter((t) => t.stage_id === s.id).reduce((sum, t) => sum + (t.amount || 0), 0);

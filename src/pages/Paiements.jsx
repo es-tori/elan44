@@ -25,10 +25,12 @@ export default function Paiements() {
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('all');
 
-  const insById = Object.fromEntries(inscriptions.map((i) => [i.id, i]));
+  const activeIns = inscriptions.filter((i) => !i.deleted_at);
+  const insById = Object.fromEntries(activeIns.map((i) => [i.id, i]));
   const stageLabel = (id) => stages.find((x) => x.id === id)?.code || '—';
 
-  const rows = attempts.map((a) => {
+  const validAttempts = attempts.filter((a) => insById[a.inscription_id]);
+  const rows = validAttempts.map((a) => {
     const ins = insById[a.inscription_id];
     return {
       id: a.id, date: a.created_date, reference: ins?.reference || '—',
@@ -40,9 +42,9 @@ export default function Paiements() {
     .filter((r) => filter === 'all' || r.status === filter)
     .filter((r) => !q || r.reference.toLowerCase().includes(q.toLowerCase()) || r.stagiaire.toLowerCase().includes(q.toLowerCase()));
 
-  const encaisse = attempts.filter((a) => a.status === 'succeeded').reduce((s, a) => s + (a.amount || 0), 0);
-  const attente = attempts.filter((a) => ['created', 'pending', 'action_required'].includes(a.status)).reduce((s, a) => s + (a.amount || 0), 0);
-  const echoue = attempts.filter((a) => ['failed', 'expired'].includes(a.status)).length;
+  const encaisse = validAttempts.filter((a) => a.status === 'succeeded').reduce((s, a) => s + (a.amount || 0), 0);
+  const attente = validAttempts.filter((a) => ['created', 'pending', 'action_required'].includes(a.status)).reduce((s, a) => s + (a.amount || 0), 0);
+  const echoue = validAttempts.filter((a) => ['failed', 'expired'].includes(a.status)).length;
 
   const exportData = (type) => {
     const headers = ['Date', 'Référence', 'Stagiaire', 'Stage', 'Mode', 'Montant', 'Statut'];
@@ -56,7 +58,7 @@ export default function Paiements() {
       <div><h1 className="text-2xl font-semibold text-slate-900">Paiements</h1><p className="text-slate-500 mt-1">Suivi des transactions et encaissements.</p></div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {[['Encaissé', formatEUR(encaisse), 'text-green-700'], ['En attente', formatEUR(attente), 'text-amber-700'], ['Échecs', echoue, 'text-red-700'], ['Transactions', attempts.length, 'text-slate-900']].map(([l, v, t]) => (
+        {[['Encaissé', formatEUR(encaisse), 'text-green-700'], ['En attente', formatEUR(attente), 'text-amber-700'], ['Échecs', echoue, 'text-red-700'], ['Transactions', validAttempts.length, 'text-slate-900']].map(([l, v, t]) => (
           <div key={l} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
             <div className="text-xs uppercase text-slate-500 font-medium">{l}</div>
             <div className={`text-xl font-semibold tabular-nums mt-1 ${t}`}>{v}</div>
