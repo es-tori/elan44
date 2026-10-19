@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import MobileSelect from '@/components/ui/mobile-select';
 import { useToast } from '@/components/ui/use-toast';
 
 const FIELDS = [
@@ -73,12 +74,12 @@ export default function MemberEditDialog({ profile, onClose, onSaved }) {
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <Label>Civilité</Label>
-            <select className={selectClass} value={form.civility} onChange={(e) => set('civility', e.target.value)}>
-              <option value="">—</option>
-              <option value="M.">M.</option>
-              <option value="Mme">Mme</option>
-              <option value="Autre">Autre</option>
-            </select>
+            <MobileSelect value={form.civility} onChange={(v) => set('civility', v)} placeholder="—" options={[
+              { value: '', label: '—' },
+              { value: 'M.', label: 'M.' },
+              { value: 'Mme', label: 'Mme' },
+              { value: 'Autre', label: 'Autre' },
+            ]} />
           </div>
           <div className="space-y-1.5">
             <Label>Téléphone</Label>
@@ -98,20 +99,20 @@ export default function MemberEditDialog({ profile, onClose, onSaved }) {
           </div>
           <div className="space-y-1.5">
             <Label>Rôle</Label>
-            <select className={selectClass} value={form.business_role} onChange={(e) => set('business_role', e.target.value)}>
-              <option value="formateur">Formateur</option>
-              <option value="directeur">Directeur</option>
-              <option value="permanent">Bureau / Permanent</option>
-            </select>
+            <MobileSelect value={form.business_role} onChange={(v) => set('business_role', v)} options={[
+              { value: 'formateur', label: 'Formateur' },
+              { value: 'directeur', label: 'Directeur' },
+              { value: 'permanent', label: 'Bureau / Permanent' },
+            ]} />
           </div>
           <div className="space-y-1.5">
             <Label>Statut</Label>
-            <select className={selectClass} value={form.status} onChange={(e) => set('status', e.target.value)}>
-              <option value="pending">En attente</option>
-              <option value="active">Actif</option>
-              <option value="suspended">Suspendu</option>
-              <option value="rejected">Refusé</option>
-            </select>
+            <MobileSelect value={form.status} onChange={(v) => set('status', v)} options={[
+              { value: 'pending', label: 'En attente' },
+              { value: 'active', label: 'Actif' },
+              { value: 'suspended', label: 'Suspendu' },
+              { value: 'rejected', label: 'Refusé' },
+            ]} />
           </div>
           <div className="space-y-1.5 col-span-2">
             <Label>Parcours</Label>

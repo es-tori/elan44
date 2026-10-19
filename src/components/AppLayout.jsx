@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useCollection } from '@/lib/useCollection';
-import { Bell, LogOut, User as UserIcon, ChevronDown, FileText, Database, Lock, ShieldOff } from 'lucide-react';
+import { Bell, LogOut, User as UserIcon, ChevronDown, FileText, Database, Lock, ShieldOff, LayoutDashboard, CalendarDays } from 'lucide-react';
 import OrgLogo from '@/components/OrgLogo';
 import { isAdmin } from '@/lib/roles';
 
@@ -90,7 +90,7 @@ export default function AppLayout() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="fixed top-0 inset-x-0 z-40 bg-white border-b border-slate-200">
+      <header className="fixed top-0 inset-x-0 z-40 bg-white border-b border-slate-200 safe-top">
         <div className="h-16 px-4 sm:px-6 flex items-center gap-4">
           <NavLink to="/dashboard" className="flex items-center gap-2.5 shrink-0">
             <OrgLogo className="w-9 h-9" />
@@ -123,7 +123,7 @@ export default function AppLayout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <NavLink to="/notifications" className="relative p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Notifications">
+            <NavLink to="/notifications" className="relative p-2 rounded-lg text-slate-600 hover:bg-slate-100 hidden md:inline-flex" aria-label="Notifications">
               <Bell className="w-5 h-5" />
             </NavLink>
             <div className="relative">
@@ -137,7 +137,7 @@ export default function AppLayout() {
                 <span className="hidden sm:block text-sm font-medium text-slate-700 max-w-[140px] truncate">
                   {displayName}
                 </span>
-                <ChevronDown className="w-4 h-4 text-slate-400" />
+                <ChevronDown className="w-4 h-4 text-slate-400 hidden sm:block" />
               </button>
               {menuOpen && (
                 <>
@@ -172,30 +172,32 @@ export default function AppLayout() {
             </div>
           </div>
         </div>
-        <nav className="md:hidden flex items-center gap-1 px-4 pb-2 overflow-x-auto">
-          {mobileNav.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                `px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap ${
-                  isActive ? 'bg-amber-50 text-amber-700' : 'text-slate-600'
-                }`
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
       </header>
       {!admin && myProfile?.status === 'pending' && (
         <div className="bg-amber-50 border-b border-amber-200 text-amber-800 text-sm text-center py-2">
           Votre compte est en attente de validation par le bureau. L'accès est limité.
         </div>
       )}
-      <main className="pt-20 px-4 sm:px-6 max-w-7xl mx-auto pb-20">
+      <main className="pt-20 px-4 sm:px-6 max-w-7xl mx-auto pb-28 md:pb-20">
         <Outlet />
       </main>
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 safe-bottom">
+        <div className="grid grid-cols-4">
+          {[
+            { to: '/dashboard', label: 'Accueil', icon: LayoutDashboard },
+            { to: '/stages', label: 'Stages', icon: CalendarDays },
+            { to: '/profil', label: 'Profil', icon: UserIcon },
+            { to: '/notifications', label: 'Alertes', icon: Bell },
+          ].map((t) => (
+            <NavLink key={t.to} to={t.to} className={({ isActive }) =>
+              `flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${isActive ? 'text-amber-600' : 'text-slate-500'}`
+            }>
+              <t.icon className="w-5 h-5" />
+              {t.label}
+            </NavLink>
+          ))}
+        </div>
+      </nav>
     </div>
   );
 }

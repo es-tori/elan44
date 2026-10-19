@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
+import MobileSelect from '@/components/ui/mobile-select';
 
 export default function DiplomeForm({ categories, onUpload, onSubmit, initial, submitLabel = 'Ajouter' }) {
   const [form, setForm] = useState(() => ({
@@ -27,11 +28,17 @@ export default function DiplomeForm({ categories, onUpload, onSubmit, initial, s
   return (
     <form onSubmit={submit} className="space-y-4">
       <div className="space-y-1.5"><Label>Catégorie</Label>
-        <select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={form.category_id} onChange={(e) => set('category_id', e.target.value)} required>
-          <option value="">—</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}{c.requires_rae ? ' (RAE)' : ''}{c.is_active === false ? ' (archivée)' : ''}</option>)}
-          <option value="other">Autre</option>
-        </select>
+        <MobileSelect
+          value={form.category_id}
+          onChange={(v) => set('category_id', v)}
+          placeholder="—"
+          className="h-10"
+          options={[
+            { value: '', label: '—' },
+            ...categories.map((c) => ({ value: c.id, label: `${c.name}${c.requires_rae ? ' (RAE)' : ''}${c.is_active === false ? ' (archivée)' : ''}` })),
+            { value: 'other', label: 'Autre' },
+          ]}
+        />
       </div>
       {isOther && <div className="space-y-1.5"><Label>Nom du diplôme</Label><Input value={form.other_name} onChange={(e) => set('other_name', e.target.value)} required /></div>}
       {cat?.requires_rae && <div className="space-y-1.5"><Label>Date RAE</Label><Input type="date" value={form.rae_date} onChange={(e) => set('rae_date', e.target.value)} /></div>}

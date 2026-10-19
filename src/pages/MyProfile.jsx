@@ -9,17 +9,31 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import { isAdmin, rolesForUser, businessRoleLabel } from '@/lib/roles';
 import { statusColor, statusLabel } from '@/lib/format';
-import { Camera, Award, GraduationCap } from 'lucide-react';
+import { Camera, Award, GraduationCap, Trash2 } from 'lucide-react';
 import MemberF2fHistory from '@/components/MemberF2fHistory';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 
 export default function MyProfile() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const { toast } = useToast();
   const admin = isAdmin(user);
+
+  const deleteAccount = async () => {
+    setDeleting(true);
+    try {
+      const res = await base44.functions.invoke('deleteMyAccount', {});
+      if (res?.data?.error) throw new Error(res.data.error);
+      logout();
+    } catch (e) {
+      toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
+      setDeleting(false);
+    }
+  };
 
   useEffect(() => {
     (async () => {
@@ -134,6 +148,33 @@ export default function MyProfile() {
           <MemberF2fHistory />
         </div>
       )}
+
+      <div className="border border-red-200 rounded-xl p-5 bg-red-50/40">
+        <div className="flex items-center gap-3 mb-2">
+          <Trash2 className="w-5 h-5 text-red-600" />
+          <div className="font-semibold text-red-900">Supprimer mon compte</div>
+        </div>
+        <p className="text-sm text-red-700/80 mb-3">Cette action est définitive. Toutes vos données (profil, diplômes, historique F2F, affectations de stage) seront effacées.</p>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="destructive">Supprimer mon compte</Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Supprimer définitivement mon compte ?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Vous allez perdre l'accès à votre espace et l'ensemble de vos données sera effacé de manière irréversible : profil, justificatifs de diplômes, historique de formations F2F, affectations aux stages, réponses aux questionnaires et notifications. Cette action ne peut pas être annulée.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={deleting}>Annuler</AlertDialogCancel>
+              <AlertDialogAction onClick={deleteAccount} disabled={deleting} className="bg-red-600 text-white hover:bg-red-700">
+                {deleting ? 'Suppression…' : 'Oui, supprimer mon compte'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
     </div>
   );
 }

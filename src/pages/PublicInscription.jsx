@@ -11,6 +11,7 @@ import OrgLogo from '@/components/OrgLogo';
 import { formatEUR, formatDate } from '@/lib/format';
 import { CheckCircle2, ArrowLeft, Lock } from 'lucide-react';
 import InstallmentConsent from '@/components/InstallmentConsent';
+import MobileSelect from '@/components/ui/mobile-select';
 import { CONSENT_VERSION } from '@/lib/installments';
 
 export default function PublicInscription() {
@@ -83,9 +84,7 @@ export default function PublicInscription() {
     const setD = (v) => setDynamic((d) => ({ ...d, [f.id]: v }));
     if (f.type === 'longtext') return <Textarea value={val} onChange={(e) => setD(e.target.value)} required={f.required} rows={3} />;
     if (f.type === 'select') return (
-      <select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={val} onChange={(e) => setD(e.target.value)} required={f.required}>
-        <option value="">—</option>{(f.options || []).map((o) => <option key={o}>{o}</option>)}
-      </select>
+      <MobileSelect value={val} onChange={setD} placeholder="—" className="h-10" options={[{ value: '', label: '—' }, ...(f.options || []).map((o) => ({ value: o, label: o }))]} />
     );
     if (f.type === 'radio') return (f.options || []).map((o) => (
       <label key={o} className="flex items-center gap-2 text-sm text-slate-700"><input type="radio" name={f.id} value={o} checked={val === o} onChange={() => setD(o)} required={f.required} /> {o}</label>
