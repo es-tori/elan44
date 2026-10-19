@@ -94,7 +94,7 @@ export default function Stages() {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">Stages</h1>
-          <p className="text-slate-500 mt-1">Gérez les sessions BAFA / BAFD. Ouverture auto à la création, fermeture auto 2 jours avant le début.</p>
+          <p className="text-slate-500 mt-1">Gérez les sessions BAFA / BAFD. Ouverture auto à la création, fermeture auto la veille du début à 23h59.</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           {admin && <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" />Nouveau stage</Button></DialogTrigger>}
