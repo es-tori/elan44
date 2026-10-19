@@ -51,6 +51,9 @@
     },
     "internal_notes": {
       "type": "string"
+    },
+    "source_ip": {
+      "type": "string"
     }
   },
   "required": [

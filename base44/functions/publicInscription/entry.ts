@@ -1,12 +1,16 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { checkRateLimit, getClientIp } from '../../shared/rateLimit.js';
 
 export default async function (req) {
   try {
     const body = await req.json().catch(() => ({}));
     const base44 = createClientFromRequest(req);
     const svc = base44.asServiceRole;
+    const ip = getClientIp(req);
 
     if (body.action === 'create') {
+      const ipOk = await checkRateLimit(svc, ip, 'ins_create', 15, 24 * 60 * 60 * 1000);
+      if (!ipOk.allowed) return Response.json({ error: 'Trop de demandes depuis cette adresse. Réessayez plus tard.' }, { status: 429 });
       if (!body.stage_id || !body.first_name || !body.last_name || !body.email) {
         return Response.json({ error: 'Champs obligatoires manquants' }, { status: 400 });
       }
@@ -55,6 +59,7 @@ export default async function (req) {
         status: 'pending',
         contract_amount: stage.price,
         amount_paid: 0,
+        source_ip: ip,
       });
 
       if (Array.isArray(body.consents)) {
@@ -74,6 +79,8 @@ export default async function (req) {
     }
 
     if (body.action === 'lookup') {
+      const ipOk = await checkRateLimit(svc, ip, 'ins_lookup', 30, 60 * 60 * 1000);
+      if (!ipOk.allowed) return Response.json({ error: 'Trop de recherches. Réessayez plus tard.' }, { status: 429 });
       if (!body.reference || !body.email) return Response.json({ error: 'Référence et email requis' }, { status: 400 });
       const list = await svc.entities.Inscription.filter({ reference: body.reference, email: body.email }, '-created_date', 1);
       const ins = list[0];

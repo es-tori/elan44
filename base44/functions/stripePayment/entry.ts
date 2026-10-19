@@ -6,6 +6,7 @@ import {
   stripeFetch, stripeGet, createInstallmentSchedule,
   STRIPE_API, API_VERSION, CONSENT_VERSION, CONSENT_TEXT, CARD3X_READY,
 } from '../../shared/stripeHandlers.js';
+import { checkRateLimit, getClientIp } from '../../shared/rateLimit.js';
 
 export default async function (req) {
   try {
@@ -42,6 +43,8 @@ export default async function (req) {
 
       let ins;
       if (action === 'public_create_session') {
+        const ipOk = await checkRateLimit(svc, getClientIp(req), 'pay_session', 10, 60 * 60 * 1000);
+        if (!ipOk.allowed) return Response.json({ error: 'Trop de demandes de paiement. Réessayez plus tard.' }, { status: 429 });
         if (!body.reference || !body.email) {
           return Response.json({ error: 'Référence et email requis' }, { status: 400 });
         }
@@ -273,6 +276,8 @@ export default async function (req) {
 
     if (action === 'public_status') {
       const base44 = createClientFromRequest(req);
+      const ipOk = await checkRateLimit(base44.asServiceRole, getClientIp(req), 'pay_status', 30, 60 * 60 * 1000);
+      if (!ipOk.allowed) return Response.json({ error: 'Trop de recherches. Réessayez plus tard.' }, { status: 429 });
       if (!body.reference || !body.email) return Response.json({ error: 'Référence et email requis' }, { status: 400 });
       const list = await base44.asServiceRole.entities.Inscription.filter(
         { reference: body.reference, email: body.email }, '-created_date', 1
@@ -304,6 +309,8 @@ export default async function (req) {
     // Fix 7: Replace public_status_by_id with public_status_by_session (validates Checkout session server-side)
     if (action === 'public_status_by_session') {
       const base44 = createClientFromRequest(req);
+      const ipOk = await checkRateLimit(base44.asServiceRole, getClientIp(req), 'pay_status', 30, 60 * 60 * 1000);
+      if (!ipOk.allowed) return Response.json({ error: 'Trop de recherches. Réessayez plus tard.' }, { status: 429 });
       if (!body.session_id) return Response.json({ error: 'session_id requis' }, { status: 400 });
       if (!key) return Response.json({ error: 'Stripe non configuré' }, { status: 503 });
 
