@@ -25,6 +25,7 @@ export default function PublicInscription() {
   const { toast } = useToast();
   const [step, setStep] = useState('choose');
   const [stage, setStage] = useState(null);
+  const [stageType, setStageType] = useState('');
   const [saving, setSaving] = useState(false);
   const [ref, setRef] = useState('');
   const [form, setForm] = useState({ first_name: '', last_name: '', email: '', phone: '', birth_date: '', payment_method: '' });
@@ -115,7 +116,12 @@ export default function PublicInscription() {
               <p className="text-slate-500 mt-1">Choisissez une session ouverte.</p>
             </div>
             <div className="space-y-3">
-              {stages.map((s) => (
+              <div className="space-y-1.5">
+                <Label>Type de formation</Label>
+                <MobileSelect value={stageType} onChange={(v) => { setStageType(v); setStage(null); }} placeholder="—" className="h-10"
+                  options={[{ value: '', label: '— Sélectionnez —' }, { value: 'BAFA', label: 'BAFA' }, { value: 'BAFD', label: 'BAFD' }]} />
+              </div>
+              {stageType && stages.filter((s) => s.type === stageType).map((s) => (
                 <button key={s.id} onClick={() => { setStage(s); setStep('form'); }} className="w-full text-left bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:border-amber-300 hover:ring-2 hover:ring-amber-400/20 transition">
                   <div className="flex items-start justify-between">
                     <div>
@@ -131,7 +137,8 @@ export default function PublicInscription() {
                   </div>
                 </button>
               ))}
-              {stages.length === 0 && <div className="text-center text-slate-400 py-10">Aucune session ouverte actuellement.</div>}
+              {stageType && stages.filter((s) => s.type === stageType).length === 0 && <div className="text-center text-slate-400 py-10">Aucune session ouverte pour ce type.</div>}
+              {!stageType && <div className="text-center text-slate-400 py-10">Sélectionnez un type de formation pour voir les sessions.</div>}
             </div>
             <Link to="/inscription/suivi" className="block text-center text-sm text-amber-600 font-medium hover:underline">Suivre un dossier déjà déposé</Link>
           </div>
