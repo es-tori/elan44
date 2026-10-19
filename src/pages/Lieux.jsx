@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useToast } from '@/components/ui/use-toast';
 import { Plus, Image as ImageIcon, Pencil } from 'lucide-react';
 import LieuForm from '@/components/LieuForm';
+import MobileSelect from '@/components/ui/mobile-select';
 
 export default function Lieux() {
   const { items, reload } = useCollection('Lieu', {}, '-created_date', 100);
@@ -74,10 +75,8 @@ export default function Lieux() {
 
       <div className="flex items-center gap-3">
         <Label className="text-slate-500">Région</Label>
-        <select value={regionFilter} onChange={(e) => setRegionFilter(e.target.value)} className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm">
-          <option value="">Toutes</option>
-          {regions.map((r) => <option key={r} value={r}>{r}</option>)}
-        </select>
+        <MobileSelect value={regionFilter} onChange={setRegionFilter} className="h-9"
+          options={[{ value: '', label: 'Toutes' }, ...regions.map((r) => ({ value: r, label: r }))]} />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

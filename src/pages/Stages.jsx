@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
@@ -67,19 +68,25 @@ export default function Stages() {
     }
   };
 
-  const toggleOpen = async (s, forceOpen) => {
-    setStages((prev) => prev.map((x) => x.id === s.id ? { ...x, is_open: forceOpen, manual_reopen: forceOpen } : x));
-    try {
-      await base44.entities.Stage.update(s.id, {
-        is_open: forceOpen,
-        manual_reopen: forceOpen,
-      });
-      toast({ title: forceOpen ? 'Stage rouvert' : 'Stage fermé' });
-    } catch (e) {
-      setStages((prev) => prev.map((x) => x.id === s.id ? { ...x, is_open: s.is_open, manual_reopen: s.manual_reopen } : x));
-      toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
-    }
-  };
+  const qc = useQueryClient();
+  const stageQueryKey = ['coll', 'Stage', '{}', '-start_date', 100];
+  const toggleMutation = useMutation({
+    mutationFn: async ({ stage, forceOpen }) => {
+      await base44.entities.Stage.update(stage.id, { is_open: forceOpen, manual_reopen: forceOpen });
+    },
+    onMutate: async ({ stage, forceOpen }) => {
+      await qc.cancelQueries(stageQueryKey);
+      const previous = qc.getQueryData(stageQueryKey);
+      qc.setQueryData(stageQueryKey, (old) => (old || []).map((x) => x.id === stage.id ? { ...x, is_open: forceOpen, manual_reopen: forceOpen } : x));
+      return { previous };
+    },
+    onError: (err, _vars, context) => {
+      if (context?.previous) qc.setQueryData(stageQueryKey, context.previous);
+      toast({ title: 'Erreur', description: err.message, variant: 'destructive' });
+    },
+    onSuccess: (_data, { forceOpen }) => { toast({ title: forceOpen ? 'Stage rouvert' : 'Stage fermé' }); },
+  });
+  const toggleOpen = (s, forceOpen) => toggleMutation.mutate({ stage: s, forceOpen });
 
   return (
     <PullToRefresh onRefresh={reload}>

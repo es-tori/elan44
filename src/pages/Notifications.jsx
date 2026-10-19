@@ -12,6 +12,7 @@ import { isAdmin } from '@/lib/roles';
 import { formatDate } from '@/lib/format';
 import { logAction } from '@/lib/audit';
 import { Bell, Send } from 'lucide-react';
+import MobileSelect from '@/components/ui/mobile-select';
 
 const TARGETS = [
   { value: 'all', label: 'Tous les membres' },
@@ -85,9 +86,8 @@ export default function Notifications() {
                 <DialogHeader><DialogTitle>Message ciblé</DialogTitle></DialogHeader>
                 <form onSubmit={send} className="space-y-4">
                   <div className="space-y-1.5"><Label>Destinataires</Label>
-                    <select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={target} onChange={(e) => setTarget(e.target.value)}>
-                      {TARGETS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                    </select>
+                    <MobileSelect value={target} onChange={setTarget} className="h-10"
+                      options={TARGETS.map((t) => ({ value: t.value, label: t.label }))} />
                   </div>
                   <div className="space-y-1.5"><Label>Titre *</Label><Input value={msg.title} onChange={(e) => setMsg((m) => ({ ...m, title: e.target.value }))} required /></div>
                   <div className="space-y-1.5"><Label>Message</Label><Textarea value={msg.body} onChange={(e) => setMsg((m) => ({ ...m, body: e.target.value }))} rows={4} /></div>

@@ -45,7 +45,7 @@ export default function Accounts() {
           </DialogContent>
         </Dialog>
       </div>
-      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden hidden md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
@@ -64,6 +64,22 @@ export default function Accounts() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      <div className="md:hidden space-y-3">
+        {items.map((u) => (
+          <div key={u.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="font-medium text-slate-900">{u.full_name || '—'}</div>
+                <div className="text-sm text-slate-500">{u.email}</div>
+              </div>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${u.role === 'admin' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>{u.role}</span>
+            </div>
+            <div className="text-sm text-slate-500 border-t border-slate-100 pt-2">Créé le {formatDateShort(u.created_date)}</div>
+          </div>
+        ))}
+        {items.length === 0 && <div className="text-center text-slate-400 py-10">Aucun compte.</div>}
       </div>
     </div>
   );

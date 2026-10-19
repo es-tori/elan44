@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Plus, Trash2, ArrowUp, ArrowDown, Copy, ExternalLink, Save } from 'lucide-react';
 import FormPreview from '@/components/FormPreview';
 import EmailTemplates from '@/components/EmailTemplates';
+import MobileSelect from '@/components/ui/mobile-select';
 
 const FTYPES = ['text', 'longtext', 'email', 'tel', 'number', 'date', 'select', 'radio', 'checkbox', 'file', 'agreement'];
 const TYPE_LABELS = { text: 'Texte court', longtext: 'Texte long', email: 'Email', tel: 'Téléphone', number: 'Nombre', date: 'Date', select: 'Liste déroulante', radio: 'Choix unique', checkbox: 'Choix multiple', file: 'Fichier', agreement: 'Acceptation (case à cocher)' };
@@ -133,9 +134,8 @@ export default function FormBuilder() {
           <div key={field.id} className="border border-slate-200 rounded-lg p-3 space-y-2">
             <div className="flex gap-2">
               <Input placeholder="Libellé du champ" value={field.label} onChange={(e) => upd(i, 'label', e.target.value)} />
-              <select className="w-40 h-9 rounded-md border border-slate-200 bg-white px-3 text-sm" value={field.type} onChange={(e) => upd(i, 'type', e.target.value)}>
-                {FTYPES.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
-              </select>
+              <MobileSelect value={field.type} onChange={(v) => upd(i, 'type', v)} className="w-40 h-9"
+                options={FTYPES.map((t) => ({ value: t, label: TYPE_LABELS[t] }))} />
               <div className="flex flex-col">
                 <button type="button" onClick={() => move(i, -1)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1 text-slate-400 hover:text-slate-700" aria-label="Monter"><ArrowUp className="w-3 h-3" /></button>
                 <button type="button" onClick={() => move(i, 1)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1 text-slate-400 hover:text-slate-700" aria-label="Descendre"><ArrowDown className="w-3 h-3" /></button>
@@ -154,10 +154,8 @@ export default function FormBuilder() {
             )}
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
               <span>Afficher si</span>
-              <select className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs" value={field.condition?.field_id || ''} onChange={(e) => upd(i, 'condition', { ...field.condition, field_id: e.target.value, value: field.condition?.value || '' })}>
-                <option value="">toujours</option>
-                {fields.filter((x, j) => j < i && ['select', 'radio', 'checkbox'].includes(x.type)).map((x) => <option key={x.id} value={x.id}>{x.label || 'Champ'}</option>)}
-              </select>
+              <MobileSelect value={field.condition?.field_id || ''} onChange={(v) => upd(i, 'condition', { ...field.condition, field_id: v, value: field.condition?.value || '' })} className="h-8 text-xs"
+                options={[{ value: '', label: 'toujours' }, ...fields.filter((x, j) => j < i && ['select', 'radio', 'checkbox'].includes(x.type)).map((x) => ({ value: x.id, label: x.label || 'Champ' }))]} />
               {field.condition?.field_id && (
                 <Input className="h-8 w-44 text-xs" placeholder="réponse attendue" value={field.condition?.value || ''} onChange={(e) => upd(i, 'condition', { ...field.condition, value: e.target.value })} />
               )}
