@@ -16,8 +16,12 @@ export default async function (req) {
     }
 
     const svc = base44.asServiceRole;
-    const ins = await svc.entities.Inscription.get(inscription_id);
-    if (!ins) return Response.json({ error: 'Introuvable' }, { status: 404 });
+    let ins;
+    try {
+      ins = await svc.entities.Inscription.get(inscription_id);
+    } catch (e) {
+      return Response.json({ error: 'Introuvable' }, { status: 404 });
+    }
     if (ins.deleted_at) return Response.json({ error: 'Dossier supprimé' }, { status: 410 });
 
     const origin = req.headers.get('origin') || req.headers.get('referer') || 'https://elan-training-hub.base44.app';
