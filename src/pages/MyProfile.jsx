@@ -9,7 +9,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import { isAdmin, rolesForUser, businessRoleLabel } from '@/lib/roles';
 import { statusColor, statusLabel } from '@/lib/format';
-import { Camera, Award } from 'lucide-react';
+import { Camera, Award, GraduationCap } from 'lucide-react';
+import MemberF2fHistory from '@/components/MemberF2fHistory';
 
 export default function MyProfile() {
   const { user } = useAuth();
@@ -119,6 +120,19 @@ export default function MyProfile() {
             </div>
           </div>
         </Link>
+      )}
+
+      {!admin && (
+        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-10 h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><GraduationCap className="w-5 h-5" /></div>
+            <div>
+              <div className="font-semibold text-slate-900">Mes formations de formateur (F2F)</div>
+              <div className="text-xs text-slate-500 mt-0.5">Sessions initiales et continues, présence et justificatifs</div>
+            </div>
+          </div>
+          <MemberF2fHistory />
+        </div>
       )}
     </div>
   );

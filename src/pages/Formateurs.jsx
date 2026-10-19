@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { businessRoleLabel } from '@/lib/roles';
 import { statusColor, statusLabel, formatDateShort } from '@/lib/format';
 import { useToast } from '@/components/ui/use-toast';
-import { Check, X, Ban, RotateCcw, StickyNote, Pencil, Award } from 'lucide-react';
+import { Check, X, Ban, RotateCcw, StickyNote, Pencil, Award, GraduationCap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -14,6 +14,7 @@ import { isAdmin } from '@/lib/roles';
 import DiplomeCategoryManager from '@/components/DiplomeCategoryManager';
 import MemberEditDialog from '@/components/MemberEditDialog';
 import MemberDiplomesDialog from '@/components/MemberDiplomesDialog';
+import MemberF2fHistory from '@/components/MemberF2fHistory';
 
 export default function Formateurs() {
   const { user } = useAuth();
@@ -23,6 +24,7 @@ export default function Formateurs() {
   const [notesFor, setNotesFor] = useState(null);
   const [editFor, setEditFor] = useState(null);
   const [diplomesFor, setDiplomesFor] = useState(null);
+  const [f2fFor, setF2fFor] = useState(null);
   const [noteText, setNoteText] = useState('');
   const { items: notes, reload: reloadNotes } = useCollection('ProfileInternalNote', { profile_id: notesFor?.id || '__none__' }, '-created_date', 50);
   const { toast } = useToast();
@@ -141,6 +143,7 @@ export default function Formateurs() {
                         <button onClick={() => act(p.id, 'active')} className="p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Réactiver"><RotateCcw className="w-4 h-4" /></button>
                       )}
                       <button onClick={() => setDiplomesFor(p)} className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Diplômes"><Award className="w-4 h-4" /></button>
+                      <button onClick={() => setF2fFor(p)} className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Historique F2F"><GraduationCap className="w-4 h-4" /></button>
                       <button onClick={() => setEditFor(p)} className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Modifier le profil"><Pencil className="w-4 h-4" /></button>
                       <button onClick={() => setNotesFor(p)} className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Notes internes"><StickyNote className="w-4 h-4" /></button>
                     </div>
@@ -173,6 +176,16 @@ export default function Formateurs() {
       )}
       {editFor && <MemberEditDialog profile={editFor} onClose={() => setEditFor(null)} onSaved={reload} />}
       {diplomesFor && <MemberDiplomesDialog profile={diplomesFor} onClose={() => setDiplomesFor(null)} />}
+      {f2fFor && (
+        <Dialog open onOpenChange={() => setF2fFor(null)}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>Historique F2F — {f2fFor.first_name} {f2fFor.last_name}</DialogTitle></DialogHeader>
+            <div className="max-h-[60vh] overflow-y-auto">
+              <MemberF2fHistory profileId={f2fFor.id} />
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
