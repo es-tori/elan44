@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { isAdmin } from '@/lib/roles';
 import { formatEUR, formatDate, statusColor, statusLabel } from '@/lib/format';
 import { useCollection } from '@/lib/useCollection';
 import { Button } from '@/components/ui/button';
@@ -9,35 +11,50 @@ import { effectiveOpen, autoClosed } from '@/lib/stageAccess';
 
 export default function StageDetail() {
   const { id } = useParams();
+  const { user } = useAuth();
+  const admin = isAdmin(user);
   const [stage, setStage] = useState(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('inscriptions');
+  const [roster, setRoster] = useState([]);
+  const [availProfiles, setAvailProfiles] = useState([]);
   const { items: inscriptions } = useCollection('Inscription', { stage_id: id }, '-created_date', 200);
   const { items: lieux } = useCollection('Lieu', {}, '-created_date', 100);
   const { items: team, reload: reloadTeam } = useCollection('StageTeam', { stage_id: id }, '-assigned_date', 100);
-  const { items: profiles } = useCollection('Profile', { status: 'active' }, '-created_date', 200);
   const { items: frais } = useCollection('StageFrais', { stage_id: id }, '-ticket_date', 200);
 
   useEffect(() => {
     base44.entities.Stage.get(id).then(setStage).catch(() => setStage(null)).finally(() => setLoading(false));
   }, [id]);
 
+  useEffect(() => {
+    base44.functions.invoke('getStageTeam', { stage_id: id })
+      .then((r) => setRoster(r?.data?.items || [])).catch(() => setRoster([]));
+  }, [id, team]);
+
+  useEffect(() => {
+    if (!admin) return;
+    base44.entities.Profile.filter({ status: 'active' }, '-created_date', 200)
+      .then((r) => setAvailProfiles(Array.isArray(r) ? r : (r?.items || []))).catch(() => setAvailProfiles([]));
+  }, [admin]);
+
   const addMember = async (profileId, role) => {
     if (team.some((t) => t.profile_id === profileId)) return;
-    await base44.entities.StageTeam.create({ stage_id: id, profile_id: profileId, role, assigned_date: new Date().toISOString() });
-    reloadTeam();
+    try { await base44.entities.StageTeam.create({ stage_id: id, profile_id: profileId, role, assigned_date: new Date().toISOString() }); reloadTeam(); } catch (e) { /* RLS admin-only */ }
   };
-  const removeMember = async (tid) => { await base44.entities.StageTeam.delete(tid); reloadTeam(); };
+  const removeMember = async (tid) => { try { await base44.entities.StageTeam.delete(tid); reloadTeam(); } catch (e) { /* RLS admin-only */ } };
   const toggleOpen = async (s, forceOpen) => {
     try {
       await base44.entities.Stage.update(s.id, { is_open: forceOpen, manual_reopen: forceOpen });
       setStage({ ...s, is_open: forceOpen, manual_reopen: forceOpen });
-    } catch (e) { /* ignore */ }
+    } catch (e) { /* RLS admin-only */ }
   };
 
   if (loading) return <div className="text-slate-400">Chargement…</div>;
   if (!stage) return <div className="text-slate-500">Stage introuvable. <Link to="/stages" className="text-amber-600">Retour</Link></div>;
   const lieu = lieux.find((l) => l.id === stage.lieu_id);
+  const nameMap = new Map(roster.map((r) => [r.profile_id, `${r.first_name} ${r.last_name}`.trim()]));
+  const memberName = (pid) => nameMap.get(pid) || '—';
 
   return (
     <div className="space-y-6">
@@ -54,9 +71,11 @@ export default function StageDetail() {
             <div className="text-2xl font-semibold tabular-nums text-slate-900">{formatEUR(stage.price)}</div>
             <div className="flex items-center gap-2 justify-end">
               <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${effectiveOpen(stage) ? 'bg-green-100 text-green-700' : autoClosed(stage) ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>{effectiveOpen(stage) ? 'Ouvert' : autoClosed(stage) ? 'Fermé auto' : 'Fermé'}</span>
-              <button onClick={() => toggleOpen(stage, !effectiveOpen(stage))} className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100" title={effectiveOpen(stage) ? 'Fermer' : 'Rouvrir'}>
-                {effectiveOpen(stage) ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
-              </button>
+              {admin && (
+                <button onClick={() => toggleOpen(stage, !effectiveOpen(stage))} className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100" title={effectiveOpen(stage) ? 'Fermer' : 'Rouvrir'}>
+                  {effectiveOpen(stage) ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -94,27 +113,26 @@ export default function StageDetail() {
       {tab === 'equipe' && (
         <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
           <div className="space-y-2">
-            {team.map((t) => {
-              const p = profiles.find((pr) => pr.id === t.profile_id);
-              return (
-                <div key={t.id} className="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
-                  <div><div className="font-medium text-slate-900">{p ? `${p.first_name} ${p.last_name}` : '—'}</div><div className="text-xs text-slate-500 capitalize">{t.role}</div></div>
-                  <button onClick={() => removeMember(t.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50"><UserMinus className="w-4 h-4" /></button>
-                </div>
-              );
-            })}
+            {team.map((t) => (
+              <div key={t.id} className="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
+                <div><div className="font-medium text-slate-900">{memberName(t.profile_id)}</div><div className="text-xs text-slate-500 capitalize">{t.role}</div></div>
+                {admin && <button onClick={() => removeMember(t.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50"><UserMinus className="w-4 h-4" /></button>}
+              </div>
+            ))}
             {team.length === 0 && <div className="text-slate-400 text-sm">Aucun membre affecté.</div>}
           </div>
-          <div className="flex gap-2">
-            <select id="team-member" className="flex-1 h-10 rounded-md border border-slate-200 bg-white px-3 text-sm">
-              <option value="">Ajouter un membre…</option>
-              {profiles.filter((p) => !team.some((t) => t.profile_id === p.id)).map((p) => <option key={p.id} value={p.id}>{p.first_name} {p.last_name}</option>)}
-            </select>
-            <select id="team-role" className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm">
-              <option value="formateur">Formateur</option><option value="directeur">Directeur</option>
-            </select>
-            <Button onClick={() => { const m = document.getElementById('team-member'); const r = document.getElementById('team-role'); if (m.value) addMember(m.value, r.value); }}><UserPlus className="w-4 h-4" /></Button>
-          </div>
+          {admin && (
+            <div className="flex gap-2">
+              <select id="team-member" className="flex-1 h-10 rounded-md border border-slate-200 bg-white px-3 text-sm">
+                <option value="">Ajouter un membre…</option>
+                {availProfiles.filter((p) => !team.some((t) => t.profile_id === p.id)).map((p) => <option key={p.id} value={p.id}>{p.first_name} {p.last_name}</option>)}
+              </select>
+              <select id="team-role" className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm">
+                <option value="formateur">Formateur</option><option value="directeur">Directeur</option>
+              </select>
+              <Button onClick={() => { const m = document.getElementById('team-member'); const r = document.getElementById('team-role'); if (m.value) addMember(m.value, r.value); }}><UserPlus className="w-4 h-4" /></Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -130,17 +148,14 @@ export default function StageDetail() {
                 <tr><th className="text-left font-medium px-4 py-2">Membre</th><th className="text-left font-medium px-4 py-2">Catégorie</th><th className="text-left font-medium px-4 py-2">Désignation</th><th className="text-left font-medium px-4 py-2">Montant</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {frais.map((f) => {
-                  const p = profiles.find((pr) => pr.id === f.profile_id);
-                  return (
-                    <tr key={f.id}>
-                      <td className="px-4 py-2 text-slate-700">{p ? `${p.first_name} ${p.last_name}` : '—'}</td>
-                      <td className="px-4 py-2 text-slate-600">{f.category}</td>
-                      <td className="px-4 py-2 text-slate-600">{f.designation || '—'}</td>
-                      <td className="px-4 py-2 text-slate-900 tabular-nums">{formatEUR(f.amount)}</td>
-                    </tr>
-                  );
-                })}
+                {frais.map((f) => (
+                  <tr key={f.id}>
+                    <td className="px-4 py-2 text-slate-700">{memberName(f.profile_id)}</td>
+                    <td className="px-4 py-2 text-slate-600">{f.category}</td>
+                    <td className="px-4 py-2 text-slate-600">{f.designation || '—'}</td>
+                    <td className="px-4 py-2 text-slate-900 tabular-nums">{formatEUR(f.amount)}</td>
+                  </tr>
+                ))}
                 {frais.length === 0 && <tr><td colSpan={4} className="px-4 py-6 text-center text-slate-400">Aucun frais.</td></tr>}
               </tbody>
             </table>

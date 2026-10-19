@@ -1,12 +1,13 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { requireActiveMember } from '../../shared/authGuard.js';
 
 const AGREEMENT = "J'ai lu et j'accepte le contenu de ce document, et je le signe électroniquement en mon nom.";
 
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const { user, profile } = await requireActiveMember(base44);
+    if (!profile) return Response.json({ error: 'Profil introuvable' }, { status: 404 });
 
     const body = await req.json().catch(() => ({}));
     const { version_id, signature_url } = body || {};
@@ -18,10 +19,6 @@ export default async function (req) {
     }
 
     const svc = base44.asServiceRole;
-    const profiles = await svc.entities.Profile.filter({ created_by_id: user.id }, '-created_date', 1);
-    const profile = profiles[0];
-    if (!profile) return Response.json({ error: 'Profil introuvable' }, { status: 404 });
-
     const version = await svc.entities.SignatureDocumentVersion.get(version_id).catch(() => null);
     if (!version) return Response.json({ error: 'Version introuvable' }, { status: 404 });
     const doc = await svc.entities.SignatureDocument.get(version.document_id).catch(() => null);
@@ -29,7 +26,7 @@ export default async function (req) {
 
     // Assignment: ensure the member is allowed to sign this version
     const targets = await svc.entities.SignatureDocumentTarget.filter({ version_id, member_id: profile.id }, '-assigned_date', 1);
-    let target = targets[0];
+    let target = (Array.isArray(targets) ? targets[0] : targets?.items?.[0]);
     if (!target) {
       if (doc.assignment_mode === 'specific') {
         return Response.json({ error: 'Document non assigné' }, { status: 403 });
@@ -39,7 +36,8 @@ export default async function (req) {
 
     // Duplicate signature prevention
     const existing = await svc.entities.DocumentSignature.filter({ version_id, member_id: profile.id }, '-signed_at', 1);
-    if (existing.length) return Response.json({ error: 'Document déjà signé' }, { status: 409 });
+    const existingArr = Array.isArray(existing) ? existing : existing?.items || [];
+    if (existingArr.length) return Response.json({ error: 'Document déjà signé' }, { status: 409 });
 
     const sig = await svc.entities.DocumentSignature.create({
       target_id: target.id, version_id, member_id: profile.id,
@@ -53,6 +51,6 @@ export default async function (req) {
     });
     return Response.json({ ok: true, signature_id: sig.id, signed_at: sig.signed_at });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: error.message }, { status: error.status || 500 });
   }
 }

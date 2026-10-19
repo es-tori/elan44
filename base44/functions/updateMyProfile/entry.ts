@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { requireActiveMember } from '../../shared/authGuard.js';
 
 const SELF_FIELDS = ['first_name', 'last_name', 'phone', 'parcours', 'avatar_url', 'civility'];
 const SELF_ROLES = ['formateur', 'directeur'];
@@ -6,13 +7,10 @@ const SELF_ROLES = ['formateur', 'directeur'];
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const { user, profile } = await requireActiveMember(base44);
 
     const body = await req.json().catch(() => ({}));
     const svc = base44.asServiceRole;
-    const profiles = await svc.entities.Profile.filter({ created_by_id: user.id }, '-created_date', 1);
-    const profile = profiles[0];
 
     const fields = {};
     if (body.fields && typeof body.fields === 'object') {
@@ -41,6 +39,6 @@ export default async function (req) {
     });
     return Response.json({ ok: true, profile: created });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: error.message }, { status: error.status || 500 });
   }
 }

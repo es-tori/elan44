@@ -25,8 +25,7 @@ export default function Frais() {
   const [stage, setStage] = useState(null);
   const [profile, setProfile] = useState(null);
   const { items: tickets, reload } = useCollection('StageFrais', { stage_id: stageId, profile_id: profile?.id }, '-ticket_date', 200);
-  const { items: team } = useCollection('StageTeam', { stage_id: stageId }, '-assigned_date', 100);
-  const { items: profiles } = useCollection('Profile', {}, '-created_date', 200);
+  const [roster, setRoster] = useState([]);
   const { items: avances, reload: reloadAv } = useCollection('StageFraisAvance', { stage_id: stageId, payeur_id: profile?.id }, '-created_date', 200);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -36,6 +35,9 @@ export default function Frais() {
     if (!user) return;
     base44.entities.Profile.filter({ created_by_id: user.id }, '-created_date', 1).then((r) => setProfile(r[0] || null));
   }, [user]);
+  useEffect(() => {
+    base44.functions.invoke('getStageTeam', { stage_id: stageId }).then((r) => setRoster(r?.data?.items || [])).catch(() => setRoster([]));
+  }, [stageId]);
 
   const effDays = stage
     ? daysBetween(stage.start_date, stage.end_date) -
@@ -47,7 +49,7 @@ export default function Frais() {
   const budgetTotal = budgetJour + budgetTransport;
   const spent = tickets.reduce((s, t) => s + (t.amount || 0), 0);
   const restant = budgetTotal - spent;
-  const teamMembers = team.map((t) => profiles.find((p) => p.id === t.profile_id)).filter(Boolean).filter((p) => p.id !== profile?.id);
+  const teamMembers = roster.filter((r) => r.profile_id !== profile?.id).map((r) => ({ id: r.profile_id, first_name: r.first_name, last_name: r.last_name }));
 
   const addTicket = async (data, advancesList) => {
     try {
