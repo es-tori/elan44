@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { formatDateShort } from '@/lib/format';
-import { Plus, Trash2, FileText, Pencil } from 'lucide-react';
+import { Plus, Trash2, Pencil } from 'lucide-react';
 import DiplomeForm from '@/components/DiplomeForm';
+import JustificatifLink from '@/components/JustificatifLink';
 
 function raeStatus(date) {
   if (!date) return null;
@@ -33,8 +34,8 @@ export default function Diplomes() {
   }, [user]);
 
   const upload = async (file) => {
-    const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
-    return file_url;
+    const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+    return file_uri;
   };
 
   const add = async (data) => {
@@ -74,7 +75,7 @@ export default function Diplomes() {
               <div>
                 <div className="font-semibold text-slate-900">{cat ? cat.name : d.other_name || 'Autre'}</div>
                 {cat?.requires_rae && d.rae_date && <div className="text-xs text-slate-500 mt-0.5">RAE : {formatDateShort(d.rae_date)}</div>}
-                {d.justificatif_url && <a href={d.justificatif_url} target="_blank" rel="noreferrer" className="text-sm text-amber-600 hover:underline inline-flex items-center gap-1 mt-1"><FileText className="w-4 h-4" />Justificatif</a>}
+                {d.justificatif_url && <JustificatifLink value={d.justificatif_url} label="Justificatif" />}
               </div>
               <div className="flex items-center gap-2">
                 {rae && <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${rae.color}`}>{rae.label}</span>}
