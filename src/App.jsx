@@ -29,6 +29,7 @@ import Signer from '@/pages/Signer';
 import Questionnaires from '@/pages/Questionnaires';
 import RespondQuestionnaire from '@/pages/RespondQuestionnaire';
 import F2f from '@/pages/F2f';
+import F2fHistory from '@/pages/F2fHistory';
 import Classeurs from '@/pages/Classeurs';
 import LegalPages from '@/pages/LegalPages';
 import LegalPublic from '@/pages/LegalPublic';
@@ -92,6 +93,7 @@ const AuthenticatedApp = () => {
           <Route path="/inscriptions" element={<Inscriptions />} />
           <Route path="/lieux" element={<Lieux />} />
           <Route path="/f2f" element={<F2f />} />
+          <Route path="/f2f-historique" element={<F2fHistory />} />
           <Route path="/classeurs" element={<Classeurs />} />
           <Route path="/questionnaires" element={<Questionnaires />} />
           <Route path="/questionnaire/:id" element={<RespondQuestionnaire />} />

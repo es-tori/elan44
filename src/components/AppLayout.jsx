@@ -17,6 +17,7 @@ const adminNav = [
   { to: '/stages', label: 'Stages' },
   { to: '/formateurs', label: 'Formateurs' },
   { to: '/f2f', label: 'F2F' },
+  { to: '/f2f-historique', label: 'Historique F2F' },
   { to: '/classeurs', label: 'Classeurs' },
   { to: '/finances', label: 'Finances' },
   { to: '/lieux', label: 'Lieux' },
@@ -29,6 +30,7 @@ const memberNav = [
   { to: '/a-signer', label: 'À signer' },
   { to: '/questionnaires', label: 'Questionnaires' },
   { to: '/mes-diplomes', label: 'Diplômes' },
+  { to: '/f2f-historique', label: 'Historique F2F' },
 ];
 const commonNav = [
   { to: '/notifications', label: 'Notifications' },
