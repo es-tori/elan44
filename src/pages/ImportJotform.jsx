@@ -3,6 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Upload, Loader2, CheckCircle2, AlertCircle, GitMerge, Trash2, ChevronDown, ChevronRight, FileSpreadsheet, CloudDownload } from 'lucide-react';
+import JotformMapper from '@/components/jotform/JotformMapper';
 
 const STATUS_LABELS = {
   pending: 'En attente',
@@ -204,6 +205,7 @@ export default function ImportJotform() {
         {[
           { key: 'stage', label: 'Stages' },
           { key: 'inscription', label: 'Inscriptions' },
+          { key: 'mapper', label: 'Mapper & Intégrer' },
         ].map((t) => (
           <button
             key={t.key}
@@ -213,7 +215,7 @@ export default function ImportJotform() {
             }`}
           >
             {t.label}
-            <span className="ml-2 text-xs text-slate-400">{t.key === 'stage' ? stages.length : inscriptions.length}</span>
+            <span className="ml-2 text-xs text-slate-400">{t.key === 'stage' ? stages.length : t.key === 'mapper' ? inscriptions.filter((r) => r.import_status !== 'merged').length : inscriptions.length}</span>
           </button>
         ))}
       </div>
@@ -238,6 +240,10 @@ export default function ImportJotform() {
         </p>
       </div>
 
+      {tab === 'mapper' ? (
+        <JotformMapper records={inscriptions.filter((r) => r.import_status !== 'merged')} onDone={load} />
+      ) : (
+      <>
       <div className="flex items-center gap-2 flex-wrap">
         {['all', 'pending', 'reviewed', 'merged', 'error'].map((s) => (
           <button
@@ -373,6 +379,8 @@ export default function ImportJotform() {
           </div>
         )}
       </div>
+      </>
+      )}
     </div>
   );
 }
