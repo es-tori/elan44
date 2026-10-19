@@ -33,8 +33,8 @@ export default async function (req) {
       }
       const stage = await svc.entities.Stage.get(body.stage_id);
       if (!stage) return Response.json({ error: 'Session introuvable' }, { status: 404 });
-      const MS_PER_DAY = 24 * 60 * 60 * 1000;
-      const closeLimit = stage.start_date ? new Date(new Date(stage.start_date).getTime() - 2 * MS_PER_DAY) : null;
+      // Fermeture automatique la veille du stage à 23h59 (1 minute avant le jour de début)
+      const closeLimit = stage.start_date ? new Date(new Date(stage.start_date).getTime() - 60 * 1000) : null;
       const isOpen = stage.is_open && (stage.manual_reopen || !closeLimit || new Date() < closeLimit);
       if (!isOpen) return Response.json({ error: 'Session fermée aux inscriptions' }, { status: 400 });
 
