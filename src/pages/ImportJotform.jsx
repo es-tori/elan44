@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
-import { Upload, Loader2, CheckCircle2, AlertCircle, GitMerge, Trash2, ChevronDown, ChevronRight, FileSpreadsheet } from 'lucide-react';
+import { Upload, Loader2, CheckCircle2, AlertCircle, GitMerge, Trash2, ChevronDown, ChevronRight, FileSpreadsheet, CloudDownload } from 'lucide-react';
 
 const STATUS_LABELS = {
   pending: 'En attente',
@@ -28,6 +28,7 @@ export default function ImportJotform() {
   const [expanded, setExpanded] = useState(null);
   const [mergingId, setMergingId] = useState(null);
   const [selected, setSelected] = useState(new Set());
+  const [syncing, setSyncing] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -64,6 +65,24 @@ export default function ImportJotform() {
     } finally {
       setImporting(false);
       e.target.value = '';
+    }
+  };
+
+  const syncFromJotform = async () => {
+    setSyncing(true);
+    try {
+      const res = await base44.functions.invoke('jotformSync', {});
+      const d = res.data || {};
+      toast({
+        title: 'Synchronisation Jotform',
+        description: `${d.fetched || 0} récupérée(s) · ${d.created || 0} nouvelle(s) · ${d.updated || 0} mise(s) à jour`,
+      });
+      setTab('inscription');
+      await load();
+    } catch (err) {
+      toast({ title: 'Échec de la synchronisation', description: err.response?.data?.error || err.message, variant: 'destructive' });
+    } finally {
+      setSyncing(false);
     }
   };
 
@@ -208,6 +227,10 @@ export default function ImportJotform() {
               Importer un fichier (CSV/Excel)
             </span>
           </label>
+          <Button onClick={syncFromJotform} disabled={syncing} variant="outline" className="gap-2">
+            {syncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CloudDownload className="w-4 h-4" />}
+            Synchroniser depuis Jotform (API)
+          </Button>
           <span className="text-xs text-slate-400">Les fichiers sont stockés de façon privée (stored privately).</span>
         </div>
         <p className="text-xs text-slate-500 mt-2">
