@@ -1,5 +1,0 @@
-{
-  "name": "jotformSync",
-  "description": "Récupère les soumissions Jotform via l'API et les stage dans JotformInscription (dédoublonné par source_id). Admin uniquement.",
-  "entry": "entry.ts"
-}
