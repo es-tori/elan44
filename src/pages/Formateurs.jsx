@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { businessRoleLabel } from '@/lib/roles';
 import { statusColor, statusLabel, formatDateShort } from '@/lib/format';
 import { useToast } from '@/components/ui/use-toast';
-import { Check, X, Ban, RotateCcw, StickyNote } from 'lucide-react';
+import { Check, X, Ban, RotateCcw, StickyNote, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { useAuth } from '@/lib/AuthContext';
 import { isAdmin } from '@/lib/roles';
 import DiplomeCategoryManager from '@/components/DiplomeCategoryManager';
+import MemberEditDialog from '@/components/MemberEditDialog';
 
 export default function Formateurs() {
   const { user } = useAuth();
@@ -19,6 +20,7 @@ export default function Formateurs() {
   const { items, reload } = useCollection('Profile', {}, '-created_date', 200);
   const [filter, setFilter] = useState('all');
   const [notesFor, setNotesFor] = useState(null);
+  const [editFor, setEditFor] = useState(null);
   const [noteText, setNoteText] = useState('');
   const { items: notes, reload: reloadNotes } = useCollection('ProfileInternalNote', { profile_id: notesFor?.id || '__none__' }, '-created_date', 50);
   const { toast } = useToast();
@@ -37,7 +39,23 @@ export default function Formateurs() {
 
   const act = async (id, status) => {
     try {
-      await base44.entities.Profile.update(id, { status });
+      const titles = {
+        active: 'Votre compte a été activé',
+        suspended: 'Votre compte a été suspendu',
+        rejected: 'Votre demande a été refusée',
+      };
+      const bodies = {
+        active: 'Votre compte est désormais actif. Vous pouvez accéder à votre espace.',
+        suspended: "Votre compte a été suspendu. Contactez l'organisme pour plus d'informations.",
+        rejected: 'Votre demande de compte n\'a pas été acceptée.',
+      };
+      const res = await base44.functions.invoke('updateMemberProfile', {
+        profile_id: id,
+        fields: { status },
+        notify_title: titles[status],
+        notify_body: bodies[status],
+      });
+      if (res?.data?.error) throw new Error(res.data.error);
       toast({ title: 'Statut mis à jour' });
       reload();
     } catch (e) {
@@ -120,6 +138,7 @@ export default function Formateurs() {
                       {p.status === 'suspended' && (
                         <button onClick={() => act(p.id, 'active')} className="p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Réactiver"><RotateCcw className="w-4 h-4" /></button>
                       )}
+                      <button onClick={() => setEditFor(p)} className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Modifier le profil"><Pencil className="w-4 h-4" /></button>
                       <button onClick={() => setNotesFor(p)} className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Notes internes"><StickyNote className="w-4 h-4" /></button>
                     </div>
                   </td>
@@ -149,6 +168,7 @@ export default function Formateurs() {
           </DialogContent>
         </Dialog>
       )}
+      {editFor && <MemberEditDialog profile={editFor} onClose={() => setEditFor(null)} onSaved={reload} />}
     </div>
   );
 }

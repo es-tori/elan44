@@ -1,0 +1,46 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+
+export default async function (req) {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me();
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
+
+    const body = await req.json();
+    const { profile_id, fields, notify_title, notify_body } = body || {};
+    if (!profile_id || !fields || typeof fields !== 'object') {
+      return Response.json({ error: 'Paramètres invalides' }, { status: 400 });
+    }
+
+    const updated = await base44.entities.Profile.update(profile_id, fields);
+
+    const recipientId = updated.created_by_id;
+    const shouldNotify = !!notify_title && (!!recipientId || !!updated.email);
+    if (shouldNotify) {
+      const tasks = [];
+      if (recipientId) {
+        tasks.push(base44.entities.Notification.create({
+          recipient_id: recipientId,
+          sender_id: user.id,
+          type: 'profile_change',
+          title: notify_title,
+          body: notify_body || '',
+          is_read: false,
+        }));
+      }
+      if (updated.email) {
+        tasks.push(base44.asServiceRole.integrations.Core.SendEmail({
+          to: updated.email,
+          subject: notify_title,
+          body: (notify_body || '') + "\n\n— L'équipe Élan",
+        }));
+      }
+      await Promise.allSettled(tasks);
+    }
+
+    return Response.json({ ok: true, profile: { id: updated.id, status: updated.status } });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+}
