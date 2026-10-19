@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
 import { Plus, Trash2, ArrowUp, ArrowDown, Copy, ExternalLink, Save } from 'lucide-react';
+import FormPreview from '@/components/FormPreview';
 
 const FTYPES = ['text', 'longtext', 'email', 'tel', 'number', 'date', 'select', 'radio', 'checkbox', 'file', 'agreement'];
 const TYPE_LABELS = { text: 'Texte court', longtext: 'Texte long', email: 'Email', tel: 'Téléphone', number: 'Nombre', date: 'Date', select: 'Liste déroulante', radio: 'Choix unique', checkbox: 'Choix multiple', file: 'Fichier', agreement: 'Acceptation (case à cocher)' };
@@ -15,6 +16,7 @@ export default function FormBuilder() {
   const { toast } = useToast();
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [view, setView] = useState('edit');
 
   useEffect(() => {
     if (items.length > 0 && !form) {
@@ -78,6 +80,10 @@ export default function FormBuilder() {
           <p className="text-slate-500 mt-1">Configurez les informations collectées lors de l'inscription en ligne.</p>
         </div>
         <div className="flex items-center gap-2">
+          <div className="flex rounded-lg border border-slate-200 overflow-hidden">
+            <button type="button" onClick={() => setView('edit')} className={`px-3 py-1.5 text-sm font-medium ${view === 'edit' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>Édition</button>
+            <button type="button" onClick={() => setView('preview')} className={`px-3 py-1.5 text-sm font-medium ${view === 'preview' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>Aperçu</button>
+          </div>
           <Button variant="outline" onClick={toggle}>{form.is_active ? 'Désactiver' : 'Activer'}</Button>
           <Button onClick={save} disabled={saving}><Save className="w-4 h-4 mr-2" />{saving ? 'Enregistrement…' : 'Enregistrer'}</Button>
         </div>
@@ -96,9 +102,18 @@ export default function FormBuilder() {
             <a href={l.url} target="_blank" rel="noreferrer" className="p-1.5 rounded-lg text-amber-700 hover:bg-amber-100" title="Ouvrir"><ExternalLink className="w-4 h-4" /></a>
           </div>
         ))}
+        <div className="pt-3 border-t border-amber-200 space-y-2">
+          <div className="text-sm font-semibold text-amber-900">Intégration WordPress (iframe)</div>
+          <p className="text-xs text-amber-700">Collez ce code dans un bloc « HTML personnalisé » de votre site WordPress.</p>
+          <div className="flex items-start gap-2">
+            <pre className="text-xs bg-white px-3 py-2 rounded border border-amber-200 flex-1 overflow-x-auto whitespace-pre-wrap break-all">{`<iframe src="${origin}/inscription" style="width:100%;height:850px;border:0;" title="Inscription OFAC"></iframe>`}</pre>
+            <button onClick={() => { navigator.clipboard?.writeText(`<iframe src="${origin}/inscription" style="width:100%;height:850px;border:0;" title="Inscription OFAC"></iframe>`); toast({ title: "Code d'intégration copié" }); }} className="p-1.5 rounded-lg text-amber-700 hover:bg-amber-100 shrink-0" title="Copier"><Copy className="w-4 h-4" /></button>
+          </div>
+          <p className="text-xs text-amber-700">⚠️ Autorisez votre domaine WordPress dans Paramètres → Sécurité (intégration iframe) si le cadre reste vide.</p>
+        </div>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <div className={`bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4 ${view === 'edit' ? '' : 'hidden'}`}>
         <h2 className="font-semibold text-slate-900">Paramètres du formulaire</h2>
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1.5"><Label>Titre affiché aux stagiaires</Label><Input value={form.title} onChange={(e) => set('title', e.target.value)} /></div>
@@ -106,7 +121,7 @@ export default function FormBuilder() {
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-3">
+      <div className={`bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-3 ${view === 'edit' ? '' : 'hidden'}`}>
         <div className="flex items-center justify-between">
           <h2 className="font-semibold text-slate-900">Champs collectés</h2>
           <button onClick={addField} className="text-sm text-amber-600 font-medium hover:underline">+ Ajouter un champ</button>
@@ -148,6 +163,10 @@ export default function FormBuilder() {
           </div>
         ))}
         {fields.length === 0 && <div className="text-center text-slate-400 py-6 text-sm">Aucun champ supplémentaire. Cliquez sur « + Ajouter un champ » pour commencer.</div>}
+      </div>
+
+      <div className={view === 'preview' ? '' : 'hidden'}>
+        <FormPreview form={form} />
       </div>
     </div>
   );

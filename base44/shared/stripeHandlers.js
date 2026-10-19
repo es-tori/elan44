@@ -6,7 +6,7 @@ const STRIPE_API = 'https://api.stripe.com/v1';
 const API_VERSION = '2024-04-10';
 const CONSENT_VERSION = 'card3x-v1';
 const CONSENT_TEXT = "J'autorise OFAC a debiter automatiquement ma carte pour les echeances 2 et 3 aux dates prevues (a +1 et +2 mois).";
-const CARD3X_READY = false; // Block 3× until Stripe test validation confirms schedule dates and metadata propagation
+const CARD3X_READY = true; // 3× activé — échéances 2 et 3 prélevées via subscription schedule après le 1er paiement Checkout
 
 function splitAmount(totalCents, count) {
   count = count || 3;
