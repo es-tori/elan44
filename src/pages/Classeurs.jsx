@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogT
 import { useToast } from '@/components/ui/use-toast';
 import { Plus, Folder, File } from 'lucide-react';
 import PrivateFileLink from '@/components/PrivateFileLink';
+import MobileSelect from '@/components/ui/mobile-select';
 
 const SUBTYPES = ['BAFA Formation Générale', 'BAFA Approfondissement', 'BAFA Qualification', 'BAFD Formation Générale', 'BAFD Perfectionnement'];
 
@@ -83,9 +84,8 @@ function ClasseurForm({ isTemplate, onCreate }) {
       <div className="space-y-1.5"><Label>Nom *</Label><Input value={form.name} onChange={(e) => set('name', e.target.value)} required /></div>
       <div className="space-y-1.5"><Label>Description</Label><Input value={form.description} onChange={(e) => set('description', e.target.value)} /></div>
       {isTemplate && <div className="space-y-1.5"><Label>Sous-type</Label>
-        <select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={form.subtype} onChange={(e) => set('subtype', e.target.value)}>
-          {SUBTYPES.map((s) => <option key={s}>{s}</option>)}
-        </select>
+        <MobileSelect value={form.subtype} onChange={(v) => set('subtype', v)} className="h-10"
+          options={SUBTYPES.map((s) => ({ value: s, label: s }))} />
       </div>}
       <DialogFooter><Button type="submit">Créer</Button></DialogFooter>
     </form>

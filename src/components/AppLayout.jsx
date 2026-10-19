@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useCollection } from '@/lib/useCollection';
@@ -63,6 +63,17 @@ export default function AppLayout() {
   const adminOnly = !admin && ADMIN_PATHS.some((p) => path === p || path.startsWith(p + '/'));
   const memberStatus = myProfile?.status;
   const blocked = !admin && (memberStatus === 'suspended' || memberStatus === 'rejected');
+
+  const TAB_ROOTS = ['/dashboard', '/stages', '/profil', '/notifications'];
+  const currentTab = TAB_ROOTS.find((t) => path === t || path.startsWith(t + '/'));
+  const [tabPaths, setTabPaths] = useState({});
+  useEffect(() => {
+    if (currentTab) setTabPaths((prev) => ({ ...prev, [currentTab]: path }));
+  }, [path, currentTab]);
+  const handleTabClick = (tabRoot) => {
+    if (currentTab === tabRoot) navigate(tabRoot);
+    else navigate(tabPaths[tabRoot] || tabRoot);
+  };
 
   if (adminOnly) {
     return (
@@ -193,14 +204,19 @@ export default function AppLayout() {
             { to: '/stages', label: 'Stages', icon: CalendarDays },
             { to: '/profil', label: 'Profil', icon: UserIcon },
             { to: '/notifications', label: 'Alertes', icon: Bell },
-          ].map((t) => (
-            <NavLink key={t.to} to={t.to} className={({ isActive }) =>
-              `flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${isActive ? 'text-amber-600' : 'text-slate-500'}`
-            }>
-              <t.icon className="w-5 h-5" />
-              {t.label}
-            </NavLink>
-          ))}
+          ].map((t) => {
+            const isActive = currentTab === t.to;
+            return (
+              <button
+                key={t.to}
+                onClick={() => handleTabClick(t.to)}
+                className={`flex flex-col items-center gap-0.5 py-2 min-h-[44px] text-[11px] font-medium ${isActive ? 'text-amber-600' : 'text-slate-500'}`}
+              >
+                <t.icon className="w-5 h-5" />
+                {t.label}
+              </button>
+            );
+          })}
         </div>
       </nav>
     </div>

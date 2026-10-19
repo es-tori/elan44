@@ -76,7 +76,7 @@ export default function F2f() {
                             <span className="text-slate-800 font-medium">{prof ? `${prof.first_name} ${prof.last_name}` : '—'}</span>
                             {p.attended && <span className="text-xs text-green-600">Présent</span>}
                           </div>
-                          <button onClick={() => removeParticipant(p.id)} className="text-red-600 p-1"><UserMinus className="w-4 h-4" /></button>
+                          <button onClick={() => removeParticipant(p.id)} className="text-red-600 p-1 min-w-[44px] min-h-[44px] inline-flex items-center justify-center"><UserMinus className="w-4 h-4" /></button>
                         </div>
                         <div className="flex flex-wrap gap-2">
                           <Input
@@ -85,13 +85,13 @@ export default function F2f() {
                             defaultValue={p.note || ''}
                             onBlur={(e) => { if ((p.note || '') !== e.target.value) setNote(p, e.target.value); }}
                           />
-                          <label className="h-8 px-2 rounded-md border border-slate-200 flex items-center gap-1 text-xs text-slate-600 cursor-pointer hover:bg-slate-50">
+                          <label className="min-h-[44px] px-3 rounded-md border border-slate-200 flex items-center gap-1 text-xs text-slate-600 cursor-pointer hover:bg-slate-50">
                             <Paperclip className="w-3.5 h-3.5" />
                             {p.file_url ? 'Remplacer' : 'Fichier'}
                             <input type="file" className="hidden" onChange={(e) => e.target.files[0] && onFile(p, e.target.files[0])} />
                           </label>
                           {(p.file_uri || p.file_url) && (
-                            <PrivateFileLink file_uri={p.file_uri} file_url={p.file_url} label="Voir" className="h-8 px-2 rounded-md border border-slate-200 inline-flex items-center gap-1 text-xs text-amber-600 hover:bg-amber-50" />
+                            <PrivateFileLink file_uri={p.file_uri} file_url={p.file_url} label="Voir" className="min-h-[44px] px-3 rounded-md border border-slate-200 inline-flex items-center gap-1 text-xs text-amber-600 hover:bg-amber-50" />
                           )}
                         </div>
                       </div>

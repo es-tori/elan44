@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogT
 import { useToast } from '@/components/ui/use-toast';
 import { formatDateShort } from '@/lib/format';
 import { Plus } from 'lucide-react';
+import MobileSelect from '@/components/ui/mobile-select';
 
 const TYPES = ['access', 'rectification', 'erasure', 'limitation', 'objection', 'portability'];
 const TYPE_LABELS = { access: 'Accès', rectification: 'Rectification', erasure: 'Effacement', limitation: 'Limitation', objection: 'Opposition', portability: 'Portabilité' };
@@ -54,7 +55,8 @@ function RequestsTab() {
           <DialogTrigger asChild><Button size="sm"><Plus className="w-4 h-4 mr-2" />Nouvelle demande</Button></DialogTrigger>
           <DialogContent><DialogHeader><DialogTitle>Demande RGPD</DialogTitle></DialogHeader>
             <form onSubmit={create} className="space-y-4">
-              <div className="space-y-1.5"><Label>Type</Label><select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={form.type} onChange={(e) => set('type', e.target.value)}>{TYPES.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}</select></div>
+              <div className="space-y-1.5"><Label>Type</Label><MobileSelect value={form.type} onChange={(v) => set('type', v)} className="h-10"
+              options={TYPES.map((t) => ({ value: t, label: TYPE_LABELS[t] }))} /></div>
               <div className="space-y-1.5"><Label>Email *</Label><Input type="email" value={form.email} onChange={(e) => set('email', e.target.value)} required /></div>
               <div className="space-y-1.5"><Label>Précisions</Label><Textarea value={form.details} onChange={(e) => set('details', e.target.value)} rows={3} /></div>
               <DialogFooter><Button type="submit">Créer</Button></DialogFooter>
@@ -73,7 +75,8 @@ function RequestsTab() {
                   <td className="px-5 py-3 text-slate-600">{r.email}</td>
                   <td className="px-5 py-3 text-slate-600 tabular-nums">{formatDateShort(r.received_date)}</td>
                   <td className="px-5 py-3 text-slate-600 tabular-nums">{formatDateShort(r.due_date)}</td>
-                  <td className="px-5 py-3"><select className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs" value={r.status} onChange={(e) => setStatus(r.id, e.target.value)}><option value="new">new</option><option value="in_progress">in_progress</option><option value="closed">closed</option></select></td>
+                  <td className="px-5 py-3"><MobileSelect value={r.status} onChange={(v) => setStatus(r.id, v)} className="h-8 text-xs"
+                  options={[{ value: 'new', label: 'new' }, { value: 'in_progress', label: 'in_progress' }, { value: 'closed', label: 'closed' }]} /></td>
                 </tr>
               ))}
               {items.length === 0 && <tr><td colSpan={5} className="px-5 py-10 text-center text-slate-400">Aucune demande.</td></tr>}

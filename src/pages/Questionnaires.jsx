@@ -83,12 +83,12 @@ export default function Questionnaires() {
               <div className="font-semibold text-slate-900">{q.title}</div>
               <div className="text-sm text-slate-500 mt-0.5">{q.target_subtype} · {(q.questions || []).length} question(s)</div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap justify-end">
               <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${q.status === 'published' ? 'bg-green-100 text-green-700' : q.status === 'draft' ? 'bg-slate-100 text-slate-500' : 'bg-red-100 text-red-700'}`}>{q.status}</span>
-              {q.status === 'draft' && <Button size="sm" variant="outline" onClick={() => setStatus(q.id, 'published')}>Diffuser</Button>}
-              {q.status === 'published' && <Button size="sm" variant="outline" onClick={() => setStatus(q.id, 'disabled')}>Désactiver</Button>}
-              <Button size="sm" variant="outline" onClick={() => setShareFor(q)}><Share2 className="w-4 h-4 mr-1" />Partager</Button>
-              <Button size="sm" variant="outline" onClick={() => setExemptFor(q)}><UserX className="w-4 h-4 mr-1" />Exemptions</Button>
+              {q.status === 'draft' && <Button size="sm" variant="outline" onClick={() => setStatus(q.id, 'published')} className="min-h-[44px] md:min-h-0">Diffuser</Button>}
+              {q.status === 'published' && <Button size="sm" variant="outline" onClick={() => setStatus(q.id, 'disabled')} className="min-h-[44px] md:min-h-0">Désactiver</Button>}
+              <Button size="sm" variant="outline" onClick={() => setShareFor(q)} className="min-h-[44px] md:min-h-0"><Share2 className="w-4 h-4 mr-1" />Partager</Button>
+              <Button size="sm" variant="outline" onClick={() => setExemptFor(q)} className="min-h-[44px] md:min-h-0"><UserX className="w-4 h-4 mr-1" />Exemptions</Button>
             </div>
           </div>
         ))}

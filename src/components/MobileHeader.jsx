@@ -34,6 +34,14 @@ const SUB_ROUTES = [
   { pattern: /^\/stages\/.+/, title: 'Détail du stage', back: '/stages' },
   { pattern: /^\/mes-frais\/.+/, title: 'Mes frais', back: '/dashboard' },
   { pattern: /^\/questionnaire\/.+/, title: 'Questionnaire', back: '/questionnaires' },
+  { pattern: /^\/moyens-paiement$/, title: 'Moyens de paiement', back: '/parametres' },
+  { pattern: /^\/pages-legales$/, title: 'Pages légales', back: '/parametres' },
+  { pattern: /^\/rgpd$/, title: 'RGPD', back: '/parametres' },
+  { pattern: /^\/comptes$/, title: 'Comptes', back: '/parametres' },
+  { pattern: /^\/journal$/, title: 'Journal', back: '/parametres' },
+  { pattern: /^\/corbeille$/, title: 'Corbeille', back: '/parametres' },
+  { pattern: /^\/identite$/, title: 'Identité', back: '/parametres' },
+  { pattern: /^\/taches$/, title: 'Tâches', back: '/parametres' },
 ];
 
 export default function MobileHeader() {

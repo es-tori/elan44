@@ -8,6 +8,7 @@ import { useCollection } from '@/lib/useCollection';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, MapPin, UserPlus, UserMinus, Receipt, Lock, Unlock } from 'lucide-react';
 import { effectiveOpen, autoClosed } from '@/lib/stageAccess';
+import MobileSelect from '@/components/ui/mobile-select';
 
 export default function StageDetail() {
   const { id } = useParams();
@@ -16,6 +17,8 @@ export default function StageDetail() {
   const [stage, setStage] = useState(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('inscriptions');
+  const [newMember, setNewMember] = useState('');
+  const [newRole, setNewRole] = useState('formateur');
   const [roster, setRoster] = useState([]);
   const [availProfiles, setAvailProfiles] = useState([]);
   const { items: inscriptions } = useCollection('Inscription', { stage_id: id }, '-created_date', 200);
@@ -72,7 +75,7 @@ export default function StageDetail() {
             <div className="flex items-center gap-2 justify-end">
               <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${effectiveOpen(stage) ? 'bg-green-100 text-green-700' : autoClosed(stage) ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>{effectiveOpen(stage) ? 'Ouvert' : autoClosed(stage) ? 'Fermé auto' : 'Fermé'}</span>
               {admin && (
-                <button onClick={() => toggleOpen(stage, !effectiveOpen(stage))} className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100" title={effectiveOpen(stage) ? 'Fermer' : 'Rouvrir'}>
+                <button onClick={() => toggleOpen(stage, !effectiveOpen(stage))} className="min-w-[44px] min-h-[44px] p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 inline-flex items-center justify-center" title={effectiveOpen(stage) ? 'Fermer' : 'Rouvrir'}>
                   {effectiveOpen(stage) ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
                 </button>
               )}
@@ -116,21 +119,30 @@ export default function StageDetail() {
             {team.map((t) => (
               <div key={t.id} className="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
                 <div><div className="font-medium text-slate-900">{memberName(t.profile_id)}</div><div className="text-xs text-slate-500 capitalize">{t.role}</div></div>
-                {admin && <button onClick={() => removeMember(t.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50"><UserMinus className="w-4 h-4" /></button>}
+                {admin && <button onClick={() => removeMember(t.id)} className="min-w-[44px] min-h-[44px] p-1.5 rounded-lg text-red-600 hover:bg-red-50 inline-flex items-center justify-center"><UserMinus className="w-4 h-4" /></button>}
               </div>
             ))}
             {team.length === 0 && <div className="text-slate-400 text-sm">Aucun membre affecté.</div>}
           </div>
           {admin && (
             <div className="flex gap-2">
-              <select id="team-member" className="flex-1 h-10 rounded-md border border-slate-200 bg-white px-3 text-sm">
-                <option value="">Ajouter un membre…</option>
-                {availProfiles.filter((p) => !team.some((t) => t.profile_id === p.id)).map((p) => <option key={p.id} value={p.id}>{p.first_name} {p.last_name}</option>)}
-              </select>
-              <select id="team-role" className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm">
-                <option value="formateur">Formateur</option><option value="directeur">Directeur</option>
-              </select>
-              <Button onClick={() => { const m = document.getElementById('team-member'); const r = document.getElementById('team-role'); if (m.value) addMember(m.value, r.value); }}><UserPlus className="w-4 h-4" /></Button>
+              <MobileSelect
+                value={newMember}
+                onChange={setNewMember}
+                placeholder="Ajouter un membre…"
+                className="flex-1 h-10"
+                options={[
+                  { value: '', label: 'Ajouter un membre…' },
+                  ...availProfiles.filter((p) => !team.some((t) => t.profile_id === p.id)).map((p) => ({ value: p.id, label: `${p.first_name} ${p.last_name}` })),
+                ]}
+              />
+              <MobileSelect
+                value={newRole}
+                onChange={setNewRole}
+                className="h-10 w-32"
+                options={[{ value: 'formateur', label: 'Formateur' }, { value: 'directeur', label: 'Directeur' }]}
+              />
+              <Button onClick={() => { if (newMember) { addMember(newMember, newRole); setNewMember(''); } }}><UserPlus className="w-4 h-4" /></Button>
             </div>
           )}
         </div>
