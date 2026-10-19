@@ -46,6 +46,7 @@ import Identite from '@/pages/Identite';
 import Taches from '@/pages/Taches';
 import Finances from '@/pages/Finances';
 import Parametres from '@/pages/Parametres';
+import ImportJotform from '@/pages/ImportJotform';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -111,6 +112,7 @@ const AuthenticatedApp = () => {
           <Route path="/taches" element={<Taches />} />
           <Route path="/finances" element={<Finances />} />
           <Route path="/parametres" element={<Parametres />} />
+          <Route path="/import-jotform" element={<ImportJotform />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/profil" element={<MyProfile />} />
         </Route>

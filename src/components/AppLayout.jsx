@@ -15,6 +15,7 @@ const adminNav = [
   { to: '/dashboard', label: 'Tableau de bord' },
   { to: '/inscriptions', label: 'Inscriptions' },
   { to: '/stages', label: 'Stages' },
+  { to: '/import-jotform', label: 'Import Jotform' },
   { to: '/formateurs', label: 'Formateurs' },
   { to: '/f2f', label: 'F2F' },
   { to: '/classeurs', label: 'Classeurs' },

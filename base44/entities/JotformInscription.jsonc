@@ -1,0 +1,105 @@
+{
+  "name": "JotformInscription",
+  "type": "object",
+  "properties": {
+    "source": {
+      "type": "string",
+      "default": "jotform"
+    },
+    "source_id": {
+      "type": "string"
+    },
+    "raw_payload": {
+      "type": "object"
+    },
+    "reference": {
+      "type": "string"
+    },
+    "stage_code": {
+      "type": "string"
+    },
+    "jotform_stage_id": {
+      "type": "string"
+    },
+    "first_name": {
+      "type": "string"
+    },
+    "last_name": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string",
+      "format": "email"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "birth_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "validated",
+        "rejected",
+        "cancelled"
+      ],
+      "default": "pending"
+    },
+    "contract_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "amount_paid": {
+      "type": "number",
+      "default": 0
+    },
+    "import_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "reviewed",
+        "merged",
+        "error"
+      ],
+      "default": "pending"
+    },
+    "merged_inscription_id": {
+      "type": "string"
+    },
+    "import_batch": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "source",
+    "import_status"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
