@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { sendGmail } from '../../shared/gmailSend.js';
+import { buildRelanceHtml, RELANCE_SUBJECT } from '../../shared/inscriptionEmails.js';
 
 const THRESHOLD_HOURS = 48;
 
@@ -17,7 +18,7 @@ export default async function (req) {
     const origin = req.headers.get('origin') || req.headers.get('referer') || 'https://elan-training-hub.base44.app';
 
     // Dossiers en attente (incomplets)
-    const inscriptions = await svc.entities.Inscription.filter({ status: 'pending' }, '-created_date', 500);
+    const inscriptions = await svc.entities.Inscription.filter({ status: 'pending', deleted_at: { $exists: false } }, '-created_date', 500);
 
     // Relances déjà envoyées (pour éviter les doublons)
     const sentRelances = await svc.entities.Relance.filter({ status: 'sent' }, '-sent_date', 500);
@@ -32,25 +33,12 @@ export default async function (req) {
       const created = new Date(ins.created_date);
       if (created > threshold) { skipped++; continue; }
 
-      const link = `${origin}/inscription/suivi`;
-      const html = `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
-          <h2 style="color: #b45309;">Rappel : votre dossier d'inscription est incomplet</h2>
-          <p>Bonjour ${ins.first_name || ''},</p>
-          <p>Votre dossier d'inscription <strong>${ins.reference || ''}</strong> est toujours en attente de finalisation. Il semble que vous n'ayez pas terminé votre inscription.</p>
-          <p>Pensez à compléter votre dossier dès que possible afin de ne pas perdre votre place.</p>
-          <p style="margin: 24px 0;">
-            <a href="${link}" style="display: inline-block; background: #b45309; color: #fff; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;">Suivre mon dossier</a>
-          </p>
-          <p style="font-size: 13px; color: #64748b;">Si le bouton ne fonctionne pas, copiez-collez ce lien : ${link}</p>
-          <p style="margin-top: 32px; font-size: 13px; color: #94a3b8;">— L'équipe OFAC</p>
-        </div>
-      `;
+      const html = buildRelanceHtml(ins, origin);
 
       try {
         await sendGmail(base44, {
           to: ins.email,
-          subject: 'Rappel : votre dossier d\'inscription est incomplet',
+          subject: RELANCE_SUBJECT,
           html,
         });
         await svc.entities.Relance.create({
@@ -58,6 +46,8 @@ export default async function (req) {
           sent_date: now.toISOString(),
           method: 'email',
           status: 'sent',
+          kind: 'relance',
+          trigger: 'auto',
         });
         sent++;
       } catch (e) {
@@ -66,10 +56,18 @@ export default async function (req) {
           sent_date: now.toISOString(),
           method: 'email',
           status: 'failed',
+          kind: 'relance',
+          trigger: 'auto',
         });
         failed++;
       }
     }
+
+    // Purge automatique : inscriptions supprimées depuis plus de 30 jours
+    const purgeCutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    try {
+      await svc.entities.Inscription.deleteMany({ deleted_at: { $lt: purgeCutoff.toISOString() } });
+    } catch (e) { /* ignore purge errors */ }
 
     return Response.json({ sent, skipped, failed, total: inscriptions.length });
   } catch (error) {

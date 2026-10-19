@@ -3,7 +3,7 @@ import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
 import { formatEUR, formatDateShort, statusColor, statusLabel } from '@/lib/format';
 import { useToast } from '@/components/ui/use-toast';
-import { Check, X, Mail, Download, Banknote } from 'lucide-react';
+import { Check, X, Mail, Download, Banknote, Trash2 } from 'lucide-react';
 import { downloadCSV, downloadPDF } from '@/lib/exports';
 
 const TABS = [
@@ -17,12 +17,24 @@ const TABS = [
 export default function Inscriptions() {
   const { items, reload } = useCollection('Inscription', {}, '-created_date', 200);
   const { items: stages } = useCollection('Stage', {}, '-created_date', 200);
+  const { items: relances, reload: reloadRelances } = useCollection('Relance', {}, '-sent_date', 500);
   const { toast } = useToast();
   const [tab, setTab] = useState('pending');
   const [q, setQ] = useState('');
+  const [busy, setBusy] = useState(null);
+
+  const activeItems = useMemo(() => items.filter((i) => !i.deleted_at), [items]);
+
+  const lastRelance = useMemo(() => {
+    const map = {};
+    for (const r of relances) {
+      if (r.inscription_id && !map[r.inscription_id]) map[r.inscription_id] = r;
+    }
+    return map;
+  }, [relances]);
 
   const filtered = useMemo(() => {
-    let list = tab === 'all' ? items : items.filter((i) => i.status === tab);
+    let list = tab === 'all' ? activeItems : activeItems.filter((i) => i.status === tab);
     if (q) {
       const s = q.toLowerCase();
       list = list.filter((i) =>
@@ -30,14 +42,25 @@ export default function Inscriptions() {
       );
     }
     return list;
-  }, [items, tab, q]);
+  }, [activeItems, tab, q]);
 
   const stageLabel = (sid) => stages.find((s) => s.id === sid)?.code || '—';
 
-  const act = async (id, status) => {
+  const validate = async (i) => {
+    setBusy(i.id);
     try {
-      await base44.entities.Inscription.update(id, { status });
-      toast({ title: status === 'validated' ? 'Dossier validé' : 'Dossier refusé' });
+      const res = await base44.functions.invoke('inscriptionActions', { action: 'validate', inscription_id: i.id });
+      toast({ title: res.data.status === 'failed' ? 'Dossier validé (email échoué)' : 'Dossier validé — email envoyé' });
+      reload(); reloadRelances();
+    } catch (e) {
+      toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
+    } finally { setBusy(null); }
+  };
+
+  const reject = async (id) => {
+    try {
+      await base44.entities.Inscription.update(id, { status: 'rejected' });
+      toast({ title: 'Dossier refusé' });
       reload();
     } catch (e) {
       toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
@@ -45,12 +68,14 @@ export default function Inscriptions() {
   };
 
   const relance = async (i) => {
-    const subject = `Relance — inscription ${stageLabel(i.stage_id)}`;
-    const restant = (i.contract_amount || 0) - (i.amount_paid || 0);
-    const body = `Bonjour ${i.first_name},\n\nVotre dossier d'inscription (réf. ${i.reference}) est en attente. Montant restant dû : ${restant.toFixed(2)} €.\n\nMerci de régulariser votre situation.\n\nOFAC`;
-    window.location.href = `mailto:${i.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    await base44.entities.Relance.create({ inscription_id: i.id, sent_date: new Date().toISOString(), method: 'email', status: 'prepared' });
-    toast({ title: 'Relance préparée' });
+    setBusy(i.id);
+    try {
+      const res = await base44.functions.invoke('inscriptionActions', { action: 'relance', inscription_id: i.id });
+      toast({ title: res.data.status === 'failed' ? 'Relance envoyée (échec email)' : 'Relance envoyée' });
+      reloadRelances();
+    } catch (e) {
+      toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
+    } finally { setBusy(null); }
   };
 
   const encaisser = async (i) => {
@@ -64,9 +89,23 @@ export default function Inscriptions() {
     }
   };
 
+  const softDelete = async (i) => {
+    if (!window.confirm(`Supprimer le dossier de ${i.first_name} ${i.last_name} ? Il sera conservé 30 jours en corbeille.`)) return;
+    try {
+      await base44.entities.Inscription.update(i.id, { deleted_at: new Date().toISOString() });
+      toast({ title: 'Déplacé en corbeille' });
+      reload();
+    } catch (e) {
+      toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
+    }
+  };
+
   const exportData = (type) => {
-    const headers = ['Stagiaire', 'Email', 'Stage', 'Reçue le', 'Dû', 'Encaissé', 'Statut'];
-    const rows = filtered.map((i) => [`${i.first_name} ${i.last_name}`, i.email, stageLabel(i.stage_id), formatDateShort(i.created_date), i.contract_amount, i.amount_paid, i.status]);
+    const headers = ['Stagiaire', 'Email', 'Stage', 'Reçue le', 'Dû', 'Encaissé', 'Statut', 'Dernière relance'];
+    const rows = filtered.map((i) => {
+      const lr = lastRelance[i.id];
+      return [`${i.first_name} ${i.last_name}`, i.email, stageLabel(i.stage_id), formatDateShort(i.created_date), i.contract_amount, i.amount_paid, i.status, lr ? formatDateShort(lr.sent_date) : '—'];
+    });
     if (type === 'csv') downloadCSV('inscriptions', [headers, ...rows]);
     else downloadPDF('inscriptions', 'Inscriptions', headers, rows);
   };
@@ -110,40 +149,54 @@ export default function Inscriptions() {
                 <th className="text-left font-medium px-5 py-2.5">Reçue le</th>
                 <th className="text-left font-medium px-5 py-2.5">Paiement</th>
                 <th className="text-left font-medium px-5 py-2.5">Statut</th>
+                <th className="text-left font-medium px-5 py-2.5">Dernière relance</th>
                 <th className="text-left font-medium px-5 py-2.5">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filtered.map((i) => (
-                <tr key={i.id} className="hover:bg-slate-50">
-                  <td className="px-5 py-3">
-                    <div className="font-medium text-slate-900">{i.first_name} {i.last_name}</div>
-                    <div className="text-xs text-slate-500">{i.email}</div>
-                  </td>
-                  <td className="px-5 py-3 font-mono text-slate-600">{stageLabel(i.stage_id)}</td>
-                  <td className="px-5 py-3 text-slate-600 tabular-nums">{formatDateShort(i.created_date)}</td>
-                  <td className="px-5 py-3 text-slate-600 tabular-nums">{formatEUR(i.amount_paid)} / {formatEUR(i.contract_amount)}</td>
-                  <td className="px-5 py-3">
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColor(i.status)}`}>{statusLabel(i.status)}</span>
-                  </td>
-                  <td className="px-5 py-3">
-                    <div className="flex gap-1">
-                      {i.status === 'pending' && (
-                        <>
-                          <button onClick={() => act(i.id, 'validated')} className="p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Valider"><Check className="w-4 h-4" /></button>
-                          <button onClick={() => act(i.id, 'rejected')} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Refuser"><X className="w-4 h-4" /></button>
-                          <button onClick={() => relance(i)} className="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50" title="Préparer une relance"><Mail className="w-4 h-4" /></button>
-                        </>
-                      )}
-                      {(i.contract_amount || 0) - (i.amount_paid || 0) > 0 && (
-                        <button onClick={() => encaisser(i)} className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50" title="Encaisser (règlement hors ligne)"><Banknote className="w-4 h-4" /></button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              {filtered.map((i) => {
+                const lr = lastRelance[i.id];
+                const isBusy = busy === i.id;
+                return (
+                  <tr key={i.id} className="hover:bg-slate-50">
+                    <td className="px-5 py-3">
+                      <div className="font-medium text-slate-900">{i.first_name} {i.last_name}</div>
+                      <div className="text-xs text-slate-500">{i.email}</div>
+                    </td>
+                    <td className="px-5 py-3 font-mono text-slate-600">{stageLabel(i.stage_id)}</td>
+                    <td className="px-5 py-3 text-slate-600 tabular-nums">{formatDateShort(i.created_date)}</td>
+                    <td className="px-5 py-3 text-slate-600 tabular-nums">{formatEUR(i.amount_paid)} / {formatEUR(i.contract_amount)}</td>
+                    <td className="px-5 py-3">
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColor(i.status)}`}>{statusLabel(i.status)}</span>
+                    </td>
+                    <td className="px-5 py-3 text-slate-600 tabular-nums">
+                      {lr ? (
+                        <div>
+                          <div>{formatDateShort(lr.sent_date)}</div>
+                          {lr.status === 'failed' && <div className="text-xs text-red-500">échec</div>}
+                        </div>
+                      ) : <span className="text-slate-400">—</span>}
+                    </td>
+                    <td className="px-5 py-3">
+                      <div className="flex gap-1">
+                        {i.status === 'pending' && (
+                          <>
+                            <button onClick={() => validate(i)} disabled={isBusy} className="p-1.5 rounded-lg text-green-600 hover:bg-green-50 disabled:opacity-50" title="Valider (envoi email)"><Check className="w-4 h-4" /></button>
+                            <button onClick={() => reject(i.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Refuser"><X className="w-4 h-4" /></button>
+                            <button onClick={() => relance(i)} disabled={isBusy} className="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 disabled:opacity-50" title="Relancer par email"><Mail className="w-4 h-4" /></button>
+                          </>
+                        )}
+                        {(i.contract_amount || 0) - (i.amount_paid || 0) > 0 && (
+                          <button onClick={() => encaisser(i)} className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50" title="Encaisser (règlement hors ligne)"><Banknote className="w-4 h-4" /></button>
+                        )}
+                        <button onClick={() => softDelete(i)} className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600" title="Supprimer (corbeille 30 j)"><Trash2 className="w-4 h-4" /></button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
               {filtered.length === 0 && (
-                <tr><td colSpan={6} className="px-5 py-10 text-center text-slate-400">Aucun dossier.</td></tr>
+                <tr><td colSpan={7} className="px-5 py-10 text-center text-slate-400">Aucun dossier.</td></tr>
               )}
             </tbody>
           </table>

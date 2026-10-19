@@ -21,6 +21,22 @@
         "failed"
       ],
       "default": "prepared"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "validation",
+        "relance"
+      ],
+      "default": "relance"
+    },
+    "trigger": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "manual"
+      ],
+      "default": "auto"
     }
   },
   "required": [

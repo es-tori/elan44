@@ -1,0 +1,67 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { sendGmail } from '../../shared/gmailSend.js';
+import { buildRelanceHtml, buildValidationHtml, RELANCE_SUBJECT, VALIDATION_SUBJECT } from '../../shared/inscriptionEmails.js';
+
+export default async function (req) {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me();
+    if (!user || user.role !== 'admin') {
+      return Response.json({ error: 'Forbidden' }, { status: 403 });
+    }
+    const body = await req.json();
+    const { action, inscription_id } = body;
+    if (!inscription_id || !action) {
+      return Response.json({ error: 'Paramètres manquants' }, { status: 400 });
+    }
+
+    const svc = base44.asServiceRole;
+    const ins = await svc.entities.Inscription.get(inscription_id);
+    if (!ins) return Response.json({ error: 'Introuvable' }, { status: 404 });
+    if (ins.deleted_at) return Response.json({ error: 'Dossier supprimé' }, { status: 410 });
+
+    const origin = req.headers.get('origin') || req.headers.get('referer') || 'https://elan-training-hub.base44.app';
+    const now = new Date().toISOString();
+
+    if (action === 'validate') {
+      await svc.entities.Inscription.update(inscription_id, { status: 'validated' });
+      let status = 'sent';
+      try {
+        await sendGmail(base44, { to: ins.email, subject: VALIDATION_SUBJECT, html: buildValidationHtml(ins, origin) });
+      } catch (e) {
+        status = 'failed';
+      }
+      const relance = await svc.entities.Relance.create({
+        inscription_id,
+        sent_date: now,
+        method: 'email',
+        status,
+        kind: 'validation',
+        trigger: 'auto',
+      });
+      return Response.json({ ok: true, status, relance });
+    }
+
+    if (action === 'relance') {
+      let status = 'sent';
+      try {
+        await sendGmail(base44, { to: ins.email, subject: RELANCE_SUBJECT, html: buildRelanceHtml(ins, origin) });
+      } catch (e) {
+        status = 'failed';
+      }
+      const relance = await svc.entities.Relance.create({
+        inscription_id,
+        sent_date: now,
+        method: 'email',
+        status,
+        kind: 'relance',
+        trigger: 'manual',
+      });
+      return Response.json({ ok: true, status, relance });
+    }
+
+    return Response.json({ error: 'Action inconnue' }, { status: 400 });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+}

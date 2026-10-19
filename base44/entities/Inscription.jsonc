@@ -54,6 +54,10 @@
     },
     "source_ip": {
       "type": "string"
+    },
+    "deleted_at": {
+      "type": "string",
+      "format": "date-time"
     }
   },
   "required": [
@@ -73,7 +77,16 @@
     "read": {
       "$or": [
         {
-          "data.email": "{{user.email}}"
+          "$and": [
+            {
+              "data.email": "{{user.email}}"
+            },
+            {
+              "data.deleted_at": {
+                "$exists": false
+              }
+            }
+          ]
         },
         {
           "user_condition": {
