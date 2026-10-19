@@ -100,8 +100,8 @@ export default function FormBuilder() {
           <div key={l.label} className="flex items-center gap-2 text-sm">
             <span className="text-slate-600 w-32 shrink-0">{l.label}</span>
             <code className="text-xs bg-white px-2 py-1 rounded border border-amber-200 flex-1 truncate">{l.url}</code>
-            <button onClick={() => copyLink(l.url)} className="p-1.5 rounded-lg text-amber-700 hover:bg-amber-100" title="Copier"><Copy className="w-4 h-4" /></button>
-            <a href={l.url} target="_blank" rel="noreferrer" className="p-1.5 rounded-lg text-amber-700 hover:bg-amber-100" title="Ouvrir"><ExternalLink className="w-4 h-4" /></a>
+            <button onClick={() => copyLink(l.url)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-amber-700 hover:bg-amber-100" title="Copier" aria-label="Copier le lien"><Copy className="w-4 h-4" /></button>
+            <a href={l.url} target="_blank" rel="noreferrer" className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-amber-700 hover:bg-amber-100" title="Ouvrir" aria-label="Ouvrir le lien"><ExternalLink className="w-4 h-4" /></a>
           </div>
         ))}
         <div className="pt-3 border-t border-amber-200 space-y-2">
@@ -109,7 +109,7 @@ export default function FormBuilder() {
           <p className="text-xs text-amber-700">Collez ce code dans un bloc « HTML personnalisé » de votre site WordPress.</p>
           <div className="flex items-start gap-2">
             <pre className="text-xs bg-white px-3 py-2 rounded border border-amber-200 flex-1 overflow-x-auto whitespace-pre-wrap break-all">{`<iframe src="${origin}/inscription" style="width:100%;height:850px;border:0;" title="Inscription OFAC"></iframe>`}</pre>
-            <button onClick={() => { navigator.clipboard?.writeText(`<iframe src="${origin}/inscription" style="width:100%;height:850px;border:0;" title="Inscription OFAC"></iframe>`); toast({ title: "Code d'intégration copié" }); }} className="p-1.5 rounded-lg text-amber-700 hover:bg-amber-100 shrink-0" title="Copier"><Copy className="w-4 h-4" /></button>
+            <button onClick={() => { navigator.clipboard?.writeText(`<iframe src="${origin}/inscription" style="width:100%;height:850px;border:0;" title="Inscription OFAC"></iframe>`); toast({ title: "Code d'intégration copié" }); }} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-amber-700 hover:bg-amber-100 shrink-0" title="Copier" aria-label="Copier le code d'intégration"><Copy className="w-4 h-4" /></button>
           </div>
           <p className="text-xs text-amber-700">⚠️ Autorisez votre domaine WordPress dans Paramètres → Sécurité (intégration iframe) si le cadre reste vide.</p>
         </div>
@@ -137,10 +137,10 @@ export default function FormBuilder() {
                 {FTYPES.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
               </select>
               <div className="flex flex-col">
-                <button type="button" onClick={() => move(i, -1)} className="p-1 text-slate-400 hover:text-slate-700"><ArrowUp className="w-3 h-3" /></button>
-                <button type="button" onClick={() => move(i, 1)} className="p-1 text-slate-400 hover:text-slate-700"><ArrowDown className="w-3 h-3" /></button>
+                <button type="button" onClick={() => move(i, -1)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1 text-slate-400 hover:text-slate-700" aria-label="Monter"><ArrowUp className="w-3 h-3" /></button>
+                <button type="button" onClick={() => move(i, 1)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1 text-slate-400 hover:text-slate-700" aria-label="Descendre"><ArrowDown className="w-3 h-3" /></button>
               </div>
-              <button type="button" onClick={() => del(i)} className="p-2 text-red-600 hover:bg-red-50 rounded"><Trash2 className="w-4 h-4" /></button>
+              <button type="button" onClick={() => del(i)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 text-red-600 hover:bg-red-50 rounded" aria-label="Supprimer le champ"><Trash2 className="w-4 h-4" /></button>
             </div>
             <div className="flex items-center gap-4 text-xs text-slate-600">
               <label className="flex items-center gap-1"><input type="checkbox" checked={field.required} onChange={(e) => upd(i, 'required', e.target.checked)} />Obligatoire</label>

@@ -136,20 +136,20 @@ export default function Formateurs() {
                     <div className="flex gap-1">
                       {p.status === 'pending' && (
                         <>
-                          <button onClick={() => act(p.id, 'active')} className="p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Valider"><Check className="w-4 h-4" /></button>
-                          <button onClick={() => act(p.id, 'rejected')} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Refuser"><X className="w-4 h-4" /></button>
+                          <button onClick={() => act(p.id, 'active')} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Valider" aria-label="Valider"><Check className="w-4 h-4" /></button>
+                          <button onClick={() => act(p.id, 'rejected')} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Refuser" aria-label="Refuser"><X className="w-4 h-4" /></button>
                         </>
                       )}
                       {p.status === 'active' && (
-                        <button onClick={() => act(p.id, 'suspended')} className="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50" title="Suspendre"><Ban className="w-4 h-4" /></button>
+                        <button onClick={() => act(p.id, 'suspended')} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-amber-600 hover:bg-amber-50" title="Suspendre" aria-label="Suspendre"><Ban className="w-4 h-4" /></button>
                       )}
                       {p.status === 'suspended' && (
-                        <button onClick={() => act(p.id, 'active')} className="p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Réactiver"><RotateCcw className="w-4 h-4" /></button>
+                        <button onClick={() => act(p.id, 'active')} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Réactiver" aria-label="Réactiver"><RotateCcw className="w-4 h-4" /></button>
                       )}
-                      <button onClick={() => setDiplomesFor(p)} className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Diplômes"><Award className="w-4 h-4" /></button>
-                      <button onClick={() => setF2fFor(p)} className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Historique F2F"><GraduationCap className="w-4 h-4" /></button>
-                      <button onClick={() => setEditFor(p)} className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Modifier le profil"><Pencil className="w-4 h-4" /></button>
-                      <button onClick={() => setNotesFor(p)} className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Notes internes"><StickyNote className="w-4 h-4" /></button>
+                      <button onClick={() => setDiplomesFor(p)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Diplômes" aria-label="Diplômes"><Award className="w-4 h-4" /></button>
+                      <button onClick={() => setF2fFor(p)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Historique F2F" aria-label="Historique F2F"><GraduationCap className="w-4 h-4" /></button>
+                      <button onClick={() => setEditFor(p)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Modifier le profil" aria-label="Modifier le profil"><Pencil className="w-4 h-4" /></button>
+                      <button onClick={() => setNotesFor(p)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Notes internes" aria-label="Notes internes"><StickyNote className="w-4 h-4" /></button>
                     </div>
                   </td>
                 </tr>

@@ -70,13 +70,14 @@ export default function F2f() {
                           <div className="flex items-center gap-2">
                             <button
                               onClick={() => setAttended(p, !p.attended)}
-                              className={`w-5 h-5 rounded-md border flex items-center justify-center ${p.attended ? 'bg-green-600 border-green-600 text-white' : 'border-slate-300 text-transparent hover:border-green-500'}`}
+                              className={`min-h-[44px] min-w-[44px] rounded-md border flex items-center justify-center ${p.attended ? 'bg-green-600 border-green-600 text-white' : 'border-slate-300 text-transparent hover:border-green-500'}`}
                               title="Présence"
+                              aria-label={p.attended ? 'Marquer absent' : 'Marquer présent'}
                             ><Check className="w-3.5 h-3.5" /></button>
                             <span className="text-slate-800 font-medium">{prof ? `${prof.first_name} ${prof.last_name}` : '—'}</span>
                             {p.attended && <span className="text-xs text-green-600">Présent</span>}
                           </div>
-                          <button onClick={() => removeParticipant(p.id)} className="text-red-600 p-1 min-w-[44px] min-h-[44px] inline-flex items-center justify-center"><UserMinus className="w-4 h-4" /></button>
+                          <button onClick={() => removeParticipant(p.id)} className="text-red-600 p-1 min-w-[44px] min-h-[44px] inline-flex items-center justify-center" aria-label="Retirer le participant"><UserMinus className="w-4 h-4" /></button>
                         </div>
                         <div className="flex flex-wrap gap-2">
                           <Input
@@ -108,7 +109,7 @@ export default function F2f() {
                         ...profiles.filter((pr) => (pr.business_role === 'formateur' || pr.business_role === 'directeur') && !parts.some((p) => p.profile_id === pr.id)).map((pr) => ({ value: pr.id, label: `${pr.first_name} ${pr.last_name}` })),
                       ]}
                     />
-                    <Button size="sm" onClick={() => { const v = addPid[s.id]; if (v) { addParticipant(s.id, v); setAddPid((prev) => ({ ...prev, [s.id]: '' })); } }}><UserPlus className="w-4 h-4" /></Button>
+                    <Button size="sm" onClick={() => { const v = addPid[s.id]; if (v) { addParticipant(s.id, v); setAddPid((prev) => ({ ...prev, [s.id]: '' })); } }} aria-label="Ajouter le participant" className="min-h-[44px] md:min-h-0"><UserPlus className="w-4 h-4" /></Button>
                   </div>
                 </div>
               )}

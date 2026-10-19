@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogT
 import { useToast } from '@/components/ui/use-toast';
 import { formatDateShort } from '@/lib/format';
 import { Plus } from 'lucide-react';
+import MobileSelect from '@/components/ui/mobile-select';
 
 const TYPES = ['access', 'rectification', 'erasure', 'limitation', 'objection', 'portability'];
 const TYPE_LABELS = { access: 'Accès', rectification: 'Rectification', erasure: 'Effacement', limitation: 'Limitation', objection: 'Opposition', portability: 'Portabilité' };
@@ -19,6 +20,7 @@ export default function MesDonnees() {
   const { items, reload } = useCollection('PrivacyRequest', { email: user?.email }, '-received_date', 50);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ type: TYPES[0], details: '' });
 
   const create = async (data) => {
     try {
@@ -39,13 +41,12 @@ export default function MesDonnees() {
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild><Button size="sm"><Plus className="w-4 h-4 mr-2" />Nouvelle demande</Button></DialogTrigger>
           <DialogContent><DialogHeader><DialogTitle>Exercer un droit</DialogTitle></DialogHeader>
-            <form onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.target); create({ type: fd.get('type'), details: fd.get('details') }); }} className="space-y-4">
+            <form onSubmit={(e) => { e.preventDefault(); create(form); setForm({ type: TYPES[0], details: '' }); }} className="space-y-4">
               <div className="space-y-1.5"><Label>Type</Label>
-                <select name="type" className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm">
-                  {TYPES.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
-                </select>
+                <MobileSelect value={form.type} onChange={(v) => setForm((f) => ({ ...f, type: v }))} className="h-10"
+                  options={TYPES.map((t) => ({ value: t, label: TYPE_LABELS[t] }))} />
               </div>
-              <div className="space-y-1.5"><Label>Précisions</Label><Textarea name="details" rows={3} /></div>
+              <div className="space-y-1.5"><Label>Précisions</Label><Textarea value={form.details} onChange={(e) => setForm((f) => ({ ...f, details: e.target.value }))} rows={3} /></div>
               <DialogFooter><Button type="submit">Envoyer</Button></DialogFooter>
             </form>
           </DialogContent>

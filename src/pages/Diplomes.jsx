@@ -79,8 +79,8 @@ export default function Diplomes() {
               </div>
               <div className="flex items-center gap-2">
                 {rae && <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${rae.color}`}>{rae.label}</span>}
-                <button onClick={() => setEditDiplome(d)} className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Modifier"><Pencil className="w-4 h-4" /></button>
-                <button onClick={() => del(d.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Supprimer"><Trash2 className="w-4 h-4" /></button>
+                <button onClick={() => setEditDiplome(d)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Modifier" aria-label="Modifier"><Pencil className="w-4 h-4" /></button>
+                <button onClick={() => del(d.id)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Supprimer" aria-label="Supprimer"><Trash2 className="w-4 h-4" /></button>
               </div>
             </div>
           );

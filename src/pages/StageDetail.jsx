@@ -75,7 +75,7 @@ export default function StageDetail() {
             <div className="flex items-center gap-2 justify-end">
               <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${effectiveOpen(stage) ? 'bg-green-100 text-green-700' : autoClosed(stage) ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>{effectiveOpen(stage) ? 'Ouvert' : autoClosed(stage) ? 'Fermé auto' : 'Fermé'}</span>
               {admin && (
-                <button onClick={() => toggleOpen(stage, !effectiveOpen(stage))} className="min-w-[44px] min-h-[44px] p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 inline-flex items-center justify-center" title={effectiveOpen(stage) ? 'Fermer' : 'Rouvrir'}>
+                <button onClick={() => toggleOpen(stage, !effectiveOpen(stage))} className="min-w-[44px] min-h-[44px] p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 inline-flex items-center justify-center" title={effectiveOpen(stage) ? 'Fermer' : 'Rouvrir'} aria-label={effectiveOpen(stage) ? 'Fermer le stage' : 'Rouvrir le stage'}>
                   {effectiveOpen(stage) ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
                 </button>
               )}
@@ -119,7 +119,7 @@ export default function StageDetail() {
             {team.map((t) => (
               <div key={t.id} className="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
                 <div><div className="font-medium text-slate-900">{memberName(t.profile_id)}</div><div className="text-xs text-slate-500 capitalize">{t.role}</div></div>
-                {admin && <button onClick={() => removeMember(t.id)} className="min-w-[44px] min-h-[44px] p-1.5 rounded-lg text-red-600 hover:bg-red-50 inline-flex items-center justify-center"><UserMinus className="w-4 h-4" /></button>}
+                {admin && <button onClick={() => removeMember(t.id)} className="min-w-[44px] min-h-[44px] p-1.5 rounded-lg text-red-600 hover:bg-red-50 inline-flex items-center justify-center" aria-label="Retirer le membre"><UserMinus className="w-4 h-4" /></button>}
               </div>
             ))}
             {team.length === 0 && <div className="text-slate-400 text-sm">Aucun membre affecté.</div>}

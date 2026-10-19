@@ -42,6 +42,8 @@ const SUB_ROUTES = [
   { pattern: /^\/corbeille$/, title: 'Corbeille', back: '/parametres' },
   { pattern: /^\/identite$/, title: 'Identité', back: '/parametres' },
   { pattern: /^\/taches$/, title: 'Tâches', back: '/parametres' },
+  { pattern: /^\/mes-diplomes$/, title: 'Mes diplômes', back: '/profil' },
+  { pattern: /^\/mes-donnees$/, title: 'Mes données', back: '/profil' },
 ];
 
 export default function MobileHeader() {

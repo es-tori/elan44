@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, lazy, Suspense } from 'react';
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
@@ -9,45 +9,45 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 import { Navigate } from 'react-router-dom';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import Login from '@/pages/Login';
-import Register from '@/pages/Register';
-import ForgotPassword from '@/pages/ForgotPassword';
-import ResetPassword from '@/pages/ResetPassword';
 import AppLayout from '@/components/AppLayout';
-import PublicHome from '@/pages/PublicHome';
-import PublicInscription from '@/pages/PublicInscription';
-import Dashboard from '@/pages/Dashboard';
-import Formateurs from '@/pages/Formateurs';
-import Stages from '@/pages/Stages';
-import StageDetail from '@/pages/StageDetail';
-import Inscriptions from '@/pages/Inscriptions';
-import Lieux from '@/pages/Lieux';
-import Notifications from '@/pages/Notifications';
-import MyProfile from '@/pages/MyProfile';
-import Frais from '@/pages/Frais';
-import DocumentsAdmin from '@/pages/DocumentsAdmin';
-import Signer from '@/pages/Signer';
-import Questionnaires from '@/pages/Questionnaires';
-import RespondQuestionnaire from '@/pages/RespondQuestionnaire';
-import F2f from '@/pages/F2f';
-import F2fHistory from '@/pages/F2fHistory';
-import Classeurs from '@/pages/Classeurs';
-import LegalPages from '@/pages/LegalPages';
-import LegalPublic from '@/pages/LegalPublic';
-import PaymentMethods from '@/pages/PaymentMethods';
-import AuditLogPage from '@/pages/AuditLogPage';
-import Corbeille from '@/pages/Corbeille';
-import Rgpd from '@/pages/Rgpd';
-import MesDonnees from '@/pages/MesDonnees';
-import Accounts from '@/pages/Accounts';
-import PaiementRetour from '@/pages/PaiementRetour';
-import InscriptionSuivi from '@/pages/InscriptionSuivi';
-import Diplomes from '@/pages/Diplomes';
-import FormBuilder from '@/pages/FormBuilder';
-import Identite from '@/pages/Identite';
-import Taches from '@/pages/Taches';
-import Finances from '@/pages/Finances';
-import Parametres from '@/pages/Parametres';
+const Login = lazy(() => import('@/pages/Login'));
+const Register = lazy(() => import('@/pages/Register'));
+const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
+const PublicHome = lazy(() => import('@/pages/PublicHome'));
+const PublicInscription = lazy(() => import('@/pages/PublicInscription'));
+const Dashboard = lazy(() => import('@/pages/Dashboard'));
+const Formateurs = lazy(() => import('@/pages/Formateurs'));
+const Stages = lazy(() => import('@/pages/Stages'));
+const StageDetail = lazy(() => import('@/pages/StageDetail'));
+const Inscriptions = lazy(() => import('@/pages/Inscriptions'));
+const Lieux = lazy(() => import('@/pages/Lieux'));
+const Notifications = lazy(() => import('@/pages/Notifications'));
+const MyProfile = lazy(() => import('@/pages/MyProfile'));
+const Frais = lazy(() => import('@/pages/Frais'));
+const DocumentsAdmin = lazy(() => import('@/pages/DocumentsAdmin'));
+const Signer = lazy(() => import('@/pages/Signer'));
+const Questionnaires = lazy(() => import('@/pages/Questionnaires'));
+const RespondQuestionnaire = lazy(() => import('@/pages/RespondQuestionnaire'));
+const F2f = lazy(() => import('@/pages/F2f'));
+const F2fHistory = lazy(() => import('@/pages/F2fHistory'));
+const Classeurs = lazy(() => import('@/pages/Classeurs'));
+const LegalPages = lazy(() => import('@/pages/LegalPages'));
+const LegalPublic = lazy(() => import('@/pages/LegalPublic'));
+const PaymentMethods = lazy(() => import('@/pages/PaymentMethods'));
+const AuditLogPage = lazy(() => import('@/pages/AuditLogPage'));
+const Corbeille = lazy(() => import('@/pages/Corbeille'));
+const Rgpd = lazy(() => import('@/pages/Rgpd'));
+const MesDonnees = lazy(() => import('@/pages/MesDonnees'));
+const Accounts = lazy(() => import('@/pages/Accounts'));
+const PaiementRetour = lazy(() => import('@/pages/PaiementRetour'));
+const InscriptionSuivi = lazy(() => import('@/pages/InscriptionSuivi'));
+const Diplomes = lazy(() => import('@/pages/Diplomes'));
+const FormBuilder = lazy(() => import('@/pages/FormBuilder'));
+const Identite = lazy(() => import('@/pages/Identite'));
+const Taches = lazy(() => import('@/pages/Taches'));
+const Finances = lazy(() => import('@/pages/Finances'));
+const Parametres = lazy(() => import('@/pages/Parametres'));
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -74,6 +74,7 @@ const AuthenticatedApp = () => {
 
   // Render the main app
   return (
+    <Suspense fallback={<div className="flex items-center justify-center min-h-[200px]"><div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div></div>}>
     <Routes>
       <Route path="/" element={<PublicHome />} />
       <Route path="/login" element={<Login />} />
@@ -121,6 +122,7 @@ const AuthenticatedApp = () => {
 
       <Route path="*" element={<PageNotFound />} />
     </Routes>
+    </Suspense>
   );
 };
 

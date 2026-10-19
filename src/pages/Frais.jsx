@@ -138,7 +138,7 @@ export default function Frais() {
                     <td className="px-5 py-3 text-slate-600">{t.designation || '—'}</td>
                     <td className="px-5 py-3 text-slate-600 tabular-nums">{tAvances.length ? formatEUR(avTotal) : '—'}</td>
                     <td className="px-5 py-3 font-medium tabular-nums text-slate-900">{formatEUR(t.amount)}</td>
-                    <td className="px-5 py-3"><button onClick={() => delTicket(t.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50"><Trash2 className="w-4 h-4" /></button></td>
+                    <td className="px-5 py-3"><button onClick={() => delTicket(t.id)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-red-600 hover:bg-red-50" aria-label="Supprimer"><Trash2 className="w-4 h-4" /></button></td>
                   </tr>
                 );
               })}
@@ -183,7 +183,7 @@ function TicketForm({ teamMembers, onSubmit }) {
               <MobileSelect value={a.beneficiary_id} onChange={(v) => setAdvances((arr) => arr.map((x, j) => j === i ? { ...x, beneficiary_id: v } : x))} placeholder="Bénéficiaire…" className="h-10 flex-1"
                 options={[{ value: '', label: 'Bénéficiaire…' }, ...teamMembers.map((m) => ({ value: m.id, label: `${m.first_name} ${m.last_name}` }))]} />
               <Input type="number" min="0" step="0.01" placeholder="Montant" className="w-32" value={a.amount} onChange={(e) => setAdvances((arr) => arr.map((x, j) => j === i ? { ...x, amount: e.target.value } : x))} />
-              <button type="button" onClick={() => setAdvances((arr) => arr.filter((_, j) => j !== i))} className="p-2 text-red-600"><Trash2 className="w-4 h-4" /></button>
+              <button type="button" onClick={() => setAdvances((arr) => arr.filter((_, j) => j !== i))} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 text-red-600" aria-label="Supprimer l'avance"><Trash2 className="w-4 h-4" /></button>
             </div>
           ))}
           <button type="button" onClick={() => setAdvances((arr) => [...arr, { beneficiary_id: '', amount: 0 }])} className="text-sm text-amber-600 font-medium hover:underline">+ Ajouter une avance</button>

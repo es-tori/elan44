@@ -138,11 +138,11 @@ export default function Stages() {
                         </Link>
                         {admin && (
                           <>
-                            <button onClick={() => setEditing(s)} className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800" title="Modifier"><Pencil className="w-4 h-4" /></button>
+                            <button onClick={() => setEditing(s)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800" title="Modifier" aria-label="Modifier"><Pencil className="w-4 h-4" /></button>
                             {open ? (
-                              <button onClick={() => toggleOpen(s, false)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Fermer"><Lock className="w-4 h-4" /></button>
+                              <button onClick={() => toggleOpen(s, false)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Fermer" aria-label="Fermer"><Lock className="w-4 h-4" /></button>
                             ) : (
-                              <button onClick={() => toggleOpen(s, true)} className="p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Rouvrir"><Unlock className="w-4 h-4" /></button>
+                              <button onClick={() => toggleOpen(s, true)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Rouvrir" aria-label="Rouvrir"><Unlock className="w-4 h-4" /></button>
                             )}
                           </>
                         )}

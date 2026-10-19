@@ -202,18 +202,18 @@ export default function Inscriptions() {
                       <div className="flex gap-1">
                         {i.status === 'pending' && (
                           <>
-                            <button onClick={() => validate(i)} disabled={isBusy} className="p-1.5 rounded-lg text-green-600 hover:bg-green-50 disabled:opacity-50" title="Valider (envoi email)"><Check className="w-4 h-4" /></button>
-                            <button onClick={() => reject(i.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Refuser"><X className="w-4 h-4" /></button>
+                            <button onClick={() => validate(i)} disabled={isBusy} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-green-600 hover:bg-green-50 disabled:opacity-50" title="Valider (envoi email)" aria-label="Valider"><Check className="w-4 h-4" /></button>
+                            <button onClick={() => reject(i.id)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Refuser" aria-label="Refuser"><X className="w-4 h-4" /></button>
                           </>
                         )}
-                        <button onClick={() => relance(i)} disabled={isBusy} className="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 disabled:opacity-50" title="Relancer par email"><Mail className="w-4 h-4" /></button>
+                        <button onClick={() => relance(i)} disabled={isBusy} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 disabled:opacity-50" title="Relancer par email" aria-label="Relancer par email"><Mail className="w-4 h-4" /></button>
                         {i.status === 'validated' && (
-                          <button onClick={() => convocation(i)} disabled={isBusy} className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 disabled:opacity-50" title="Envoyer une convocation"><Megaphone className="w-4 h-4" /></button>
+                          <button onClick={() => convocation(i)} disabled={isBusy} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 disabled:opacity-50" title="Envoyer une convocation" aria-label="Envoyer une convocation"><Megaphone className="w-4 h-4" /></button>
                         )}
                         {(i.contract_amount || 0) - (i.amount_paid || 0) > 0 && (
-                          <button onClick={() => encaisser(i)} className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50" title="Encaisser (règlement hors ligne)"><Banknote className="w-4 h-4" /></button>
+                          <button onClick={() => encaisser(i)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50" title="Encaisser (règlement hors ligne)" aria-label="Encaisser"><Banknote className="w-4 h-4" /></button>
                         )}
-                        <button onClick={() => softDelete(i)} className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600" title="Supprimer (corbeille 30 j)"><Trash2 className="w-4 h-4" /></button>
+                        <button onClick={() => softDelete(i)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600" title="Supprimer (corbeille 30 j)" aria-label="Supprimer"><Trash2 className="w-4 h-4" /></button>
                       </div>
                     </td>
                   </tr>
