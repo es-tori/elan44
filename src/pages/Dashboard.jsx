@@ -110,7 +110,7 @@ export default function Dashboard() {
   const activeStages = stages.filter((s) => new Date(s.end_date) >= now);
   const pendingIns = inscriptions.filter((i) => i.status === 'pending' && !i.deleted_at);
   const pendingAccounts = profiles.filter((p) => p.status === 'pending' && p.business_role !== 'permanent');
-  const ledger = inscriptions.reduce((sum, i) => sum + (i.amount_paid || 0), 0);
+  const ledger = inscriptions.filter((i) => !i.deleted_at).reduce((sum, i) => sum + (i.amount_paid || 0), 0);
 
   return (
     <div className="space-y-6">
@@ -153,7 +153,7 @@ export default function Dashboard() {
               <tbody className="divide-y divide-slate-100">
                 {stages.slice(0, 8).map((s) => {
                   const count = inscriptions.filter(
-                    (i) => i.stage_id === s.id && i.status !== 'rejected' && i.status !== 'cancelled'
+                    (i) => i.stage_id === s.id && i.status === 'validated' && !i.deleted_at
                   ).length;
                   const open = effectiveOpen(s);
                   return (
