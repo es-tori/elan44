@@ -46,7 +46,6 @@ import Identite from '@/pages/Identite';
 import Taches from '@/pages/Taches';
 import Finances from '@/pages/Finances';
 import Parametres from '@/pages/Parametres';
-import StripeTestLab from '@/pages/StripeTestLab';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -112,7 +111,6 @@ const AuthenticatedApp = () => {
           <Route path="/taches" element={<Taches />} />
           <Route path="/finances" element={<Finances />} />
           <Route path="/parametres" element={<Parametres />} />
-          <Route path="/test-stripe" element={<StripeTestLab />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/profil" element={<MyProfile />} />
         </Route>
