@@ -73,7 +73,7 @@ export default function Paiements() {
         <button onClick={() => exportData('pdf')} className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1.5"><Download className="w-4 h-4" />PDF</button>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden hidden md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
@@ -95,6 +95,27 @@ export default function Paiements() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      <div className="md:hidden space-y-3">
+        {rows.map((r) => (
+          <div key={r.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="font-mono text-slate-900 text-sm">{r.reference}</div>
+                <div className="text-sm text-slate-500">{r.stagiaire}</div>
+              </div>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_COLOR[r.status] || 'bg-slate-100 text-slate-500'}`}>{STATUS_LABEL[r.status] || r.status}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 text-sm border-t border-slate-100 pt-2">
+              <div><span className="text-slate-400">Date</span> <span className="text-slate-600">{formatDateShort(r.date)}</span></div>
+              <div><span className="text-slate-400">Stage</span> <span className="font-mono text-slate-600">{r.stage}</span></div>
+              <div><span className="text-slate-400">Mode</span> <span className="text-slate-600 capitalize">{r.mode}</span></div>
+              <div><span className="text-slate-400">Montant</span> <span className="font-medium text-slate-900">{formatEUR(r.amount)}</span></div>
+            </div>
+          </div>
+        ))}
+        {rows.length === 0 && <div className="text-center text-slate-400 py-10">Aucune transaction.</div>}
       </div>
     </div>
   );

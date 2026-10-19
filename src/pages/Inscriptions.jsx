@@ -160,7 +160,7 @@ export default function Inscriptions() {
         <button onClick={() => exportData('pdf')} className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1.5"><Download className="w-4 h-4" />PDF</button>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden hidden md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
@@ -225,6 +225,47 @@ export default function Inscriptions() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      <div className="md:hidden space-y-3">
+        {filtered.map((i) => {
+          const lr = lastRelance[i.id];
+          const isBusy = busy === i.id;
+          return (
+            <div key={i.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="font-medium text-slate-900">{i.first_name} {i.last_name}</div>
+                  <div className="text-xs text-slate-500">{i.email}</div>
+                </div>
+                <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColor(i.status)}`}>{statusLabel(i.status)}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 text-sm">
+                <div><span className="text-slate-400">Stage</span> <span className="font-mono text-slate-600">{stageLabel(i.stage_id)}</span></div>
+                <div><span className="text-slate-400">Reçue le</span> <span className="text-slate-600">{formatDateShort(i.created_date)}</span></div>
+                <div><span className="text-slate-400">Paiement</span> <span className="text-slate-600">{formatEUR(i.amount_paid)} / {formatEUR(i.contract_amount)}</span></div>
+                <div><span className="text-slate-400">Relance</span> <span className="text-slate-600">{lr ? formatDateShort(lr.sent_date) : '—'}</span></div>
+              </div>
+              <div className="flex flex-wrap gap-2 pt-1 border-t border-slate-100">
+                {i.status === 'pending' && (
+                  <>
+                    <button onClick={() => validate(i)} disabled={isBusy} className="min-h-[44px] px-3 rounded-lg text-green-700 bg-green-50 inline-flex items-center gap-1.5 text-sm disabled:opacity-50"><Check className="w-4 h-4" />Valider</button>
+                    <button onClick={() => reject(i.id)} className="min-h-[44px] px-3 rounded-lg text-red-700 bg-red-50 inline-flex items-center gap-1.5 text-sm"><X className="w-4 h-4" />Refuser</button>
+                  </>
+                )}
+                <button onClick={() => relance(i)} disabled={isBusy} className="min-h-[44px] px-3 rounded-lg text-amber-700 bg-amber-50 inline-flex items-center gap-1.5 text-sm disabled:opacity-50"><Mail className="w-4 h-4" />Relancer</button>
+                {i.status === 'validated' && (
+                  <button onClick={() => convocation(i)} disabled={isBusy} className="min-h-[44px] px-3 rounded-lg text-blue-700 bg-blue-50 inline-flex items-center gap-1.5 text-sm disabled:opacity-50"><Megaphone className="w-4 h-4" />Convocation</button>
+                )}
+                {(i.contract_amount || 0) - (i.amount_paid || 0) > 0 && (
+                  <button onClick={() => encaisser(i)} className="min-h-[44px] px-3 rounded-lg text-emerald-700 bg-emerald-50 inline-flex items-center gap-1.5 text-sm"><Banknote className="w-4 h-4" />Encaisser</button>
+                )}
+                <button onClick={() => softDelete(i)} className="min-h-[44px] px-3 rounded-lg text-slate-500 bg-slate-50 inline-flex items-center gap-1.5 text-sm"><Trash2 className="w-4 h-4" />Supprimer</button>
+              </div>
+            </div>
+          );
+        })}
+        {filtered.length === 0 && <div className="text-center text-slate-400 py-10">Aucun dossier.</div>}
       </div>
     </div>
     </PullToRefresh>

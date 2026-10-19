@@ -47,7 +47,7 @@ export default function RapportsFinanciers() {
         ))}
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden hidden md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
@@ -80,6 +80,38 @@ export default function RapportsFinanciers() {
             )}
           </table>
         </div>
+      </div>
+
+      <div className="md:hidden space-y-3">
+        {rows.map((r) => (
+          <div key={r.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="font-mono font-medium text-slate-900">{r.code}</div>
+                <div className="text-sm text-slate-500">{r.subtype}</div>
+              </div>
+              <div className="text-right">
+                <div className="text-xs text-slate-400">Net</div>
+                <div className="font-semibold tabular-nums text-slate-900">{formatEUR(r.net)}</div>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 text-sm border-t border-slate-100 pt-2">
+              <div><span className="text-slate-400">Inscriptions</span> <span className="text-slate-600">{r.count}</span></div>
+              <div><span className="text-slate-400">CA</span> <span className="text-green-700 font-medium">{formatEUR(r.ca)}</span></div>
+              <div><span className="text-slate-400">Reste dû</span> <span className="text-amber-700">{formatEUR(r.du)}</span></div>
+              <div><span className="text-slate-400">Frais</span> <span className="text-red-700">{formatEUR(r.frais)}</span></div>
+            </div>
+          </div>
+        ))}
+        {rows.length === 0 && <div className="text-center text-slate-400 py-10">Aucune donnée financière.</div>}
+        {rows.length > 0 && (
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1.5 text-sm">
+            <div className="flex justify-between"><span className="text-slate-500 font-medium">CA encaissé</span> <span className="text-green-700 font-semibold tabular-nums">{formatEUR(totalCA)}</span></div>
+            <div className="flex justify-between"><span className="text-slate-500 font-medium">Reste à encaisser</span> <span className="text-amber-700 font-semibold tabular-nums">{formatEUR(totalDu)}</span></div>
+            <div className="flex justify-between"><span className="text-slate-500 font-medium">Notes de frais</span> <span className="text-red-700 font-semibold tabular-nums">{formatEUR(totalFrais)}</span></div>
+            <div className="flex justify-between border-t border-slate-200 pt-1.5"><span className="text-slate-900 font-semibold">Résultat net</span> <span className="text-slate-900 font-semibold tabular-nums">{formatEUR(totalNet)}</span></div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -10,6 +10,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { formatDateShort } from '@/lib/format';
 import { Plus, UserPlus, UserMinus, Check, FileText, Paperclip } from 'lucide-react';
 import PrivateFileLink from '@/components/PrivateFileLink';
+import MobileSelect from '@/components/ui/mobile-select';
 
 export default function F2f() {
   const { items, reload } = useCollection('F2fSession', {}, '-session_date', 100);
@@ -18,6 +19,7 @@ export default function F2f() {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(null);
+  const [addPid, setAddPid] = useState({});
 
   const create = async (data) => {
     try { await base44.entities.F2fSession.create(data); toast({ title: 'Session F2F créée' }); setOpen(false); reload(); }
@@ -96,11 +98,17 @@ export default function F2f() {
                     );
                   })}
                   <div className="flex gap-2 pt-1">
-                    <select className="flex-1 h-9 rounded-md border border-slate-200 bg-white px-3 text-sm" id={`sel-${s.id}`}>
-                      <option value="">Ajouter un participant…</option>
-                      {profiles.filter((pr) => (pr.business_role === 'formateur' || pr.business_role === 'directeur') && !parts.some((p) => p.profile_id === pr.id)).map((pr) => <option key={pr.id} value={pr.id}>{pr.first_name} {pr.last_name}</option>)}
-                    </select>
-                    <Button size="sm" onClick={() => { const el = document.getElementById(`sel-${s.id}`); if (el.value) addParticipant(s.id, el.value); }}><UserPlus className="w-4 h-4" /></Button>
+                    <MobileSelect
+                      value={addPid[s.id] || ''}
+                      onChange={(v) => setAddPid((prev) => ({ ...prev, [s.id]: v }))}
+                      placeholder="Ajouter un participant…"
+                      className="flex-1"
+                      options={[
+                        { value: '', label: 'Ajouter un participant…' },
+                        ...profiles.filter((pr) => (pr.business_role === 'formateur' || pr.business_role === 'directeur') && !parts.some((p) => p.profile_id === pr.id)).map((pr) => ({ value: pr.id, label: `${pr.first_name} ${pr.last_name}` })),
+                      ]}
+                    />
+                    <Button size="sm" onClick={() => { const v = addPid[s.id]; if (v) { addParticipant(s.id, v); setAddPid((prev) => ({ ...prev, [s.id]: '' })); } }}><UserPlus className="w-4 h-4" /></Button>
                   </div>
                 </div>
               )}
@@ -121,9 +129,8 @@ function F2fForm({ onCreate }) {
     <form onSubmit={submit} className="space-y-4">
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-1.5"><Label>Type</Label>
-          <select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={form.type} onChange={(e) => set('type', e.target.value)}>
-            <option value="initiale">Initiale</option><option value="continue">Continue</option>
-          </select>
+          <MobileSelect value={form.type} onChange={(v) => set('type', v)} className="h-10"
+            options={[{ value: 'initiale', label: 'Initiale' }, { value: 'continue', label: 'Continue' }]} />
         </div>
         {form.type === 'initiale'
           ? <div className="space-y-1.5"><Label>Niveau (1-4)</Label><Input type="number" min="1" max="4" value={form.level} onChange={(e) => set('level', Number(e.target.value))} /></div>

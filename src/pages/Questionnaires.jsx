@@ -130,10 +130,8 @@ export default function Questionnaires() {
                 {exemptions.filter((e) => e.status === 'active').length === 0 && <div className="text-slate-400 text-sm">Aucune exemption active.</div>}
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <select className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={exemptForm.profile_id} onChange={(e) => setExemptForm((f) => ({ ...f, profile_id: e.target.value }))}>
-                  <option value="">Membre…</option>
-                  {profiles.map((p) => <option key={p.id} value={p.id}>{p.first_name} {p.last_name}</option>)}
-                </select>
+                <MobileSelect value={exemptForm.profile_id} onChange={(v) => setExemptForm((f) => ({ ...f, profile_id: v }))} placeholder="Membre…" className="h-10"
+                  options={[{ value: '', label: 'Membre…' }, ...profiles.map((p) => ({ value: p.id, label: `${p.first_name} ${p.last_name}` }))]} />
                 <Input placeholder="Motif" value={exemptForm.reason} onChange={(e) => setExemptForm((f) => ({ ...f, reason: e.target.value }))} />
               </div>
               <Button size="sm" onClick={addExemption}>Accorder l'exemption</Button>

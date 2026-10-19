@@ -5,6 +5,7 @@ import { useCollection } from '@/lib/useCollection';
 import { Bell, LogOut, User as UserIcon, ChevronDown, FileText, Database, Lock, ShieldOff, LayoutDashboard, CalendarDays } from 'lucide-react';
 import OrgLogo from '@/components/OrgLogo';
 import MobilePageTransition from '@/components/MobilePageTransition';
+import MobileHeader from '@/components/MobileHeader';
 import { isAdmin } from '@/lib/roles';
 
 const formulairesSub = [
@@ -91,7 +92,7 @@ export default function AppLayout() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="fixed top-0 inset-x-0 z-40 bg-white border-b border-slate-200 safe-top">
+      <header className="fixed top-0 inset-x-0 z-40 bg-white border-b border-slate-200 pt-[calc(env(safe-area-inset-top))]">
         <div className="h-16 px-4 sm:px-6 flex items-center gap-4">
           <NavLink to="/dashboard" className="flex items-center gap-2.5 shrink-0">
             <OrgLogo className="w-9 h-9" />
@@ -179,7 +180,8 @@ export default function AppLayout() {
           Votre compte est en attente de validation par le bureau. L'accès est limité.
         </div>
       )}
-      <main className="pt-20 px-4 sm:px-6 max-w-7xl mx-auto pb-28 md:pb-20">
+      <main className="pt-[calc(4rem+env(safe-area-inset-top))] px-4 sm:px-6 max-w-7xl mx-auto pb-28 md:pb-20">
+        <MobileHeader />
         <MobilePageTransition>
           <Outlet />
         </MobilePageTransition>

@@ -98,7 +98,7 @@ export default function Stages() {
         </Dialog>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden hidden md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
@@ -157,6 +157,49 @@ export default function Stages() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      <div className="md:hidden space-y-3">
+        {visibleStages.map((s) => {
+          const lieu = lieux.find((l) => l.id === s.lieu_id);
+          const open = effectiveOpen(s);
+          const closed = autoClosed(s);
+          return (
+            <div key={s.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="font-mono font-medium text-slate-900">{s.code}</div>
+                  <div className="text-sm text-slate-500">{s.subtype}</div>
+                </div>
+                <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${open ? 'bg-green-100 text-green-700' : closed ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>
+                  {open ? 'Ouvert' : closed ? 'Fermé auto' : 'Fermé'}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 text-sm">
+                <div><span className="text-slate-400">Dates</span> <span className="text-slate-600">{formatDateShort(s.start_date)} → {formatDateShort(s.end_date)}</span></div>
+                <div><span className="text-slate-400">Lieu</span> <span className="text-slate-600">{lieu?.name || '—'}</span></div>
+                <div><span className="text-slate-400">Tarif</span> <span className="text-slate-600">{formatEUR(s.price)}</span></div>
+                <div><span className="text-slate-400">Places</span> <span className="text-slate-600">{s.capacity || '∞'}</span></div>
+              </div>
+              <div className="flex flex-wrap gap-2 pt-1 border-t border-slate-100">
+                <Link to={`/stages/${s.id}`} className="min-h-[44px] px-3 rounded-lg text-amber-700 bg-amber-50 inline-flex items-center gap-1.5 text-sm">
+                  Ouvrir <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+                {admin && (
+                  <>
+                    <button onClick={() => setEditing(s)} className="min-h-[44px] px-3 rounded-lg text-slate-600 bg-slate-50 inline-flex items-center gap-1.5 text-sm"><Pencil className="w-4 h-4" />Modifier</button>
+                    {open ? (
+                      <button onClick={() => toggleOpen(s, false)} className="min-h-[44px] px-3 rounded-lg text-red-700 bg-red-50 inline-flex items-center gap-1.5 text-sm"><Lock className="w-4 h-4" />Fermer</button>
+                    ) : (
+                      <button onClick={() => toggleOpen(s, true)} className="min-h-[44px] px-3 rounded-lg text-green-700 bg-green-50 inline-flex items-center gap-1.5 text-sm"><Unlock className="w-4 h-4" />Rouvrir</button>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        })}
+        {visibleStages.length === 0 && <div className="text-center text-slate-400 py-10">{admin ? 'Aucun stage.' : "Vous n'êtes affecté à aucun stage."}</div>}
       </div>
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
