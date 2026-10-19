@@ -97,7 +97,7 @@ export default function F2f() {
                   <div className="flex gap-2 pt-1">
                     <select className="flex-1 h-9 rounded-md border border-slate-200 bg-white px-3 text-sm" id={`sel-${s.id}`}>
                       <option value="">Ajouter un participant…</option>
-                      {profiles.filter((pr) => !parts.some((p) => p.profile_id === pr.id)).map((pr) => <option key={pr.id} value={pr.id}>{pr.first_name} {pr.last_name}</option>)}
+                      {profiles.filter((pr) => (pr.business_role === 'formateur' || pr.business_role === 'directeur') && !parts.some((p) => p.profile_id === pr.id)).map((pr) => <option key={pr.id} value={pr.id}>{pr.first_name} {pr.last_name}</option>)}
                     </select>
                     <Button size="sm" onClick={() => { const el = document.getElementById(`sel-${s.id}`); if (el.value) addParticipant(s.id, el.value); }}><UserPlus className="w-4 h-4" /></Button>
                   </div>
