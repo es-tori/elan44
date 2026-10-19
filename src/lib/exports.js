@@ -11,7 +11,9 @@ function triggerDownload(blob, name) {
 
 export function downloadCSV(filename, rows) {
   const escape = (v) => {
-    const s = String(v ?? '');
+    let s = String(v ?? '');
+    const stripped = s.replace(/^[\x00-\x20]+/, '');
+    if (/^[=+\-@]/.test(stripped)) s = "'" + s;
     return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   };
   const csv = rows.map((r) => r.map(escape).join(';')).join('\n');

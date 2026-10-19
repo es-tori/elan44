@@ -25,6 +25,12 @@ export default async function (req) {
           return Response.json({ error: `Champ ${k} trop long` }, { status: 400 });
         }
       }
+      if (body.answers && typeof body.answers === 'object') {
+        for (const [k, v] of Object.entries(body.answers)) {
+          if (typeof k !== 'string' || k.length > 100) return Response.json({ error: 'Champ invalide' }, { status: 400 });
+          if (v != null && String(v).length > 5000) return Response.json({ error: 'Réponse trop longue' }, { status: 400 });
+        }
+      }
       const stage = await svc.entities.Stage.get(body.stage_id);
       if (!stage) return Response.json({ error: 'Session introuvable' }, { status: 404 });
       const MS_PER_DAY = 24 * 60 * 60 * 1000;

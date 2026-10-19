@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogT
 import { useToast } from '@/components/ui/use-toast';
 import { formatDateShort } from '@/lib/format';
 import { Plus, UserPlus, UserMinus, Check, FileText, Paperclip } from 'lucide-react';
+import PrivateFileLink from '@/components/PrivateFileLink';
 
 export default function F2f() {
   const { items, reload } = useCollection('F2fSession', {}, '-session_date', 100);
@@ -30,7 +31,7 @@ export default function F2f() {
   const setAttended = async (p, v) => { try { await base44.entities.F2fParticipant.update(p.id, { attended: v }); reloadP(); } catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); } };
   const setNote = async (p, note) => { try { await base44.entities.F2fParticipant.update(p.id, { note }); } catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); } };
   const onFile = async (p, file) => {
-    try { const { file_url } = await base44.integrations.Core.UploadPublicFile({ file }); await base44.entities.F2fParticipant.update(p.id, { file_url }); reloadP(); toast({ title: 'Fichier ajouté' }); }
+    try { const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file }); await base44.entities.F2fParticipant.update(p.id, { file_uri }); reloadP(); toast({ title: 'Fichier ajouté' }); }
     catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
   };
 
@@ -87,8 +88,8 @@ export default function F2f() {
                             {p.file_url ? 'Remplacer' : 'Fichier'}
                             <input type="file" className="hidden" onChange={(e) => e.target.files[0] && onFile(p, e.target.files[0])} />
                           </label>
-                          {p.file_url && (
-                            <a href={p.file_url} target="_blank" rel="noreferrer" className="h-8 px-2 rounded-md border border-slate-200 flex items-center gap-1 text-xs text-amber-600 hover:bg-amber-50"><FileText className="w-3.5 h-3.5" /> Voir</a>
+                          {(p.file_uri || p.file_url) && (
+                            <PrivateFileLink file_uri={p.file_uri} file_url={p.file_url} label="Voir" className="h-8 px-2 rounded-md border border-slate-200 inline-flex items-center gap-1 text-xs text-amber-600 hover:bg-amber-50" />
                           )}
                         </div>
                       </div>

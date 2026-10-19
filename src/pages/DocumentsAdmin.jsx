@@ -21,7 +21,7 @@ export default function DocumentsAdmin() {
   const create = async (data) => {
     try {
       const doc = await base44.entities.SignatureDocument.create({ title: data.title, description: data.description, is_active: true, assignment_mode: 'all', current_version: 1 });
-      await base44.entities.SignatureDocumentVersion.create({ document_id: doc.id, version_number: 1, file_url: data.file_url, file_name: data.file_name, published_date: new Date().toISOString() });
+      await base44.entities.SignatureDocumentVersion.create({ document_id: doc.id, version_number: 1, file_uri: data.file_uri, file_name: data.file_name, published_date: new Date().toISOString() });
       await logAction('signature_doc.created', `doc:${doc.id}`);
       toast({ title: 'Document créé' });
       setOpen(false);
@@ -31,8 +31,8 @@ export default function DocumentsAdmin() {
 
   const onFile = async (file, setKv) => {
     try {
-      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
-      setKv('file_url', file_url);
+      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      setKv('file_uri', file_uri);
       setKv('file_name', file.name);
     } catch (e) { toast({ title: 'Upload échoué', description: e.message, variant: 'destructive' }); }
   };
@@ -77,10 +77,10 @@ export default function DocumentsAdmin() {
 }
 
 function DocForm({ onCreate, onFile }) {
-  const [form, setForm] = useState({ title: '', description: '', file_url: '', file_name: '' });
+  const [form, setForm] = useState({ title: '', description: '', file_uri: '', file_name: '' });
   const [saving, setSaving] = useState(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-  const submit = (e) => { e.preventDefault(); if (!form.title || !form.file_url) return; setSaving(true); onCreate(form); setSaving(false); };
+  const submit = (e) => { e.preventDefault(); if (!form.title || !form.file_uri) return; setSaving(true); onCreate(form); setSaving(false); };
   return (
     <form onSubmit={submit} className="space-y-4">
       <div className="space-y-1.5"><Label>Titre *</Label><Input value={form.title} onChange={(e) => set('title', e.target.value)} required /></div>

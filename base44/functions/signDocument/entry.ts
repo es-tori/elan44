@@ -1,0 +1,58 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+
+const AGREEMENT = "J'ai lu et j'accepte le contenu de ce document, et je le signe électroniquement en mon nom.";
+
+export default async function (req) {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me();
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+
+    const body = await req.json().catch(() => ({}));
+    const { version_id, signature_url } = body || {};
+    if (!version_id || typeof signature_url !== 'string' || !signature_url) {
+      return Response.json({ error: 'Paramètres invalides' }, { status: 400 });
+    }
+    if (signature_url.length > 500000) {
+      return Response.json({ error: 'Signature trop volumineuse' }, { status: 400 });
+    }
+
+    const svc = base44.asServiceRole;
+    const profiles = await svc.entities.Profile.filter({ created_by_id: user.id }, '-created_date', 1);
+    const profile = profiles[0];
+    if (!profile) return Response.json({ error: 'Profil introuvable' }, { status: 404 });
+
+    const version = await svc.entities.SignatureDocumentVersion.get(version_id).catch(() => null);
+    if (!version) return Response.json({ error: 'Version introuvable' }, { status: 404 });
+    const doc = await svc.entities.SignatureDocument.get(version.document_id).catch(() => null);
+    if (!doc || !doc.is_active) return Response.json({ error: 'Document non disponible' }, { status: 400 });
+
+    // Assignment: ensure the member is allowed to sign this version
+    const targets = await svc.entities.SignatureDocumentTarget.filter({ version_id, member_id: profile.id }, '-assigned_date', 1);
+    let target = targets[0];
+    if (!target) {
+      if (doc.assignment_mode === 'specific') {
+        return Response.json({ error: 'Document non assigné' }, { status: 403 });
+      }
+      target = await svc.entities.SignatureDocumentTarget.create({ version_id, member_id: profile.id, assigned_date: new Date().toISOString(), origin: 'self' });
+    }
+
+    // Duplicate signature prevention
+    const existing = await svc.entities.DocumentSignature.filter({ version_id, member_id: profile.id }, '-signed_at', 1);
+    if (existing.length) return Response.json({ error: 'Document déjà signé' }, { status: 409 });
+
+    const sig = await svc.entities.DocumentSignature.create({
+      target_id: target.id, version_id, member_id: profile.id,
+      name: `${profile.first_name} ${profile.last_name}`, email: profile.email,
+      agreement_text: AGREEMENT, signed_at: new Date().toISOString(), signature_url,
+    });
+
+    await svc.entities.AuditLog.create({
+      actor_id: user.id, actor_email: user.email,
+      action: 'signature.signed', resource: `version:${version_id}`, result: 'ok',
+    });
+    return Response.json({ ok: true, signature_id: sig.id, signed_at: sig.signed_at });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+}

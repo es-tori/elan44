@@ -1,0 +1,4 @@
+{
+  "name": "writeAuditLog",
+  "entry": "entry.ts"
+}

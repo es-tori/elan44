@@ -77,7 +77,14 @@
       "type": "string"
     },
     "internal_notes": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "read": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "deleted_at": {
       "type": "string",

@@ -21,6 +21,9 @@
     },
     "file_url": {
       "type": "string"
+    },
+    "file_uri": {
+      "type": "string"
     }
   },
   "required": [

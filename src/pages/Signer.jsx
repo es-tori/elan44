@@ -9,6 +9,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { formatDateShort } from '@/lib/format';
 import { logAction } from '@/lib/audit';
 import { FileSignature, Eraser, Check } from 'lucide-react';
+import PrivateFileLink from '@/components/PrivateFileLink';
 
 const AGREEMENT = "J'ai lu et j'accepte le contenu de ce document, et je le signe électroniquement en mon nom.";
 
@@ -43,15 +44,8 @@ export default function Signer() {
 
   const sign = async (versionId, sigDataUrl) => {
     try {
-      const latest = versions.find((v) => v.id === versionId);
-      let target = targets.find((t) => t.version_id === versionId && t.member_id === profile.id);
-      if (!target) target = await base44.entities.SignatureDocumentTarget.create({ version_id: versionId, member_id: profile.id, assigned_date: new Date().toISOString(), origin: 'self' });
-      await base44.entities.DocumentSignature.create({
-        target_id: target.id, version_id: versionId, member_id: profile.id,
-        name: `${profile.first_name} ${profile.last_name}`, email: profile.email,
-        agreement_text: AGREEMENT, signed_at: new Date().toISOString(), signature_url: sigDataUrl,
-      });
-      await logAction('signature.signed', `version:${versionId}`);
+      const res = await base44.functions.invoke('signDocument', { version_id: versionId, signature_url: sigDataUrl });
+      if (res?.data?.error) throw new Error(res.data.error);
       toast({ title: 'Document signé' });
       setActive(null);
       reload();
@@ -131,7 +125,7 @@ function SignDialog({ item, onClose, onSign }) {
         <DialogHeader><DialogTitle>{item.doc.title}</DialogTitle></DialogHeader>
         <div className="space-y-4">
           {item.version.file_url && (
-            <a href={item.version.file_url} target="_blank" rel="noreferrer" className="text-sm text-amber-600 hover:underline">Consulter le document</a>
+            <PrivateFileLink file_uri={item.version.file_uri} file_url={item.version.file_url} label="Consulter le document" className="text-sm text-amber-600 hover:underline inline-flex items-center gap-1" />
           )}
           <div>
             <Label>Signature</Label>

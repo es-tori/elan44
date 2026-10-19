@@ -38,10 +38,9 @@ export default function MyProfile() {
     try {
       const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
       if (profile?.id) {
-        const updated = await base44.entities.Profile.update(profile.id, { avatar_url: file_url });
-        setProfile(updated);
+        const res = await base44.functions.invoke('updateMyProfile', { fields: { avatar_url: file_url } });
+        if (res?.data?.profile) setProfile(res.data.profile);
       } else {
-        // pré-création : on stocke temporairement
         setProfile((p) => ({ ...(p || {}), avatar_url: file_url }));
       }
       toast({ title: 'Photo mise à jour' });
@@ -55,18 +54,11 @@ export default function MyProfile() {
   const save = async (data) => {
     setSaving(true);
     try {
-      if (profile?.id) {
-        const updated = await base44.entities.Profile.update(profile.id, data);
-        setProfile(updated);
-      } else {
-        const created = await base44.entities.Profile.create({
-          ...data,
-          email: user.email,
-          avatar_url: profile?.avatar_url || null,
-          status: admin ? 'active' : 'pending',
-        });
-        setProfile(created);
-      }
+      const res = await base44.functions.invoke('updateMyProfile', {
+        fields: { ...data, avatar_url: profile?.avatar_url || null },
+      });
+      if (res?.data?.error) throw new Error(res.data.error);
+      if (res?.data?.profile) setProfile(res.data.profile);
       toast({ title: 'Profil enregistré' });
     } catch (e) {
       toast({ title: 'Erreur', description: e.message, variant: 'destructive' });

@@ -14,6 +14,9 @@
     "file_url": {
       "type": "string"
     },
+    "file_uri": {
+      "type": "string"
+    },
     "mime": {
       "type": "string"
     },
@@ -27,8 +30,7 @@
   },
   "required": [
     "classeur_id",
-    "name",
-    "file_url"
+    "name"
   ],
   "rls": {
     "create": {

@@ -12,6 +12,9 @@
     "file_url": {
       "type": "string"
     },
+    "file_uri": {
+      "type": "string"
+    },
     "file_name": {
       "type": "string"
     },
@@ -25,8 +28,7 @@
   },
   "required": [
     "document_id",
-    "version_number",
-    "file_url"
+    "version_number"
   ],
   "rls": {
     "create": {
@@ -34,7 +36,20 @@
         "role": "admin"
       }
     },
-    "read": null,
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
     "update": {
       "user_condition": {
         "role": "admin"

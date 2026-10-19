@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useCollection } from '@/lib/useCollection';
-import { Bell, LogOut, User as UserIcon, ChevronDown, FileText, Database } from 'lucide-react';
+import { Bell, LogOut, User as UserIcon, ChevronDown, FileText, Database, Lock, ShieldOff } from 'lucide-react';
 import OrgLogo from '@/components/OrgLogo';
 import { isAdmin } from '@/lib/roles';
 
@@ -53,6 +53,39 @@ export default function AppLayout() {
     ? `${myProfile.first_name || ''} ${myProfile.last_name || ''}`.trim()
     : (user?.full_name || user?.email || '');
   const initial = (displayName || '?').charAt(0).toUpperCase();
+
+  const location = useLocation();
+  const path = location.pathname;
+  const ADMIN_PATHS = ['/inscriptions','/formateurs','/f2f','/classeurs','/finances','/lieux','/documents','/moyens-paiement','/pages-legales','/journal','/corbeille','/rgpd','/comptes','/formulaire-inscription','/identite','/taches','/parametres'];
+  const adminOnly = !admin && ADMIN_PATHS.some((p) => path === p || path.startsWith(p + '/'));
+  const memberStatus = myProfile?.status;
+  const blocked = !admin && (memberStatus === 'suspended' || memberStatus === 'rejected');
+
+  if (adminOnly) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 px-6">
+        <div className="max-w-md text-center">
+          <div className="w-14 h-14 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto"><Lock className="w-7 h-7" /></div>
+          <h1 className="text-xl font-semibold text-slate-900 mt-4">Accès réservé</h1>
+          <p className="text-slate-500 mt-2">Cette section est réservée aux administrateurs du bureau.</p>
+          <button onClick={() => navigate('/dashboard')} className="mt-4 text-sm text-amber-600 font-medium hover:underline">Retour au tableau de bord</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (blocked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 px-6">
+        <div className="max-w-md text-center">
+          <div className="w-14 h-14 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto"><ShieldOff className="w-7 h-7" /></div>
+          <h1 className="text-xl font-semibold text-slate-900 mt-4">Compte {memberStatus === 'suspended' ? 'suspendu' : 'refusé'}</h1>
+          <p className="text-slate-500 mt-2">Votre accès à l'espace est actuellement bloqué. Contactez le bureau de l'organisme.</p>
+          <button onClick={() => logout()} className="mt-4 text-sm text-amber-600 font-medium hover:underline">Se déconnecter</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -154,6 +187,11 @@ export default function AppLayout() {
           ))}
         </nav>
       </header>
+      {!admin && myProfile?.status === 'pending' && (
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-800 text-sm text-center py-2">
+          Votre compte est en attente de validation par le bureau. L'accès est limité.
+        </div>
+      )}
       <main className="pt-20 px-4 sm:px-6 max-w-7xl mx-auto pb-20">
         <Outlet />
       </main>

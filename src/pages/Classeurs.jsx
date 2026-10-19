@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { Plus, Folder, File } from 'lucide-react';
+import PrivateFileLink from '@/components/PrivateFileLink';
 
 const SUBTYPES = ['BAFA Formation Générale', 'BAFA Approfondissement', 'BAFA Qualification', 'BAFD Formation Générale', 'BAFD Perfectionnement'];
 
@@ -26,8 +27,8 @@ export default function Classeurs() {
 
   const upload = async (classeurId, file) => {
     try {
-      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
-      await base44.entities.ClasseurFile.create({ classeur_id: classeurId, name: file.name, file_url, mime: file.type, size: file.size });
+      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      await base44.entities.ClasseurFile.create({ classeur_id: classeurId, name: file.name, file_uri, mime: file.type, size: file.size });
       reload();
       toast({ title: 'Fichier ajouté' });
     } catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
@@ -57,7 +58,7 @@ export default function Classeurs() {
               <div className="text-xs text-slate-400 mt-2">{cFiles.length} fichier(s) · {c.subtype || 'stage'}</div>
               <div className="mt-3 space-y-1">
                 {cFiles.map((f) => (
-                  <a key={f.id} href={f.file_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm text-slate-600 hover:text-amber-600"><File className="w-4 h-4 text-slate-400" />{f.name}</a>
+                  <PrivateFileLink key={f.id} file_uri={f.file_uri} file_url={f.file_url} label={f.name} className="flex items-center gap-2 text-sm text-slate-600 hover:text-amber-600" icon={File} />
                 ))}
               </div>
               <label className="mt-3 inline-block">
