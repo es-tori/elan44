@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
 import { Plus, Trash2, ArrowUp, ArrowDown, Copy, ExternalLink, Save } from 'lucide-react';
 import FormPreview from '@/components/FormPreview';
+import EmailTemplates from '@/components/EmailTemplates';
 
 const FTYPES = ['text', 'longtext', 'email', 'tel', 'number', 'date', 'select', 'radio', 'checkbox', 'file', 'agreement'];
 const TYPE_LABELS = { text: 'Texte court', longtext: 'Texte long', email: 'Email', tel: 'Téléphone', number: 'Nombre', date: 'Date', select: 'Liste déroulante', radio: 'Choix unique', checkbox: 'Choix multiple', file: 'Fichier', agreement: 'Acceptation (case à cocher)' };
@@ -83,6 +84,7 @@ export default function FormBuilder() {
           <div className="flex rounded-lg border border-slate-200 overflow-hidden">
             <button type="button" onClick={() => setView('edit')} className={`px-3 py-1.5 text-sm font-medium ${view === 'edit' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>Édition</button>
             <button type="button" onClick={() => setView('preview')} className={`px-3 py-1.5 text-sm font-medium ${view === 'preview' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>Aperçu</button>
+            <button type="button" onClick={() => setView('emails')} className={`px-3 py-1.5 text-sm font-medium ${view === 'emails' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>Emails</button>
           </div>
           <Button variant="outline" onClick={toggle}>{form.is_active ? 'Désactiver' : 'Activer'}</Button>
           <Button onClick={save} disabled={saving}><Save className="w-4 h-4 mr-2" />{saving ? 'Enregistrement…' : 'Enregistrer'}</Button>
@@ -167,6 +169,10 @@ export default function FormBuilder() {
 
       <div className={view === 'preview' ? '' : 'hidden'}>
         <FormPreview form={form} />
+      </div>
+
+      <div className={view === 'emails' ? '' : 'hidden'}>
+        <EmailTemplates />
       </div>
     </div>
   );

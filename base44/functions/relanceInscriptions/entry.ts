@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { sendGmail } from '../../shared/gmailSend.js';
-import { buildRelanceHtml, RELANCE_SUBJECT } from '../../shared/inscriptionEmails.js';
+import { loadTemplate, renderTemplate, buildVars, DEFAULT_TEMPLATES } from '../../shared/inscriptionEmails.js';
 
 const THRESHOLD_HOURS = 48;
 
@@ -14,15 +14,16 @@ export default async function (req) {
 
     const now = new Date();
     const threshold = new Date(now.getTime() - THRESHOLD_HOURS * 60 * 60 * 1000);
-
     const origin = req.headers.get('origin') || req.headers.get('referer') || 'https://elan-training-hub.base44.app';
 
-    // Dossiers en attente (incomplets)
+    // Dossiers en attente (incomplets), non supprimés
     const inscriptions = await svc.entities.Inscription.filter({ status: 'pending', deleted_at: { $exists: false } }, '-created_date', 500);
 
-    // Relances déjà envoyées (pour éviter les doublons)
-    const sentRelances = await svc.entities.Relance.filter({ status: 'sent' }, '-sent_date', 500);
+    // Relances déjà envoyées (uniquement de kind relance, pour éviter les doublons)
+    const sentRelances = await svc.entities.Relance.filter({ status: 'sent', kind: 'relance' }, '-sent_date', 500);
     const alreadyReminded = new Set(sentRelances.map((r) => r.inscription_id));
+
+    const relanceTpl = await loadTemplate(svc, 'relance') || DEFAULT_TEMPLATES.relance;
 
     let sent = 0;
     let skipped = 0;
@@ -33,14 +34,11 @@ export default async function (req) {
       const created = new Date(ins.created_date);
       if (created > threshold) { skipped++; continue; }
 
-      const html = buildRelanceHtml(ins, origin);
+      const vars = buildVars(ins, origin);
+      const { subject, html } = renderTemplate(relanceTpl, vars);
 
       try {
-        await sendGmail(base44, {
-          to: ins.email,
-          subject: RELANCE_SUBJECT,
-          html,
-        });
+        await sendGmail(base44, { to: ins.email, subject, html });
         await svc.entities.Relance.create({
           inscription_id: ins.id,
           sent_date: now.toISOString(),

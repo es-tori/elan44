@@ -1,6 +1,16 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { sendGmail } from '../../shared/gmailSend.js';
-import { buildRelanceHtml, buildValidationHtml, RELANCE_SUBJECT, VALIDATION_SUBJECT } from '../../shared/inscriptionEmails.js';
+import { loadTemplate, renderTemplate, buildVars, DEFAULT_TEMPLATES } from '../../shared/inscriptionEmails.js';
+
+async function sendTemplateEmail(base44, svc, key, ins, origin, stage) {
+  const vars = buildVars(ins, origin, stage);
+  const tpl = await loadTemplate(svc, key) || DEFAULT_TEMPLATES[key];
+  if (!tpl) throw new Error(`Modèle d'email introuvable: ${key}`);
+  const { subject, html } = renderTemplate(tpl, vars);
+  await sendGmail(base44, { to: ins.email, subject, html });
+}
+
+const KIND_BY_ACTION = { validate: 'validation', relance: 'relance', convocation: 'convocation' };
 
 export default async function (req) {
   try {
@@ -13,6 +23,10 @@ export default async function (req) {
     const { action, inscription_id } = body;
     if (!inscription_id || !action) {
       return Response.json({ error: 'Paramètres manquants' }, { status: 400 });
+    }
+    const templateKey = KIND_BY_ACTION[action];
+    if (!templateKey) {
+      return Response.json({ error: 'Action inconnue' }, { status: 400 });
     }
 
     const svc = base44.asServiceRole;
@@ -27,44 +41,32 @@ export default async function (req) {
     const origin = req.headers.get('origin') || req.headers.get('referer') || 'https://elan-training-hub.base44.app';
     const now = new Date().toISOString();
 
+    let stage = null;
+    if (ins.stage_id) {
+      try { stage = await svc.entities.Stage.get(ins.stage_id); } catch (e) { stage = null; }
+    }
+
     if (action === 'validate') {
       await svc.entities.Inscription.update(inscription_id, { status: 'validated' });
-      let status = 'sent';
-      try {
-        await sendGmail(base44, { to: ins.email, subject: VALIDATION_SUBJECT, html: buildValidationHtml(ins, origin) });
-      } catch (e) {
-        status = 'failed';
-      }
-      const relance = await svc.entities.Relance.create({
-        inscription_id,
-        sent_date: now,
-        method: 'email',
-        status,
-        kind: 'validation',
-        trigger: 'auto',
-      });
-      return Response.json({ ok: true, status, relance });
     }
 
-    if (action === 'relance') {
-      let status = 'sent';
-      try {
-        await sendGmail(base44, { to: ins.email, subject: RELANCE_SUBJECT, html: buildRelanceHtml(ins, origin) });
-      } catch (e) {
-        status = 'failed';
-      }
-      const relance = await svc.entities.Relance.create({
-        inscription_id,
-        sent_date: now,
-        method: 'email',
-        status,
-        kind: 'relance',
-        trigger: 'manual',
-      });
-      return Response.json({ ok: true, status, relance });
+    let status = 'sent';
+    try {
+      await sendTemplateEmail(base44, svc, templateKey, ins, origin, stage);
+    } catch (e) {
+      status = 'failed';
     }
 
-    return Response.json({ error: 'Action inconnue' }, { status: 400 });
+    const relance = await svc.entities.Relance.create({
+      inscription_id,
+      sent_date: now,
+      method: 'email',
+      status,
+      kind: templateKey,
+      trigger: 'manual',
+    });
+
+    return Response.json({ ok: true, status, relance });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

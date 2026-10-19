@@ -1,38 +1,85 @@
-// Shared email templates for inscription lifecycle emails (sent via Gmail).
+// Shared email template rendering for inscription lifecycle emails (sent via Gmail).
+// Templates are stored in the EmailTemplate entity and edited from the FormBuilder.
+// Variables use {{name}} placeholders.
 
-export const RELANCE_SUBJECT = "Rappel : votre dossier d'inscription est incomplet";
-export const VALIDATION_SUBJECT = "Votre inscription est validée";
+export const AVAILABLE_VARIABLES = [
+  'first_name', 'last_name', 'reference', 'email', 'link',
+  'stage_code', 'stage_label', 'start_date', 'end_date',
+];
 
-export function buildRelanceHtml(ins, origin) {
-  const link = `${origin}/inscription/suivi`;
-  return `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
+export function interpolate(str, vars) {
+  return (str || '').replace(/\{\{(\w+)\}\}/g, (_, k) => (vars[k] != null ? String(vars[k]) : ''));
+}
+
+export function buildVars(ins, origin, stage) {
+  return {
+    first_name: ins.first_name || '',
+    last_name: ins.last_name || '',
+    reference: ins.reference || '',
+    email: ins.email || '',
+    link: `${origin}/inscription/suivi`,
+    stage_code: stage?.code || '',
+    stage_label: stage?.public_label || stage?.code || '',
+    start_date: stage?.start_date || '',
+    end_date: stage?.end_date || '',
+  };
+}
+
+export async function loadTemplate(svc, key) {
+  const items = await svc.entities.EmailTemplate.filter({ key, is_active: { $ne: false } }, '-created_date', 1);
+  return items[0] || null;
+}
+
+export function renderTemplate(template, vars) {
+  return {
+    subject: interpolate(template.subject || '', vars),
+    html: interpolate(template.html || '', vars),
+  };
+}
+
+// Fallback defaults used when no template exists in the database yet.
+export const DEFAULT_TEMPLATES = {
+  relance: {
+    subject: "Rappel : votre dossier d'inscription est incomplet",
+    html: `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
       <h2 style="color: #b45309;">Rappel : votre dossier d'inscription est incomplet</h2>
-      <p>Bonjour ${ins.first_name || ''},</p>
-      <p>Votre dossier d'inscription <strong>${ins.reference || ''}</strong> est toujours en attente de finalisation. Il semble que vous n'ayez pas terminé votre inscription.</p>
+      <p>Bonjour {{first_name}},</p>
+      <p>Votre dossier d'inscription <strong>{{reference}}</strong> est toujours en attente de finalisation. Il semble que vous n'ayez pas terminé votre inscription.</p>
       <p>Pensez à compléter votre dossier dès que possible afin de ne pas perdre votre place.</p>
       <p style="margin: 24px 0;">
-        <a href="${link}" style="display: inline-block; background: #b45309; color: #fff; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;">Suivre mon dossier</a>
+        <a href="{{link}}" style="display: inline-block; background: #b45309; color: #fff; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;">Suivre mon dossier</a>
       </p>
-      <p style="font-size: 13px; color: #64748b;">Si le bouton ne fonctionne pas, copiez-collez ce lien : ${link}</p>
+      <p style="font-size: 13px; color: #64748b;">Si le bouton ne fonctionne pas, copiez-collez ce lien : {{link}}</p>
       <p style="margin-top: 32px; font-size: 13px; color: #94a3b8;">— L'équipe OFAC</p>
-    </div>
-  `;
-}
-
-export function buildValidationHtml(ins, origin) {
-  const link = `${origin}/inscription/suivi`;
-  return `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
+    </div>`,
+  },
+  validation: {
+    subject: "Votre inscription est validée ✅",
+    html: `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
       <h2 style="color: #15803d;">Votre inscription est validée</h2>
-      <p>Bonjour ${ins.first_name || ''},</p>
-      <p>Votre dossier d'inscription <strong>${ins.reference || ''}</strong> a été validé par notre équipe. Bienvenue !</p>
+      <p>Bonjour {{first_name}},</p>
+      <p>Votre dossier d'inscription <strong>{{reference}}</strong> a été validé par notre équipe. Bienvenue !</p>
       <p>Vous pouvez suivre l'état de votre dossier et vos paiements à tout moment.</p>
       <p style="margin: 24px 0;">
-        <a href="${link}" style="display: inline-block; background: #15803d; color: #fff; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;">Suivre mon dossier</a>
+        <a href="{{link}}" style="display: inline-block; background: #15803d; color: #fff; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;">Suivre mon dossier</a>
       </p>
-      <p style="font-size: 13px; color: #64748b;">Si le bouton ne fonctionne pas, copiez-collez ce lien : ${link}</p>
+      <p style="font-size: 13px; color: #64748b;">Si le bouton ne fonctionne pas, copiez-collez ce lien : {{link}}</p>
       <p style="margin-top: 32px; font-size: 13px; color: #94a3b8;">— L'équipe OFAC</p>
-    </div>
-  `;
-}
+    </div>`,
+  },
+  convocation: {
+    subject: "Convocation au stage {{stage_code}}",
+    html: `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
+      <h2 style="color: #1e3a8a;">Convocation au stage {{stage_code}}</h2>
+      <p>Bonjour {{first_name}},</p>
+      <p>Vous êtes convoqué(e) au stage <strong>{{stage_label}}</strong> ({{stage_code}}).</p>
+      <p><strong>Du :</strong> {{start_date}}<br><strong>Au :</strong> {{end_date}}</p>
+      <p>Merci de vous présenter à l'heure indiquée. Pensez à apporter vos documents et votre matériel.</p>
+      <p style="margin: 24px 0;">
+        <a href="{{link}}" style="display: inline-block; background: #1e3a8a; color: #fff; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;">Voir mon dossier</a>
+      </p>
+      <p style="font-size: 13px; color: #64748b;">Si le bouton ne fonctionne pas, copiez-collez ce lien : {{link}}</p>
+      <p style="margin-top: 32px; font-size: 13px; color: #94a3b8;">— L'équipe OFAC</p>
+    </div>`,
+  },
+};

@@ -3,7 +3,7 @@ import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
 import { formatEUR, formatDateShort, statusColor, statusLabel } from '@/lib/format';
 import { useToast } from '@/components/ui/use-toast';
-import { Check, X, Mail, Download, Banknote, Trash2 } from 'lucide-react';
+import { Check, X, Mail, Download, Banknote, Trash2, Megaphone } from 'lucide-react';
 import { downloadCSV, downloadPDF } from '@/lib/exports';
 
 const TABS = [
@@ -72,6 +72,17 @@ export default function Inscriptions() {
     try {
       const res = await base44.functions.invoke('inscriptionActions', { action: 'relance', inscription_id: i.id });
       toast({ title: res.data.status === 'failed' ? 'Relance envoyée (échec email)' : 'Relance envoyée' });
+      reloadRelances();
+    } catch (e) {
+      toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
+    } finally { setBusy(null); }
+  };
+
+  const convocation = async (i) => {
+    setBusy(i.id);
+    try {
+      const res = await base44.functions.invoke('inscriptionActions', { action: 'convocation', inscription_id: i.id });
+      toast({ title: res.data.status === 'failed' ? 'Convocation envoyée (échec email)' : 'Convocation envoyée' });
       reloadRelances();
     } catch (e) {
       toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
@@ -183,8 +194,11 @@ export default function Inscriptions() {
                           <>
                             <button onClick={() => validate(i)} disabled={isBusy} className="p-1.5 rounded-lg text-green-600 hover:bg-green-50 disabled:opacity-50" title="Valider (envoi email)"><Check className="w-4 h-4" /></button>
                             <button onClick={() => reject(i.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Refuser"><X className="w-4 h-4" /></button>
-                            <button onClick={() => relance(i)} disabled={isBusy} className="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 disabled:opacity-50" title="Relancer par email"><Mail className="w-4 h-4" /></button>
                           </>
+                        )}
+                        <button onClick={() => relance(i)} disabled={isBusy} className="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 disabled:opacity-50" title="Relancer par email"><Mail className="w-4 h-4" /></button>
+                        {i.status === 'validated' && (
+                          <button onClick={() => convocation(i)} disabled={isBusy} className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 disabled:opacity-50" title="Envoyer une convocation"><Megaphone className="w-4 h-4" /></button>
                         )}
                         {(i.contract_amount || 0) - (i.amount_paid || 0) > 0 && (
                           <button onClick={() => encaisser(i)} className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50" title="Encaisser (règlement hors ligne)"><Banknote className="w-4 h-4" /></button>

@@ -26,7 +26,8 @@
       "type": "string",
       "enum": [
         "validation",
-        "relance"
+        "relance",
+        "convocation"
       ],
       "default": "relance"
     },
