@@ -24,7 +24,7 @@ export default function Dashboard() {
   const { user } = useAuth();
   const admin = isAdmin(user);
   const { items: stages } = useCollection('Stage', {}, '-start_date', 50);
-  const { items: inscriptions } = useCollection('Inscription', {}, '-created_date', 100);
+  const { items: inscriptions } = useCollection('Inscription', {}, '-created_date', 200);
   const { items: profiles } = useCollection('Profile', {}, '-created_date', 100);
 
   const myProfile = profiles.find((p) => p.created_by_id === user?.id);
@@ -108,7 +108,7 @@ export default function Dashboard() {
 
   const now = new Date();
   const activeStages = stages.filter((s) => new Date(s.end_date) >= now);
-  const pendingIns = inscriptions.filter((i) => i.status === 'pending');
+  const pendingIns = inscriptions.filter((i) => i.status === 'pending' && !i.deleted_at);
   const pendingAccounts = profiles.filter((p) => p.status === 'pending' && p.business_role !== 'permanent');
   const ledger = inscriptions.reduce((sum, i) => sum + (i.amount_paid || 0), 0);
 
