@@ -15,6 +15,7 @@ import DiplomeCategoryManager from '@/components/DiplomeCategoryManager';
 import MemberEditDialog from '@/components/MemberEditDialog';
 import MemberDiplomesDialog from '@/components/MemberDiplomesDialog';
 import MemberF2fHistory from '@/components/MemberF2fHistory';
+import MemberDetailDialog from '@/components/MemberDetailDialog';
 
 export default function Formateurs() {
   const { user } = useAuth();
@@ -25,6 +26,7 @@ export default function Formateurs() {
   const [editFor, setEditFor] = useState(null);
   const [diplomesFor, setDiplomesFor] = useState(null);
   const [f2fFor, setF2fFor] = useState(null);
+  const [detailFor, setDetailFor] = useState(null);
   const [noteText, setNoteText] = useState('');
   const { items: notes, reload: reloadNotes } = useCollection('ProfileInternalNote', { profile_id: notesFor?.id || '__none__' }, '-created_date', 50);
   const { toast } = useToast();
@@ -119,7 +121,9 @@ export default function Formateurs() {
             <tbody className="divide-y divide-slate-100">
               {filtered.map((p) => (
                 <tr key={p.id} className="hover:bg-slate-50">
-                  <td className="px-5 py-3 font-medium text-slate-900">{p.first_name} {p.last_name}</td>
+                  <td className="px-5 py-3 font-medium text-slate-900">
+                    <button onClick={() => setDetailFor(p)} className="text-left hover:text-amber-600 hover:underline">{p.first_name} {p.last_name}</button>
+                  </td>
                   <td className="px-5 py-3 text-slate-600">{p.email}</td>
                   <td className="px-5 py-3 text-slate-600">{businessRoleLabel(p.business_role)}</td>
                   <td className="px-5 py-3 text-slate-600 tabular-nums">{formatDateShort(p.created_date)}</td>
@@ -186,6 +190,7 @@ export default function Formateurs() {
           </DialogContent>
         </Dialog>
       )}
+      {detailFor && <MemberDetailDialog profile={detailFor} onClose={() => setDetailFor(null)} />}
     </div>
   );
 }
