@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogT
 import { useToast } from '@/components/ui/use-toast';
 import { Plus, ArrowLeft, Trash2, Download } from 'lucide-react';
 import { downloadCSV, downloadPDF } from '@/lib/exports';
+import MobileSelect from '@/components/ui/mobile-select';
 
 const CATEGORIES = ['Transport', 'Alimentation', 'Matériel pédagogique', 'Autres'];
 
@@ -167,9 +168,8 @@ function TicketForm({ teamMembers, onSubmit }) {
     <form onSubmit={submit} className="space-y-4">
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-1.5"><Label>Catégorie</Label>
-          <select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={form.category} onChange={(e) => set('category', e.target.value)}>
-            {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-          </select>
+          <MobileSelect value={form.category} onChange={(v) => set('category', v)} className="h-10"
+            options={CATEGORIES.map((c) => ({ value: c, label: c }))} />
         </div>
         <div className="space-y-1.5"><Label>Date du ticket</Label><Input type="date" value={form.ticket_date} onChange={(e) => set('ticket_date', e.target.value)} required /></div>
         <div className="space-y-1.5 col-span-2"><Label>Désignation</Label><Input value={form.designation} onChange={(e) => set('designation', e.target.value)} /></div>
@@ -180,10 +180,8 @@ function TicketForm({ teamMembers, onSubmit }) {
           <Label>Avances pour d'autres membres (facultatif)</Label>
           {advances.map((a, i) => (
             <div key={i} className="flex gap-2">
-              <select className="flex-1 h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={a.beneficiary_id} onChange={(e) => setAdvances((arr) => arr.map((x, j) => j === i ? { ...x, beneficiary_id: e.target.value } : x))}>
-                <option value="">Bénéficiaire…</option>
-                {teamMembers.map((m) => <option key={m.id} value={m.id}>{m.first_name} {m.last_name}</option>)}
-              </select>
+              <MobileSelect value={a.beneficiary_id} onChange={(v) => setAdvances((arr) => arr.map((x, j) => j === i ? { ...x, beneficiary_id: v } : x))} placeholder="Bénéficiaire…" className="h-10 flex-1"
+                options={[{ value: '', label: 'Bénéficiaire…' }, ...teamMembers.map((m) => ({ value: m.id, label: `${m.first_name} ${m.last_name}` }))]} />
               <Input type="number" min="0" step="0.01" placeholder="Montant" className="w-32" value={a.amount} onChange={(e) => setAdvances((arr) => arr.map((x, j) => j === i ? { ...x, amount: e.target.value } : x))} />
               <button type="button" onClick={() => setAdvances((arr) => arr.filter((_, j) => j !== i))} className="p-2 text-red-600"><Trash2 className="w-4 h-4" /></button>
             </div>

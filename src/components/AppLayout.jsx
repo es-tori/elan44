@@ -4,6 +4,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useCollection } from '@/lib/useCollection';
 import { Bell, LogOut, User as UserIcon, ChevronDown, FileText, Database, Lock, ShieldOff, LayoutDashboard, CalendarDays } from 'lucide-react';
 import OrgLogo from '@/components/OrgLogo';
+import MobilePageTransition from '@/components/MobilePageTransition';
 import { isAdmin } from '@/lib/roles';
 
 const formulairesSub = [
@@ -179,7 +180,9 @@ export default function AppLayout() {
         </div>
       )}
       <main className="pt-20 px-4 sm:px-6 max-w-7xl mx-auto pb-28 md:pb-20">
-        <Outlet />
+        <MobilePageTransition>
+          <Outlet />
+        </MobilePageTransition>
       </main>
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 safe-bottom">
         <div className="grid grid-cols-4">

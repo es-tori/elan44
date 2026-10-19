@@ -10,7 +10,7 @@ export default function PublicHome() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
-      <header className="h-16 px-6 flex items-center gap-2.5 border-b border-slate-200 bg-white">
+      <header className="h-16 px-6 flex items-center gap-2.5 border-b border-slate-200 bg-white safe-top">
         <OrgLogo className="w-9 h-9" />
         <span className="font-semibold text-slate-900 text-lg">OFAC</span>
       </header>

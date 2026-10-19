@@ -35,7 +35,7 @@ export default function LegalPublic() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="h-16 px-6 flex items-center gap-2.5 border-b border-slate-200 bg-white">
+      <header className="h-16 px-6 flex items-center gap-2.5 border-b border-slate-200 bg-white safe-top">
         <Link to="/" className="flex items-center gap-2.5"><SolarBadge className="w-9 h-9" /><span className="font-semibold text-slate-900 text-lg">OFAC</span></Link>
       </header>
       <main className="max-w-3xl mx-auto px-6 py-12">

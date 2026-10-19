@@ -8,6 +8,7 @@ import {
   ClipboardList, FileSignature, Wallet, AlertTriangle,
   ArrowRight, CalendarDays, FileText, Award, CheckSquare,
 } from 'lucide-react';
+import PullToRefresh from '@/components/PullToRefresh';
 
 function Metric({ icon: Icon, label, value, tone }) {
   return (
@@ -23,19 +24,24 @@ function Metric({ icon: Icon, label, value, tone }) {
 export default function Dashboard() {
   const { user } = useAuth();
   const admin = isAdmin(user);
-  const { items: stages } = useCollection('Stage', {}, '-start_date', 50);
-  const { items: inscriptions } = useCollection('Inscription', {}, '-created_date', 200);
-  const { items: profiles } = useCollection('Profile', {}, '-created_date', 100);
+  const { items: stages, reload: reloadStages } = useCollection('Stage', {}, '-start_date', 50);
+  const { items: inscriptions, reload: reloadIns } = useCollection('Inscription', {}, '-created_date', 200);
+  const { items: profiles, reload: reloadProfiles } = useCollection('Profile', {}, '-created_date', 100);
 
   const myProfile = profiles.find((p) => p.created_by_id === user?.id);
   const greetingName = [myProfile?.first_name, myProfile?.last_name].filter(Boolean).join(' ');
-  const { items: myTeam } = useCollection('StageTeam', { profile_id: myProfile?.id || '__none__' }, '-assigned_date', 50);
-  const { items: questionnaires } = useCollection('Questionnaire', { status: 'published' }, '-created_date', 50);
+  const { items: myTeam, reload: reloadTeam } = useCollection('StageTeam', { profile_id: myProfile?.id || '__none__' }, '-assigned_date', 50);
+  const { items: questionnaires, reload: reloadQ } = useCollection('Questionnaire', { status: 'published' }, '-created_date', 50);
+
+  const refreshAll = async () => {
+    await Promise.allSettled([reloadStages(), reloadIns(), reloadProfiles(), reloadTeam(), reloadQ()]);
+  };
 
   if (!admin) {
     const myStages = stages.filter((s) => myTeam.some((t) => t.stage_id === s.id));
     const upcoming = myStages.filter((s) => new Date(s.end_date) >= new Date());
     return (
+      <PullToRefresh onRefresh={refreshAll}>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">
@@ -103,6 +109,7 @@ export default function Dashboard() {
           </Link>
         </div>
       </div>
+      </PullToRefresh>
     );
   }
 
@@ -113,6 +120,7 @@ export default function Dashboard() {
   const ledger = inscriptions.filter((i) => !i.deleted_at).reduce((sum, i) => sum + (i.amount_paid || 0), 0);
 
   return (
+    <PullToRefresh onRefresh={refreshAll}>
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Tableau de bord</h1>
@@ -210,5 +218,6 @@ export default function Dashboard() {
         </div>
       </div>
     </div>
+    </PullToRefresh>
   );
 }

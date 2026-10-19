@@ -5,6 +5,7 @@ import { formatEUR, formatDateShort, statusColor, statusLabel } from '@/lib/form
 import { useToast } from '@/components/ui/use-toast';
 import { Check, X, Mail, Download, Banknote, Trash2, Megaphone } from 'lucide-react';
 import { downloadCSV, downloadPDF } from '@/lib/exports';
+import PullToRefresh from '@/components/PullToRefresh';
 
 const TABS = [
   { key: 'pending', label: 'En attente' },
@@ -15,7 +16,7 @@ const TABS = [
 ];
 
 export default function Inscriptions() {
-  const { items, reload } = useCollection('Inscription', {}, '-created_date', 200);
+  const { items, reload, setItems } = useCollection('Inscription', {}, '-created_date', 200);
   const { items: stages } = useCollection('Stage', {}, '-created_date', 200);
   const { items: relances, reload: reloadRelances } = useCollection('Relance', {}, '-sent_date', 500);
   const { toast } = useToast();
@@ -48,21 +49,25 @@ export default function Inscriptions() {
 
   const validate = async (i) => {
     setBusy(i.id);
+    setItems((prev) => prev.map((x) => x.id === i.id ? { ...x, status: 'validated' } : x));
     try {
       const res = await base44.functions.invoke('inscriptionActions', { action: 'validate', inscription_id: i.id });
       toast({ title: res.data.status === 'failed' ? 'Dossier validé (email échoué)' : 'Dossier validé — email envoyé' });
       reload(); reloadRelances();
     } catch (e) {
+      setItems((prev) => prev.map((x) => x.id === i.id ? { ...x, status: 'pending' } : x));
       toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
     } finally { setBusy(null); }
   };
 
   const reject = async (id) => {
+    const prev = items;
+    setItems((arr) => arr.map((x) => x.id === id ? { ...x, status: 'rejected' } : x));
     try {
       await base44.entities.Inscription.update(id, { status: 'rejected' });
       toast({ title: 'Dossier refusé' });
-      reload();
     } catch (e) {
+      setItems(prev);
       toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
     }
   };
@@ -91,22 +96,26 @@ export default function Inscriptions() {
 
   const encaisser = async (i) => {
     if (!window.confirm(`Marquer ce dossier comme entièrement payé (${formatEUR(i.contract_amount)}) ?`)) return;
+    const prev = items;
+    setItems((arr) => arr.map((x) => x.id === i.id ? { ...x, amount_paid: i.contract_amount } : x));
     try {
       await base44.entities.Inscription.update(i.id, { amount_paid: i.contract_amount });
       toast({ title: 'Paiement enregistré' });
-      reload();
     } catch (e) {
+      setItems(prev);
       toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
     }
   };
 
   const softDelete = async (i) => {
     if (!window.confirm(`Supprimer le dossier de ${i.first_name} ${i.last_name} ? Il sera conservé 30 jours en corbeille.`)) return;
+    const prev = items;
+    setItems((arr) => arr.map((x) => x.id === i.id ? { ...x, deleted_at: new Date().toISOString() } : x));
     try {
       await base44.entities.Inscription.update(i.id, { deleted_at: new Date().toISOString() });
       toast({ title: 'Déplacé en corbeille' });
-      reload();
     } catch (e) {
+      setItems(prev);
       toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
     }
   };
@@ -122,6 +131,7 @@ export default function Inscriptions() {
   };
 
   return (
+    <PullToRefresh onRefresh={() => { reload(); reloadRelances(); }}>
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Inscriptions</h1>
@@ -217,5 +227,6 @@ export default function Inscriptions() {
         </div>
       </div>
     </div>
+    </PullToRefresh>
   );
 }

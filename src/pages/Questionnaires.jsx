@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogT
 import { useToast } from '@/components/ui/use-toast';
 import { Link } from 'react-router-dom';
 import { Plus, Trash2, ArrowRight, UserX, Share2, Copy } from 'lucide-react';
+import MobileSelect from '@/components/ui/mobile-select';
 
 const SUBTYPES = ['BAFA Formation Générale', 'BAFA Approfondissement', 'BAFA Qualification', 'BAFD Formation Générale', 'BAFD Perfectionnement', 'F2F'];
 const QTYPES = ['text', 'longtext', 'choice', 'multiple', 'scale'];
@@ -158,9 +159,8 @@ function QForm({ onCreate }) {
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-1.5"><Label>Titre *</Label><Input value={form.title} onChange={(e) => set('title', e.target.value)} required /></div>
         <div className="space-y-1.5"><Label>Cible</Label>
-          <select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={form.target_subtype} onChange={(e) => set('target_subtype', e.target.value)}>
-            {SUBTYPES.map((s) => <option key={s}>{s}</option>)}
-          </select>
+          <MobileSelect value={form.target_subtype} onChange={(v) => set('target_subtype', v)} className="h-10"
+            options={SUBTYPES.map((s) => ({ value: s, label: s }))} />
         </div>
         <div className="space-y-1.5 col-span-2"><Label>Description</Label><Textarea value={form.description} onChange={(e) => set('description', e.target.value)} rows={2} /></div>
       </div>
@@ -172,9 +172,8 @@ function QForm({ onCreate }) {
             <div key={q.id} className="border border-slate-200 rounded-lg p-3 space-y-2">
               <div className="flex gap-2">
                 <Input placeholder="Libellé de la question" value={q.label} onChange={(e) => updQ(i, 'label', e.target.value)} />
-                <select className="w-40 h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={q.type} onChange={(e) => updQ(i, 'type', e.target.value)}>
-                  {QTYPES.map((t) => <option key={t}>{t}</option>)}
-                </select>
+                <MobileSelect value={q.type} onChange={(v) => updQ(i, 'type', v)} className="h-10 w-40"
+                  options={QTYPES.map((t) => ({ value: t, label: t }))} />
                 <label className="flex items-center gap-1 text-xs text-slate-600 whitespace-nowrap"><input type="checkbox" checked={q.required} onChange={(e) => updQ(i, 'required', e.target.checked)} />Oblig.</label>
                 <button type="button" onClick={() => delQ(i)} className="p-2 text-red-600"><Trash2 className="w-4 h-4" /></button>
               </div>
@@ -184,10 +183,8 @@ function QForm({ onCreate }) {
               {dependents.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
                   <span>Afficher si</span>
-                  <select className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs" value={q.condition?.question_id || ''} onChange={(e) => updQ(i, 'condition', { ...q.condition, question_id: e.target.value, equals: q.condition?.equals || '' })}>
-                    <option value="">toujours</option>
-                    {dependents.map((d) => <option key={d.id} value={d.id}>{d.label || 'Question'}</option>)}
-                  </select>
+                  <MobileSelect value={q.condition?.question_id || ''} onChange={(v) => updQ(i, 'condition', { ...q.condition, question_id: v, equals: q.condition?.equals || '' })} placeholder="toujours" className="h-8 px-2 text-xs"
+                    options={[{ value: '', label: 'toujours' }, ...dependents.map((d) => ({ value: d.id, label: d.label || 'Question' }))]} />
                   {q.condition?.question_id && (
                     <Input className="h-8 w-40 text-xs" placeholder="réponse attendue" value={q.condition?.equals || ''} onChange={(e) => updQ(i, 'condition', { ...q.condition, equals: e.target.value })} />
                   )}

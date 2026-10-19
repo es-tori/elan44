@@ -15,6 +15,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogT
 import { useToast } from '@/components/ui/use-toast';
 import { Plus, ArrowRight, Pencil, Lock, Unlock } from 'lucide-react';
 import LieuForm from '@/components/LieuForm';
+import MobileSelect from '@/components/ui/mobile-select';
+import PullToRefresh from '@/components/PullToRefresh';
 
 const SUBTYPES = {
   BAFA: ['BAFA Formation Générale', 'BAFA Approfondissement', 'BAFA Qualification'],
@@ -25,7 +27,7 @@ export default function Stages() {
   const { user } = useAuth();
   const admin = isAdmin(user);
   const [myProfile, setMyProfile] = useState(null);
-  const { items: stages, reload } = useCollection('Stage', {}, '-start_date', 100);
+  const { items: stages, reload, setItems: setStages } = useCollection('Stage', {}, '-start_date', 100);
   const { items: lieux, reload: reloadLieux } = useCollection('Lieu', {}, '-created_date', 100);
   const { items: team } = useCollection('StageTeam', { profile_id: myProfile?.id }, '-assigned_date', 100);
   const { toast } = useToast();
@@ -39,10 +41,10 @@ export default function Stages() {
   const create = async (data) => {
     setSaving(true);
     try {
-      await base44.entities.Stage.create({ ...data, is_open: true, manual_reopen: false });
+      const created = await base44.entities.Stage.create({ ...data, is_open: true, manual_reopen: false });
+      setStages((prev) => [created, ...prev]);
       toast({ title: 'Stage créé et ouvert aux inscriptions' });
       setOpen(false);
-      reload();
     } catch (e) {
       toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
     } finally {
@@ -55,9 +57,9 @@ export default function Stages() {
     try {
       const { id, ...rest } = data;
       await base44.entities.Stage.update(editing.id, rest);
+      setStages((prev) => prev.map((s) => s.id === editing.id ? { ...s, ...rest } : s));
       toast({ title: 'Stage mis à jour' });
       setEditing(null);
-      reload();
     } catch (e) {
       toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
     } finally {
@@ -66,19 +68,21 @@ export default function Stages() {
   };
 
   const toggleOpen = async (s, forceOpen) => {
+    setStages((prev) => prev.map((x) => x.id === s.id ? { ...x, is_open: forceOpen, manual_reopen: forceOpen } : x));
     try {
       await base44.entities.Stage.update(s.id, {
         is_open: forceOpen,
-        manual_reopen: forceOpen, // une réouverture manuelle force l'ouverture
+        manual_reopen: forceOpen,
       });
       toast({ title: forceOpen ? 'Stage rouvert' : 'Stage fermé' });
-      reload();
     } catch (e) {
+      setStages((prev) => prev.map((x) => x.id === s.id ? { ...x, is_open: s.is_open, manual_reopen: s.manual_reopen } : x));
       toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
     }
   };
 
   return (
+    <PullToRefresh onRefresh={reload}>
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div>
@@ -162,6 +166,7 @@ export default function Stages() {
         </DialogContent>
       </Dialog>
     </div>
+    </PullToRefresh>
   );
 }
 
@@ -229,16 +234,14 @@ function StageForm({ lieux, reloadLieux, onSubmit, saving, initial }) {
         </div>
         <div className="space-y-1.5">
           <Label>Type</Label>
-          <select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={form.type}
-            onChange={(e) => { set('type', e.target.value); set('subtype', SUBTYPES[e.target.value][0]); }}>
-            <option>BAFA</option><option>BAFD</option>
-          </select>
+          <MobileSelect value={form.type} className="h-10"
+            onChange={(v) => { set('type', v); set('subtype', SUBTYPES[v][0]); }}
+            options={[{ value: 'BAFA', label: 'BAFA' }, { value: 'BAFD', label: 'BAFD' }]} />
         </div>
         <div className="space-y-1.5 col-span-2">
           <Label>Sous-type</Label>
-          <select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={form.subtype} onChange={(e) => set('subtype', e.target.value)}>
-            {SUBTYPES[form.type].map((s) => <option key={s}>{s}</option>)}
-          </select>
+          <MobileSelect value={form.subtype} onChange={(v) => set('subtype', v)} className="h-10"
+            options={SUBTYPES[form.type].map((s) => ({ value: s, label: s }))} />
         </div>
         <div className="space-y-1.5"><Label>Début *</Label><Input type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} required /></div>
         <div className="space-y-1.5"><Label>Fin *</Label><Input type="date" value={form.end_date} min={form.start_date || undefined} onChange={(e) => set('end_date', e.target.value)} required /></div>
@@ -259,10 +262,8 @@ function StageForm({ lieux, reloadLieux, onSubmit, saving, initial }) {
             <Label>Lieu</Label>
             <button type="button" onClick={() => setLieuOpen(true)} className="text-sm text-amber-600 font-medium hover:underline">+ Créer un lieu</button>
           </div>
-          <select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={form.lieu_id} onChange={(e) => set('lieu_id', e.target.value)}>
-            <option value="">—</option>
-            {lieux.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-          </select>
+          <MobileSelect value={form.lieu_id} onChange={(v) => set('lieu_id', v)} placeholder="—" className="h-10"
+            options={[{ value: '', label: '—' }, ...lieux.map((l) => ({ value: l.id, label: l.name }))]} />
           <Dialog open={lieuOpen} onOpenChange={setLieuOpen}>
             <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
               <DialogHeader><DialogTitle>Nouveau lieu</DialogTitle></DialogHeader>
@@ -272,9 +273,8 @@ function StageForm({ lieux, reloadLieux, onSubmit, saving, initial }) {
         </div>
         <div className="space-y-1.5">
           <Label>Hébergement</Label>
-          <select className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={form.housing} onChange={(e) => set('housing', e.target.value)}>
-            <option>Internat</option><option>Externat</option>
-          </select>
+          <MobileSelect value={form.housing} onChange={(v) => set('housing', v)} className="h-10"
+            options={[{ value: 'Internat', label: 'Internat' }, { value: 'Externat', label: 'Externat' }]} />
         </div>
         <div className="space-y-1.5">
           <Label>Places max</Label>
