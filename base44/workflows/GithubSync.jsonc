@@ -1,0 +1,47 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 * * * *",
+      "one_time_date": null,
+      "timezone": "Europe/Paris",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "name": "Synchronisation GitHub",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "github_sync_prs",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "sync_pull_requests": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "githubSyncPrs",
+            "args": {
+              "scheduled": true
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Synchroniser les pull requests",
+            "description": "Pull requests fusionn\u00e9es du d\u00e9p\u00f4t"
+          }
+        }
+      }
+    ]
+  },
+  "description": "Importe r\u00e9guli\u00e8rement les pull requests fusionn\u00e9es du d\u00e9p\u00f4t GitHub configur\u00e9 dans \u00c9lan."
+}
