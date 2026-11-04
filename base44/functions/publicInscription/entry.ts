@@ -1,4 +1,5 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.57';
+import { createStageInscription } from '../../shared/stageRegistration.js';
 import { checkRateLimit, getClientIp } from '../../shared/rateLimit.js';
 
 export default async function (req) {
@@ -46,16 +47,9 @@ export default async function (req) {
         return Response.json({ error: 'Trop d\'inscriptions en cours pour cet email — contactez l\'organisme.' }, { status: 429 });
       }
 
-      if (stage.capacity) {
-        const existing = await svc.entities.Inscription.filter({ stage_id: stage.id }, '-created_date', 500);
-        const occupied = existing.filter((i) => i.status === 'pending' || i.status === 'validated').length;
-        if (occupied >= stage.capacity) return Response.json({ error: 'Session complète' }, { status: 409 });
-      }
-
-      const reference = `INS-${Date.now().toString(36).toUpperCase()}`;
-      const ins = await svc.entities.Inscription.create({
-        reference,
-        stage_id: stage.id,
+      const ins = await createStageInscription(svc, stage.id, (currentStage) => svc.entities.Inscription.create({
+        reference: `INS-${Date.now().toString(36).toUpperCase()}`,
+        stage_id: currentStage.id,
         first_name: body.first_name,
         last_name: body.last_name,
         email: body.email,
@@ -64,10 +58,10 @@ export default async function (req) {
         message: body.message || null,
         payment_method: body.payment_method || null,
         status: 'pending',
-        contract_amount: stage.price,
+        contract_amount: currentStage.price,
         amount_paid: 0,
         source_ip: ip,
-      });
+      }));
 
       if (Array.isArray(body.consents)) {
         for (const c of body.consents) {
@@ -82,7 +76,7 @@ export default async function (req) {
         }
       }
 
-      return Response.json({ reference, id: ins.id, contract_amount: stage.price });
+      return Response.json({ reference: ins.reference, id: ins.id, contract_amount: ins.contract_amount });
     }
 
     if (body.action === 'lookup') {
@@ -107,6 +101,6 @@ export default async function (req) {
 
     return Response.json({ error: 'action inconnue' }, { status: 400 });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: error.message }, { status: error.status || 500 });
   }
 }

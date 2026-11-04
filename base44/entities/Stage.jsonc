@@ -65,6 +65,17 @@
     "capacity": {
       "type": "number"
     },
+    "registration_lock": {
+      "type": "string",
+      "description": "Server-only registration mutex. Empty or absent means unlocked; never clear during an in-flight or uncertain write.",
+      "rls": {
+        "read": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
     "is_open": {
       "type": "boolean",
       "default": true
