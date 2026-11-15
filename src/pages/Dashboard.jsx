@@ -9,6 +9,7 @@ import {
   ArrowRight, CalendarDays, FileText, Award, CheckSquare,
 } from 'lucide-react';
 import PullToRefresh from '@/components/PullToRefresh';
+import { usePaymentLedger } from '@/hooks/usePaymentLedger';
 
 function Metric({ icon: Icon, label, value, tone }) {
   return (
@@ -32,9 +33,10 @@ export default function Dashboard() {
   const greetingName = [myProfile?.first_name, myProfile?.last_name].filter(Boolean).join(' ');
   const { items: myTeam, reload: reloadTeam } = useCollection('StageTeam', { profile_id: myProfile?.id || '__none__' }, '-assigned_date', 50);
   const { items: questionnaires, reload: reloadQ } = useCollection('Questionnaire', { status: 'published' }, '-created_date', 50);
+  const { totals: paymentTotals, reload: reloadPayments } = usePaymentLedger('live');
 
   const refreshAll = async () => {
-    await Promise.allSettled([reloadStages(), reloadIns(), reloadProfiles(), reloadTeam(), reloadQ()]);
+    await Promise.allSettled([reloadStages(), reloadIns(), reloadProfiles(), reloadTeam(), reloadQ(), reloadPayments()]);
   };
 
   if (!admin) {
@@ -117,7 +119,7 @@ export default function Dashboard() {
   const activeStages = stages.filter((s) => new Date(s.end_date) >= now);
   const pendingIns = inscriptions.filter((i) => i.status === 'pending' && !i.deleted_at);
   const pendingAccounts = profiles.filter((p) => p.status === 'pending' && p.business_role !== 'permanent');
-  const ledger = inscriptions.filter((i) => !i.deleted_at).reduce((sum, i) => sum + (i.amount_paid || 0), 0);
+  const ledger = paymentTotals.encaisse;
 
   return (
     <PullToRefresh onRefresh={refreshAll}>

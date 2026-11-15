@@ -1,6 +1,7 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Paiements from '@/pages/Paiements';
 import RapportsFinanciers from '@/pages/RapportsFinanciers';
+import FraisValidation from '@/components/frais/FraisValidation';
 
 export default function Finances() {
   return (
@@ -8,9 +9,11 @@ export default function Finances() {
       <TabsList>
         <TabsTrigger value="paiements">Paiements</TabsTrigger>
         <TabsTrigger value="rapports">Suivi financier</TabsTrigger>
+        <TabsTrigger value="frais">Justificatifs</TabsTrigger>
       </TabsList>
       <TabsContent value="paiements"><Paiements /></TabsContent>
       <TabsContent value="rapports"><RapportsFinanciers /></TabsContent>
+      <TabsContent value="frais"><FraisValidation /></TabsContent>
     </Tabs>
   );
 }

@@ -9,9 +9,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
-import { Plus, ArrowLeft, Trash2, Download } from 'lucide-react';
+import { Plus, ArrowLeft, Trash2, Download, History } from 'lucide-react';
 import { downloadCSV, downloadPDF } from '@/lib/exports';
 import MobileSelect from '@/components/ui/mobile-select';
+import FraisStatusBadge, { HistoryList } from '@/components/frais/FraisStatusBadge';
+import JustificatifUpload from '@/components/frais/JustificatifUpload';
+import JustificatifView from '@/components/frais/JustificatifView';
+import { ACCEPT_ATTR, hasJustificatif, effectiveFraisStatus } from '@/lib/fraisStatus';
 
 const CATEGORIES = ['Transport', 'Alimentation', 'Matériel pédagogique', 'Autres'];
 
@@ -30,6 +34,7 @@ export default function Frais() {
   const { items: avances, reload: reloadAv } = useCollection('StageFraisAvance', { stage_id: stageId, payeur_id: profile?.id }, '-created_date', 200);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [historyTicket, setHistoryTicket] = useState(null);
 
   useEffect(() => { base44.entities.Stage.get(stageId).then(setStage); }, [stageId]);
   useEffect(() => {
@@ -54,7 +59,14 @@ export default function Frais() {
 
   const addTicket = async (data, advancesList) => {
     try {
-      const ticket = await base44.entities.StageFrais.create({ ...data, stage_id: stageId, profile_id: profile.id });
+      const { file, ...fields } = data;
+      const ticket = await base44.entities.StageFrais.create({ ...fields, stage_id: stageId, profile_id: profile.id });
+      if (file) {
+        const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+        await base44.functions.invoke('stageFraisJustificatif', {
+          action: 'upload', frais_id: ticket.id, file_uri, file_name: file.name, mime: file.type, size: file.size,
+        });
+      }
       for (const av of advancesList) {
         if (av.beneficiary_id && av.amount > 0) {
           await base44.entities.StageFraisAvance.create({
@@ -124,6 +136,7 @@ export default function Frais() {
                 <th className="text-left font-medium px-5 py-2.5">Désignation</th>
                 <th className="text-left font-medium px-5 py-2.5">Avances</th>
                 <th className="text-left font-medium px-5 py-2.5">Montant</th>
+                <th className="text-left font-medium px-5 py-2.5">Justificatif</th>
                 <th></th>
               </tr>
             </thead>
@@ -138,21 +151,46 @@ export default function Frais() {
                     <td className="px-5 py-3 text-slate-600">{t.designation || '—'}</td>
                     <td className="px-5 py-3 text-slate-600 tabular-nums">{tAvances.length ? formatEUR(avTotal) : '—'}</td>
                     <td className="px-5 py-3 font-medium tabular-nums text-slate-900">{formatEUR(t.amount)}</td>
+                    <td className="px-5 py-3">
+                      <div className="flex flex-col items-start gap-1.5">
+                        <FraisStatusBadge frais={t} />
+                        {hasJustificatif(t) ? <JustificatifView fraisId={t.id} label="Voir le fichier" /> : null}
+                        {effectiveFraisStatus(t) !== 'valide' && (
+                          <JustificatifUpload fraisId={t.id} onDone={reload} label={hasJustificatif(t) ? 'Remplacer' : 'Déposer'} />
+                        )}
+                        <button onClick={() => setHistoryTicket(t)} className="text-sm text-slate-500 hover:underline inline-flex items-center gap-1">
+                          <History className="w-3.5 h-3.5" /> Historique
+                        </button>
+                        {effectiveFraisStatus(t) === 'remplacement_demande' && t.review_comment ? (
+                          <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded px-2 py-1 max-w-[240px]">
+                            {t.review_comment}
+                          </p>
+                        ) : null}
+                      </div>
+                    </td>
                     <td className="px-5 py-3"><button onClick={() => delTicket(t.id)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-red-600 hover:bg-red-50" aria-label="Supprimer"><Trash2 className="w-4 h-4" /></button></td>
                   </tr>
                 );
               })}
-              {tickets.length === 0 && <tr><td colSpan={6} className="px-5 py-10 text-center text-slate-400">Aucun ticket.</td></tr>}
+              {tickets.length === 0 && <tr><td colSpan={7} className="px-5 py-10 text-center text-slate-400">Aucun ticket.</td></tr>}
             </tbody>
           </table>
         </div>
       </div>
+
+      <Dialog open={!!historyTicket} onOpenChange={(v) => !v && setHistoryTicket(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>Historique du frais</DialogTitle></DialogHeader>
+          <HistoryList frais={historyTicket} />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
 function TicketForm({ teamMembers, onSubmit }) {
   const [form, setForm] = useState({ category: 'Transport', designation: '', ticket_date: '', amount: 0 });
+  const [file, setFile] = useState(null);
   const [advances, setAdvances] = useState([]);
   const [saving, setSaving] = useState(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
@@ -160,7 +198,7 @@ function TicketForm({ teamMembers, onSubmit }) {
   const submit = (e) => {
     e.preventDefault();
     setSaving(true);
-    onSubmit({ ...form, amount: Number(form.amount) || 0 }, advances);
+    onSubmit({ ...form, amount: Number(form.amount) || 0, file }, advances);
     setSaving(false);
   };
 
@@ -174,6 +212,15 @@ function TicketForm({ teamMembers, onSubmit }) {
         <div className="space-y-1.5"><Label>Date du ticket</Label><Input type="date" value={form.ticket_date} onChange={(e) => set('ticket_date', e.target.value)} required /></div>
         <div className="space-y-1.5 col-span-2"><Label>Désignation</Label><Input value={form.designation} onChange={(e) => set('designation', e.target.value)} /></div>
         <div className="space-y-1.5"><Label>Montant total (€)</Label><Input type="number" min="0" step="0.01" value={form.amount} onChange={(e) => set('amount', e.target.value)} required /></div>
+        <div className="space-y-1.5">
+          <Label>Justificatif (PDF, PNG ou JPEG — 5 Mo max)</Label>
+          <input
+            type="file"
+            accept={ACCEPT_ATTR}
+            onChange={(e) => setFile(e.target.files && e.target.files[0] ? e.target.files[0] : null)}
+            className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium hover:file:bg-slate-200"
+          />
+        </div>
       </div>
       {teamMembers.length > 0 && (
         <div className="space-y-2 border-t border-slate-100 pt-3">

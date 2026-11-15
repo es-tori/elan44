@@ -30,6 +30,81 @@
     },
     "justificatif_url": {
       "type": "string"
+    },
+    "justificatif_uri": {
+      "type": "string",
+      "description": "Private storage URI of the proof file. Never a public URL."
+    },
+    "justificatif_name": {
+      "type": "string"
+    },
+    "justificatif_mime": {
+      "type": "string"
+    },
+    "justificatif_size": {
+      "type": "number"
+    },
+    "justificatif_uploaded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "justificatif_version": {
+      "type": "number",
+      "default": 0
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "a_verifier",
+        "valide",
+        "remplacement_demande"
+      ],
+      "default": "a_verifier"
+    },
+    "review_comment": {
+      "type": "string"
+    },
+    "review_author_id": {
+      "type": "string"
+    },
+    "review_author_name": {
+      "type": "string"
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "author_id": {
+            "type": "string"
+          },
+          "author_name": {
+            "type": "string"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "file_name": {
+            "type": "string"
+          },
+          "previous_file_uri": {
+            "type": "string"
+          }
+        }
+      }
     }
   },
   "required": [
@@ -64,16 +139,9 @@
       ]
     },
     "update": {
-      "$or": [
-        {
-          "created_by_id": "{{user.id}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "delete": {
       "user_condition": {
