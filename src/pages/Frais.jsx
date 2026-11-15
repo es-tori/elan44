@@ -1,23 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useCollection } from '@/lib/useCollection';
 import { formatEUR, formatDateShort } from '@/lib/format';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
-import { Plus, ArrowLeft, Trash2, Download, History } from 'lucide-react';
+import { Plus, ArrowLeft, Download, History } from 'lucide-react';
 import { downloadCSV, downloadPDF } from '@/lib/exports';
-import MobileSelect from '@/components/ui/mobile-select';
 import FraisStatusBadge, { HistoryList } from '@/components/frais/FraisStatusBadge';
 import JustificatifUpload from '@/components/frais/JustificatifUpload';
 import JustificatifView from '@/components/frais/JustificatifView';
-import { ACCEPT_ATTR, hasJustificatif, effectiveFraisStatus } from '@/lib/fraisStatus';
+import FraisTicketForm from '@/components/frais/FraisTicketForm';
+import FraisDeleteButton from '@/components/frais/FraisDeleteButton';
+import { hasJustificatif, effectiveFraisStatus } from '@/lib/fraisStatus';
 
-const CATEGORIES = ['Transport', 'Alimentation', 'Matériel pédagogique', 'Autres'];
+const errMsg = (e) => e?.response?.data?.error || e?.message || 'Erreur inconnue';
 
 function daysBetween(a, b) {
   if (!a || !b) return 0;
@@ -29,12 +28,25 @@ export default function Frais() {
   const { user } = useAuth();
   const [stage, setStage] = useState(null);
   const [profile, setProfile] = useState(null);
-  const { items: tickets, reload } = useCollection('StageFrais', { stage_id: stageId, profile_id: profile?.id }, '-ticket_date', 200);
+  const permanentView = user?.role === 'admin' || profile?.business_role === 'permanent';
+
+  const { items: tickets, reload, setItems } = useCollection(
+    'StageFrais',
+    permanentView ? { stage_id: stageId } : { stage_id: stageId, profile_id: profile?.id },
+    '-ticket_date',
+    200,
+  );
   const [roster, setRoster] = useState([]);
-  const { items: avances, reload: reloadAv } = useCollection('StageFraisAvance', { stage_id: stageId, payeur_id: profile?.id }, '-created_date', 200);
+  const { items: avances, reload: reloadAv } = useCollection(
+    'StageFraisAvance',
+    permanentView ? { stage_id: stageId } : { stage_id: stageId, payeur_id: profile?.id },
+    '-created_date',
+    200,
+  );
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [historyTicket, setHistoryTicket] = useState(null);
+  const submitKey = useRef(null);
 
   useEffect(() => { base44.entities.Stage.get(stageId).then(setStage); }, [stageId]);
   useEffect(() => {
@@ -55,41 +67,88 @@ export default function Frais() {
   const budgetTotal = budgetJour + budgetTransport;
   const spent = tickets.reduce((s, t) => s + (t.amount || 0), 0);
   const restant = budgetTotal - spent;
-  const teamMembers = roster.filter((r) => r.profile_id !== profile?.id).map((r) => ({ id: r.profile_id, first_name: r.first_name, last_name: r.last_name }));
+  const team = roster.filter((r) => r.profile_id !== profile?.id);
+  const teamMembers = team.map((r) => ({ id: r.profile_id, first_name: r.first_name, last_name: r.last_name }));
+  const assignable = team.filter((r) => r.role === 'formateur' || r.role === 'directeur');
+  const memberName = (frais) => {
+    const p = roster.find((r) => r.profile_id === frais.profile_id);
+    return p ? `${p.first_name} ${p.last_name}`.trim() : 'Membre inconnu';
+  };
+  const canDelete = (t) =>
+    effectiveFraisStatus(t) !== 'valide' &&
+    (permanentView || t.owner_user_id === user?.id || t.created_by_id === user?.id);
+  const columns = permanentView ? 8 : 7;
 
-  const addTicket = async (data, advancesList) => {
+  const addTicket = async (data) => {
+    const key = submitKey.current || crypto.randomUUID();
+    submitKey.current = key;
     try {
-      const { file, ...fields } = data;
-      const ticket = await base44.entities.StageFrais.create({ ...fields, stage_id: stageId, profile_id: profile.id });
-      if (file) {
-        const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
-        await base44.functions.invoke('stageFraisJustificatif', {
-          action: 'upload', frais_id: ticket.id, file_uri, file_name: file.name, mime: file.type, size: file.size,
-        });
-      }
-      for (const av of advancesList) {
-        if (av.beneficiary_id && av.amount > 0) {
-          await base44.entities.StageFraisAvance.create({
-            ticket_id: ticket.id, stage_id: stageId, payeur_id: profile.id,
-            beneficiary_id: av.beneficiary_id, category: data.category, amount: Number(av.amount),
+      const { file, advances: advancesList, ...fields } = data;
+      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      const res = await base44.functions.invoke('stageFrais', {
+        action: 'create',
+        ...fields,
+        stage_id: stageId,
+        file_uri,
+        file_name: file.name,
+        mime: file.type,
+        size: file.size,
+        idempotency_key: key,
+      });
+      const created = res?.data?.frais;
+      if (res?.data?.deduplicated) {
+        toast({ title: 'Frais déjà enregistré', description: 'Aucun doublon créé.' });
+      } else {
+        if (created) setItems((prev) => [created, ...(prev || [])]);
+        toast({ title: 'Frais enregistré', description: `${data.category} · ${formatEUR(Number(data.amount))}` });
+        const notified = res?.data?.notified;
+        if (permanentView && notified?.in_app) {
+          toast({
+            title: notified.email ? 'Notification et e-mail envoyés' : 'Notification envoyée, e-mail non envoyé',
+            description: notified.email ? 'Le membre attributaire est prévenu.' : "L'e-mail n'a pas pu être envoyé au membre.",
+            variant: notified.email ? undefined : 'destructive',
           });
         }
       }
-      toast({ title: 'Ticket ajouté' });
+
+      if (!permanentView) {
+        for (const av of advancesList || []) {
+          if (av.beneficiary_id && Number(av.amount) > 0) {
+            await base44.entities.StageFraisAvance.create({
+              ticket_id: created?.id, stage_id: stageId, payeur_id: profile.id,
+              beneficiary_id: av.beneficiary_id, category: data.category, amount: Number(av.amount),
+            }).catch(() => null);
+          }
+        }
+      }
+
+      submitKey.current = null;
       setOpen(false);
       reload();
       reloadAv();
+      return true;
     } catch (e) {
-      toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
+      toast({ title: 'Enregistrement impossible', description: errMsg(e), variant: 'destructive' });
+      return false;
     }
   };
 
-  const delTicket = async (id) => {
-    try { await base44.entities.StageFrais.delete(id); reload(); reloadAv(); }
-    catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
+  const onDeleted = (id) => {
+    setItems((prev) => (prev || []).filter((t) => t.id !== id));
+    reload();
+    reloadAv();
   };
 
-  if (!stage || !profile) return <div className="text-slate-400">Chargement…</div>;
+  if (!stage || (!profile && !permanentView)) return <div className="text-slate-400">Chargement…</div>;
+
+  const exportRows = () => tickets.map((t) => {
+    const a = avances.filter((x) => x.ticket_id === t.id);
+    return [
+      ...(permanentView ? [memberName(t)] : []),
+      formatDateShort(t.ticket_date), t.category, t.designation || '',
+      a.reduce((s, x) => s + (x.amount || 0), 0), t.amount,
+    ];
+  });
 
   return (
     <div className="space-y-6">
@@ -98,33 +157,50 @@ export default function Frais() {
       </Link>
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Mes frais — {stage.code}</h1>
-          <p className="text-slate-500 mt-1">{stage.subtype} · {effDays} jour(s) effectif(s)</p>
+          <h1 className="text-2xl font-semibold text-slate-900">
+            {permanentView ? 'Frais du stage' : 'Mes frais'} — {stage.code}
+          </h1>
+          <p className="text-slate-500 mt-1">
+            {stage.subtype} · {effDays} jour(s) effectif(s){permanentView ? ' · frais des formateurs et directeurs' : ''}
+          </p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) submitKey.current = null; }}>
           <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" />Nouveau ticket</Button></DialogTrigger>
           <DialogContent className="max-w-lg">
             <DialogHeader><DialogTitle>Nouveau ticket de frais</DialogTitle></DialogHeader>
-            <TicketForm teamMembers={teamMembers} onSubmit={addTicket} />
+            <FraisTicketForm teamMembers={permanentView ? assignable : teamMembers} isPermanent={permanentView} onSubmit={addTicket} />
           </DialogContent>
         </Dialog>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {[['Budget journalier', formatEUR(budgetJour)], ['Budget transport', formatEUR(budgetTransport)], ['Dépensé', formatEUR(spent)], ['Restant', formatEUR(restant)]].map(([l, v], i) => (
-          <div key={l} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-            <div className="text-xs uppercase text-slate-500 font-medium">{l}</div>
-            <div className={`text-xl font-semibold tabular-nums mt-1 ${i === 3 && restant < 0 ? 'text-red-600' : 'text-slate-900'}`}>{v}</div>
+      {permanentView ? (
+        <div className="grid grid-cols-2 gap-3">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <div className="text-xs uppercase text-slate-500 font-medium">Total des frais du stage</div>
+            <div className="text-xl font-semibold tabular-nums mt-1 text-slate-900">{formatEUR(spent)}</div>
           </div>
-        ))}
-      </div>
+          <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <div className="text-xs uppercase text-slate-500 font-medium">Frais enregistrés</div>
+            <div className="text-xl font-semibold tabular-nums mt-1 text-slate-900">{tickets.length}</div>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {[['Budget journalier', formatEUR(budgetJour)], ['Budget transport', formatEUR(budgetTransport)], ['Dépensé', formatEUR(spent)], ['Restant', formatEUR(restant)]].map(([l, v], i) => (
+            <div key={l} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+              <div className="text-xs uppercase text-slate-500 font-medium">{l}</div>
+              <div className={`text-xl font-semibold tabular-nums mt-1 ${i === 3 && restant < 0 ? 'text-red-600' : 'text-slate-900'}`}>{v}</div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 font-semibold text-slate-900 flex items-center justify-between">
           <span>Tickets</span>
           <div className="flex gap-2">
-            <button onClick={() => { const h = ['Date', 'Catégorie', 'Désignation', 'Avances', 'Montant']; const rows = tickets.map((t) => { const a = avances.filter((x) => x.ticket_id === t.id); return [formatDateShort(t.ticket_date), t.category, t.designation || '', a.reduce((s, x) => s + (x.amount || 0), 0), t.amount]; }); downloadCSV(`frais-${stage.code}`, [h, ...rows]); }} className="h-8 px-3 rounded-lg border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1.5"><Download className="w-4 h-4" />CSV</button>
-            <button onClick={() => { const h = ['Date', 'Catégorie', 'Désignation', 'Montant']; const rows = tickets.map((t) => [formatDateShort(t.ticket_date), t.category, t.designation || '', t.amount]); downloadPDF(`frais-${stage.code}`, `Frais ${stage.code}`, h, rows); }} className="h-8 px-3 rounded-lg border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1.5"><Download className="w-4 h-4" />PDF</button>
+            <button onClick={() => { const h = [...(permanentView ? ['Membre'] : []), 'Date', 'Catégorie', 'Désignation', 'Avances', 'Montant']; downloadCSV(`frais-${stage.code}`, [h, ...exportRows()]); }} className="h-8 px-3 rounded-lg border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1.5"><Download className="w-4 h-4" />CSV</button>
+            <button onClick={() => { const h = [...(permanentView ? ['Membre'] : []), 'Date', 'Catégorie', 'Désignation', 'Montant']; const rows = tickets.map((t) => [...(permanentView ? [memberName(t)] : []), formatDateShort(t.ticket_date), t.category, t.designation || '', t.amount]); downloadPDF(`frais-${stage.code}`, `Frais ${stage.code}`, h, rows); }} className="h-8 px-3 rounded-lg border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1.5"><Download className="w-4 h-4" />PDF</button>
           </div>
         </div>
         <div className="overflow-x-auto">
@@ -132,6 +208,7 @@ export default function Frais() {
             <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
               <tr>
                 <th className="text-left font-medium px-5 py-2.5">Date</th>
+                {permanentView && <th className="text-left font-medium px-5 py-2.5">Membre</th>}
                 <th className="text-left font-medium px-5 py-2.5">Catégorie</th>
                 <th className="text-left font-medium px-5 py-2.5">Désignation</th>
                 <th className="text-left font-medium px-5 py-2.5">Avances</th>
@@ -147,6 +224,7 @@ export default function Frais() {
                 return (
                   <tr key={t.id} className="hover:bg-slate-50">
                     <td className="px-5 py-3 text-slate-600 tabular-nums">{formatDateShort(t.ticket_date)}</td>
+                    {permanentView && <td className="px-5 py-3 text-slate-600">{memberName(t)}</td>}
                     <td className="px-5 py-3 text-slate-600">{t.category}</td>
                     <td className="px-5 py-3 text-slate-600">{t.designation || '—'}</td>
                     <td className="px-5 py-3 text-slate-600 tabular-nums">{tAvances.length ? formatEUR(avTotal) : '—'}</td>
@@ -155,7 +233,7 @@ export default function Frais() {
                       <div className="flex flex-col items-start gap-1.5">
                         <FraisStatusBadge frais={t} />
                         {hasJustificatif(t) ? <JustificatifView fraisId={t.id} label="Voir le fichier" /> : null}
-                        {effectiveFraisStatus(t) !== 'valide' && (
+                        {!permanentView && effectiveFraisStatus(t) !== 'valide' && (
                           <JustificatifUpload fraisId={t.id} onDone={reload} label={hasJustificatif(t) ? 'Remplacer' : 'Déposer'} />
                         )}
                         <button onClick={() => setHistoryTicket(t)} className="text-sm text-slate-500 hover:underline inline-flex items-center gap-1">
@@ -168,11 +246,13 @@ export default function Frais() {
                         ) : null}
                       </div>
                     </td>
-                    <td className="px-5 py-3"><button onClick={() => delTicket(t.id)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-red-600 hover:bg-red-50" aria-label="Supprimer"><Trash2 className="w-4 h-4" /></button></td>
+                    <td className="px-5 py-3">
+                      {canDelete(t) ? <FraisDeleteButton frais={t} onDeleted={onDeleted} /> : null}
+                    </td>
                   </tr>
                 );
               })}
-              {tickets.length === 0 && <tr><td colSpan={7} className="px-5 py-10 text-center text-slate-400">Aucun ticket.</td></tr>}
+              {tickets.length === 0 && <tr><td colSpan={columns} className="px-5 py-10 text-center text-slate-400">Aucun ticket.</td></tr>}
             </tbody>
           </table>
         </div>
@@ -185,58 +265,5 @@ export default function Frais() {
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-function TicketForm({ teamMembers, onSubmit }) {
-  const [form, setForm] = useState({ category: 'Transport', designation: '', ticket_date: '', amount: 0 });
-  const [file, setFile] = useState(null);
-  const [advances, setAdvances] = useState([]);
-  const [saving, setSaving] = useState(false);
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-
-  const submit = (e) => {
-    e.preventDefault();
-    setSaving(true);
-    onSubmit({ ...form, amount: Number(form.amount) || 0, file }, advances);
-    setSaving(false);
-  };
-
-  return (
-    <form onSubmit={submit} className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-1.5"><Label>Catégorie</Label>
-          <MobileSelect value={form.category} onChange={(v) => set('category', v)} className="h-10"
-            options={CATEGORIES.map((c) => ({ value: c, label: c }))} />
-        </div>
-        <div className="space-y-1.5"><Label>Date du ticket</Label><Input type="date" value={form.ticket_date} onChange={(e) => set('ticket_date', e.target.value)} required /></div>
-        <div className="space-y-1.5 col-span-2"><Label>Désignation</Label><Input value={form.designation} onChange={(e) => set('designation', e.target.value)} /></div>
-        <div className="space-y-1.5"><Label>Montant total (€)</Label><Input type="number" min="0" step="0.01" value={form.amount} onChange={(e) => set('amount', e.target.value)} required /></div>
-        <div className="space-y-1.5">
-          <Label>Justificatif (PDF, PNG ou JPEG — 5 Mo max)</Label>
-          <input
-            type="file"
-            accept={ACCEPT_ATTR}
-            onChange={(e) => setFile(e.target.files && e.target.files[0] ? e.target.files[0] : null)}
-            className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium hover:file:bg-slate-200"
-          />
-        </div>
-      </div>
-      {teamMembers.length > 0 && (
-        <div className="space-y-2 border-t border-slate-100 pt-3">
-          <Label>Avances pour d'autres membres (facultatif)</Label>
-          {advances.map((a, i) => (
-            <div key={i} className="flex gap-2">
-              <MobileSelect value={a.beneficiary_id} onChange={(v) => setAdvances((arr) => arr.map((x, j) => j === i ? { ...x, beneficiary_id: v } : x))} placeholder="Bénéficiaire…" className="h-10 flex-1"
-                options={[{ value: '', label: 'Bénéficiaire…' }, ...teamMembers.map((m) => ({ value: m.id, label: `${m.first_name} ${m.last_name}` }))]} />
-              <Input type="number" min="0" step="0.01" placeholder="Montant" className="w-32" value={a.amount} onChange={(e) => setAdvances((arr) => arr.map((x, j) => j === i ? { ...x, amount: e.target.value } : x))} />
-              <button type="button" onClick={() => setAdvances((arr) => arr.filter((_, j) => j !== i))} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 text-red-600" aria-label="Supprimer l'avance"><Trash2 className="w-4 h-4" /></button>
-            </div>
-          ))}
-          <button type="button" onClick={() => setAdvances((arr) => [...arr, { beneficiary_id: '', amount: 0 }])} className="text-sm text-amber-600 font-medium hover:underline">+ Ajouter une avance</button>
-        </div>
-      )}
-      <DialogFooter><Button type="submit" disabled={saving}>{saving ? 'Enregistrement…' : 'Ajouter'}</Button></DialogFooter>
-    </form>
   );
 }

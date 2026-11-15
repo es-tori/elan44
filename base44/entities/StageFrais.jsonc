@@ -8,6 +8,14 @@
     "profile_id": {
       "type": "string"
     },
+    "owner_user_id": {
+      "type": "string",
+      "description": "App user the expense belongs to (the attributed Directeur/Formateur). Used by RLS because server-created records are owned by the service account."
+    },
+    "idempotency_key": {
+      "type": "string",
+      "description": "Client key preventing a double submit from creating two expenses."
+    },
     "category": {
       "type": "string",
       "enum": [
@@ -130,6 +138,9 @@
       "$or": [
         {
           "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.owner_user_id": "{{user.id}}"
         },
         {
           "user_condition": {

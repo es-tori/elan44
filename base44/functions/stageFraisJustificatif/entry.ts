@@ -1,28 +1,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { sendGmail } from '../../shared/gmailSend.js';
-
-const MAX_SIZE = 5 * 1024 * 1024;
-const ALLOWED_MIME = {
-  pdf: ['application/pdf'],
-  png: ['image/png'],
-  jpg: ['image/jpeg'],
-  jpeg: ['image/jpeg'],
-};
+import { verifyStoredProof } from '../../shared/fraisProof.js';
 
 const fail = (status, message) => Response.json({ error: message }, { status });
-
-const normalizeExt = (name) => {
-  const clean = String(name || '').toLowerCase();
-  return clean.includes('.') ? clean.split('.').pop() : '';
-};
-
-const sniffKind = (buffer) => {
-  const b = new Uint8Array(buffer);
-  if (b.length >= 5 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46) return 'pdf';
-  if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'png';
-  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpg';
-  return null;
-};
 
 async function currentProfile(svc, userId) {
   const rows = await svc.entities.Profile.filter({ created_by_id: userId }, '-created_date', 1);
@@ -54,7 +34,7 @@ export default async function (req) {
     } catch (e) {
       return fail(404, 'Frais introuvable');
     }
-    const isOwner = frais.created_by_id === user.id;
+    const isOwner = frais.created_by_id === user.id || frais.owner_user_id === user.id;
     if (!isAdmin && !isOwner) return fail(403, 'Accès refusé');
 
     const now = new Date().toISOString();
@@ -75,35 +55,9 @@ export default async function (req) {
         return fail(409, 'Ce frais est déjà validé : aucun remplacement n’est possible.');
       }
       const { file_uri, file_name, mime, size } = body;
-      if (!file_uri || typeof file_uri !== 'string') return fail(400, 'Fichier manquant');
-      if (String(file_uri).startsWith('http')) return fail(400, 'Le stockage public est interdit pour un justificatif.');
-
-      const ext = normalizeExt(file_name);
-      if (!ALLOWED_MIME[ext]) return fail(400, 'Extension non autorisée : PDF, PNG ou JPEG uniquement.');
-      if (!ALLOWED_MIME[ext].includes(String(mime || ''))) {
-        return fail(400, 'Type MIME non autorisé pour cette extension.');
-      }
-      const declaredSize = Number(size);
-      if (!Number.isFinite(declaredSize) || declaredSize <= 0) return fail(400, 'Taille du fichier invalide.');
-      if (declaredSize > MAX_SIZE) return fail(413, 'Le fichier dépasse 5 Mo.');
-
       // Re-read the stored bytes: the declared metadata is never trusted alone.
-      let buffer;
-      try {
-        const { signed_url } = await svc.integrations.Core.CreateFileSignedUrl({ file_uri, expires_in: 120 });
-        const download = await fetch(signed_url, { signal: AbortSignal.timeout(15000) });
-        if (!download.ok) return fail(400, 'Fichier illisible dans le stockage privé.');
-        buffer = await download.arrayBuffer();
-      } catch (e) {
-        return fail(400, 'Impossible de vérifier le fichier transmis.');
-      }
-      if (buffer.byteLength === 0) return fail(400, 'Le fichier est vide.');
-      if (buffer.byteLength > MAX_SIZE) return fail(413, 'Le fichier dépasse 5 Mo.');
-
-      const kind = sniffKind(buffer);
-      const expected = ext === 'jpeg' ? 'jpg' : ext;
-      if (!kind) return fail(400, 'Contenu non conforme : seuls les PDF, PNG et JPEG sont acceptés.');
-      if (kind !== expected) return fail(400, 'Le contenu du fichier ne correspond pas à son extension.');
+      const proof = await verifyStoredProof(svc, { file_uri, file_name, mime, size });
+      if (proof.error) return fail(400, proof.error);
 
       const entry = {
         at: now,
@@ -120,7 +74,7 @@ export default async function (req) {
         justificatif_uri: file_uri,
         justificatif_name: String(file_name).slice(0, 180),
         justificatif_mime: String(mime),
-        justificatif_size: buffer.byteLength,
+        justificatif_size: proof.size,
         justificatif_uploaded_at: now,
         justificatif_version: Number(frais.justificatif_version || 0) + 1,
         status: 'a_verifier',
@@ -172,9 +126,10 @@ export default async function (req) {
       const stageLabel = stage?.code || 'stage';
       const link = `https://elan-training-hub.base44.app/mes-frais/${frais.stage_id}`;
 
-      if (frais.created_by_id) {
+      const ownerUserId = frais.owner_user_id || frais.created_by_id;
+      if (ownerUserId) {
         await svc.entities.Notification.create({
-          recipient_id: frais.created_by_id,
+          recipient_id: ownerUserId,
           sender_id: user.id,
           type: 'frais_justificatif',
           title: 'Nouveau justificatif demandé',
