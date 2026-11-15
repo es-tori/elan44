@@ -6,7 +6,7 @@ import { formatEUR } from '@/lib/format';
 
 const FILTERS = [
   ['a_verifier', 'À vérifier'],
-  ['remplacement_demande', 'Nouveau justificatif demandé'],
+  ['refuse', 'Refusé'],
   ['valide', 'Validé'],
   ['all', 'Tous'],
 ];
@@ -23,7 +23,7 @@ export default function FraisValidation() {
   const withStatus = fraisList.map((f) => ({ frais: f, status: effectiveFraisStatus(f) }));
   const counts = {
     a_verifier: withStatus.filter((x) => x.status === 'a_verifier').length,
-    remplacement_demande: withStatus.filter((x) => x.status === 'remplacement_demande').length,
+    refuse: withStatus.filter((x) => x.status === 'refuse').length,
     valide: withStatus.filter((x) => x.status === 'valide').length,
   };
   const rows = withStatus
@@ -36,7 +36,7 @@ export default function FraisValidation() {
     <div className="space-y-4">
       <div>
         <h2 className="text-lg font-semibold text-slate-900">Justificatifs de frais</h2>
-        <p className="text-sm text-slate-500 mt-1">Contrôlez les justificatifs déposés par les formateurs, puis validez ou demandez une nouvelle version.</p>
+        <p className="text-sm text-slate-500 mt-1">Contrôlez les justificatifs déposés par les formateurs, puis validez (✓) ou refusez (✕) avec un motif.</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

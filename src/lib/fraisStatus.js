@@ -10,7 +10,9 @@ export const ACCEPT_ATTR = 'application/pdf,image/png,image/jpeg';
 export const FRAIS_STATUS = {
   a_verifier: { label: 'À vérifier', className: 'bg-amber-100 text-amber-700' },
   valide: { label: 'Validé', className: 'bg-green-100 text-green-700' },
-  remplacement_demande: { label: 'Nouveau justificatif demandé', className: 'bg-red-100 text-red-700' },
+  refuse: { label: 'Refusé', className: 'bg-red-100 text-red-700' },
+  // Legacy value kept for records written before the "Refusé" status existed.
+  remplacement_demande: { label: 'Refusé', className: 'bg-red-100 text-red-700' },
 };
 
 // A frais only counts as validated when a Permanent actually reviewed it,
@@ -18,9 +20,11 @@ export const FRAIS_STATUS = {
 export function effectiveFraisStatus(frais) {
   if (!frais) return 'a_verifier';
   if (frais.status === 'valide' && frais.reviewed_at) return 'valide';
-  if (frais.status === 'remplacement_demande') return 'remplacement_demande';
+  if (frais.status === 'refuse' || frais.status === 'remplacement_demande') return 'refuse';
   return 'a_verifier';
 }
+
+export const isRefused = (frais) => effectiveFraisStatus(frais) === 'refuse';
 
 export function fraisStatusMeta(frais) {
   const key = effectiveFraisStatus(frais);

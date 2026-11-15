@@ -53,6 +53,8 @@ export default function AppLayout() {
   const mobileNav = [...nav.flatMap((i) => (i.dropdown ? i.items : i)), ...commonNav];
   const { items: myProfiles } = useCollection('Profile', { created_by_id: user?.id || '__none__' }, '-created_date', 1);
   const myProfile = myProfiles[0];
+  const { items: unreadNotifs } = useCollection('Notification', { recipient_id: user?.id || '__none__', is_read: false }, '-created_date', 50);
+  const unreadCount = unreadNotifs.length;
   const displayName = (myProfile && (myProfile.first_name || myProfile.last_name))
     ? `${myProfile.first_name || ''} ${myProfile.last_name || ''}`.trim()
     : (user?.full_name || user?.email || '');
@@ -137,8 +139,13 @@ export default function AppLayout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <NavLink to="/notifications" className="relative p-2 rounded-lg text-slate-600 hover:bg-slate-100 hidden md:inline-flex" aria-label="Notifications">
+            <NavLink to="/notifications" className="relative p-2 rounded-lg text-slate-600 hover:bg-slate-100 hidden md:inline-flex" aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} non lues` : 'Notifications'}>
               <Bell className="w-5 h-5" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-semibold flex items-center justify-center tabular-nums">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
             </NavLink>
             <div className="relative">
               <button
@@ -213,7 +220,14 @@ export default function AppLayout() {
                 onClick={() => handleTabClick(t.to)}
                 className={`flex flex-col items-center gap-0.5 py-2 min-h-[44px] text-[11px] font-medium ${isActive ? 'text-amber-600' : 'text-slate-500'}`}
               >
-                <t.icon className="w-5 h-5" />
+                <span className="relative">
+                  <t.icon className="w-5 h-5" />
+                  {t.to === '/notifications' && unreadCount > 0 && (
+                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[10px] font-semibold flex items-center justify-center tabular-nums">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                </span>
                 {t.label}
               </button>
             );

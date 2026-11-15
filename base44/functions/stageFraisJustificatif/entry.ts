@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { sendGmail } from '../../shared/gmailSend.js';
 import { verifyStoredProof } from '../../shared/fraisProof.js';
+import { notifyPermanents, euro, frenchDate } from '../../shared/fraisNotify.js';
 
 const fail = (status, message) => Response.json({ error: message }, { status });
 
@@ -55,6 +56,10 @@ export default async function (req) {
         return fail(409, 'Ce frais est déjà validé : aucun remplacement n’est possible.');
       }
       const { file_uri, file_name, mime, size } = body;
+      // Same file sent twice (double click, retry): nothing changed, nobody is notified.
+      if (frais.justificatif_uri && frais.justificatif_uri === String(file_uri || '')) {
+        return Response.json({ ok: true, deduplicated: true });
+      }
       // Re-read the stored bytes: the declared metadata is never trusted alone.
       const proof = await verifyStoredProof(svc, { file_uri, file_name, mime, size });
       if (proof.error) return fail(400, proof.error);
@@ -78,17 +83,38 @@ export default async function (req) {
         justificatif_uploaded_at: now,
         justificatif_version: Number(frais.justificatif_version || 0) + 1,
         status: 'a_verifier',
-        review_comment: '',
         history: [...history, entry],
       });
 
-      return Response.json({ ok: true, status: 'a_verifier', version: Number(frais.justificatif_version || 0) + 1 });
+      // A refused frais becomes a fresh one to review: the previous proof, the
+      // refusal reason and the whole history stay untouched on the record.
+      const wasRefused = frais.status === 'refuse' || frais.status === 'remplacement_demande';
+      const notifStage = frais.stage_id
+        ? await svc.entities.Stage.get(frais.stage_id).catch(() => null)
+        : null;
+      await notifyPermanents(svc, {
+        senderId: user.id,
+        type: 'frais_justificatif_depose',
+        title: wasRefused ? 'Justificatif remplacé après refus' : 'Nouveau justificatif déposé',
+        body: `${euro(frais.amount)} · ${frais.category} · ${notifStage?.code || 'stage'} — ${String(file_name).slice(0, 180)} attend une vérification.`,
+        context: `/mes-frais/${frais.stage_id}`,
+      });
+
+      return Response.json({
+        ok: true,
+        status: 'a_verifier',
+        version: Number(frais.justificatif_version || 0) + 1,
+        replacedAfterRefusal: wasRefused,
+      });
     }
 
     if (action === 'validate') {
       if (!isAdmin) return fail(403, 'Seul un Permanent peut valider un frais.');
       if (!frais.justificatif_uri && !frais.justificatif_url) return fail(400, 'Aucun justificatif à valider.');
       if (frais.status === 'valide' && frais.reviewed_at) return Response.json({ ok: true, deduplicated: true });
+      if (frais.status === 'refuse' || frais.status === 'remplacement_demande') {
+        return fail(409, 'Ce frais est refusé : attendez le nouveau justificatif avant de le valider.');
+      }
 
       await svc.entities.StageFrais.update(fraisId, {
         status: 'valide',
@@ -101,57 +127,78 @@ export default async function (req) {
       return Response.json({ ok: true, status: 'valide' });
     }
 
-    if (action === 'request_replacement') {
-      if (!isAdmin) return fail(403, 'Seul un Permanent peut demander un justificatif.');
-      const comment = String(body.comment || '').trim();
-      if (comment.length < 3) return fail(400, 'Un commentaire est obligatoire pour demander un nouveau justificatif.');
+    if (action === 'refuse' || action === 'request_replacement') {
+      if (!isAdmin) return fail(403, 'Seul un Permanent peut refuser un frais.');
+      if (frais.status === 'valide' && frais.reviewed_at) {
+        return fail(409, 'Ce frais est déjà validé : il ne peut plus être refusé.');
+      }
+      const comment = String(body.comment || '').trim().slice(0, 1000);
+      if (comment.length < 3) return fail(400, 'Un motif de refus est obligatoire (3 caractères minimum).');
 
-      // Repeated clicks on the same request must not notify twice.
-      if (frais.status === 'remplacement_demande' && String(frais.review_comment || '').trim() === comment) {
-        return Response.json({ ok: true, deduplicated: true });
+      // Repeated clicks on the same refusal must not notify twice.
+      const alreadyRefused = frais.status === 'refuse' || frais.status === 'remplacement_demande';
+      if (alreadyRefused && String(frais.review_comment || '').trim() === comment) {
+        return Response.json({ ok: true, deduplicated: true, notified: { in_app: false, email: false } });
       }
 
       await svc.entities.StageFrais.update(fraisId, {
-        status: 'remplacement_demande',
+        status: 'refuse',
         review_comment: comment,
         review_author_id: user.id,
         review_author_name: authorName,
         reviewed_at: now,
-        history: [...history, { at: now, action: 'demande_remplacement', status: 'remplacement_demande', author_id: user.id, author_name: authorName, comment, file_name: frais.justificatif_name || '' }],
+        history: [...history, { at: now, action: 'refus', status: 'refuse', author_id: user.id, author_name: authorName, comment, file_name: frais.justificatif_name || '' }],
       });
 
       const profile = frais.profile_id ? await svc.entities.Profile.get(frais.profile_id).catch(() => null) : null;
-      let stage = null;
-      if (frais.stage_id) stage = await svc.entities.Stage.get(frais.stage_id).catch(() => null);
+      const stage = frais.stage_id ? await svc.entities.Stage.get(frais.stage_id).catch(() => null) : null;
       const stageLabel = stage?.code || 'stage';
-      const link = `https://elan-training-hub.base44.app/mes-frais/${frais.stage_id}`;
+      const link = `https://elan-ofac.org/mes-frais/${frais.stage_id}`;
+      const fraisLabel = `${frais.category}${frais.designation ? ` · ${frais.designation}` : ''} · ${euro(frais.amount)} · ${frenchDate(frais.ticket_date)}`;
+      const safeComment = comment.replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+      const notified = { in_app: false, email: false };
       const ownerUserId = frais.owner_user_id || frais.created_by_id;
-      if (ownerUserId) {
-        await svc.entities.Notification.create({
-          recipient_id: ownerUserId,
-          sender_id: user.id,
-          type: 'frais_justificatif',
-          title: 'Nouveau justificatif demandé',
-          body: `${authorName} demande un nouveau justificatif pour un frais de ${frais.amount} € (${stageLabel}) : ${comment}`,
-          context: `/mes-frais/${frais.stage_id}`,
-          is_read: false,
-        }).catch(() => null);
+      if (ownerUserId && ownerUserId !== user.id) {
+        try {
+          await svc.entities.Notification.create({
+            recipient_id: ownerUserId,
+            sender_id: user.id,
+            type: 'frais_refuse',
+            title: 'Frais refusé',
+            body: `${authorName} a refusé un frais de ${euro(frais.amount)} (${stageLabel}). Motif : ${comment}`,
+            context: `/mes-frais/${frais.stage_id}`,
+            is_read: false,
+          });
+          notified.in_app = true;
+        } catch (e) {
+          notified.in_app = false;
+        }
       }
 
       if (profile?.email) {
+        // The proof file itself (and any link to it) is never part of this e-mail.
         const html = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;color:#0f172a;">
-          <h2 style="color:#b45309;">Nouveau justificatif demandé</h2>
-          <p>Bonjour ${profile.first_name || ''},</p>
-          <p>Un justificatif de frais (${stageLabel} — ${frais.amount} €) nécessite une nouvelle version.</p>
-          <p style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:6px;padding:12px;"><strong>Commentaire :</strong> ${comment.replace(/</g, '&lt;')}</p>
-          <p style="margin:24px 0;"><a href="${link}" style="display:inline-block;background:#0f172a;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;">Déposer un nouveau justificatif</a></p>
+          <h2 style="color:#b91c1c;">Frais refusé</h2>
+          <p>Bonjour ${(profile.first_name || '').replace(/</g, '&lt;')},</p>
+          <p>${authorName.replace(/</g, '&lt;')} a refusé un frais de votre espace sur le stage <strong>${stageLabel.replace(/</g, '&lt;')}</strong>.</p>
+          <p style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:6px;padding:12px;">
+            ${fraisLabel.replace(/</g, '&lt;')}<br />
+            <strong>Motif du refus :</strong> ${safeComment}
+          </p>
+          <p>Vous pouvez déposer un nouveau justificatif depuis votre espace : le frais repassera alors en vérification, sans perdre l'ancien fichier ni l'historique.</p>
+          <p style="margin:24px 0;"><a href="${link}" style="display:inline-block;background:#0f172a;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;">Ouvrir mon espace frais</a></p>
           <p style="font-size:13px;color:#64748b;">— L'équipe OFAC</p>
         </div>`;
-        await sendGmail(base44, { to: profile.email, subject: 'Nouveau justificatif demandé — OFAC', html }).catch(() => null);
+        try {
+          await sendGmail(base44, { to: profile.email, subject: `Frais refusé — ${stageLabel}`, html });
+          notified.email = true;
+        } catch (e) {
+          notified.email = false;
+        }
       }
 
-      return Response.json({ ok: true, status: 'remplacement_demande' });
+      return Response.json({ ok: true, status: 'refuse', notified });
     }
 
     return fail(400, 'Action inconnue');

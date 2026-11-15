@@ -18,7 +18,8 @@ export function HistoryList({ frais }) {
     ajout: 'Ajout du justificatif',
     remplacement: 'Remplacement du justificatif',
     validation: 'Frais validé',
-    demande_remplacement: 'Nouveau justificatif demandé',
+    refus: 'Frais refusé',
+    demande_remplacement: 'Frais refusé',
   };
   return (
     <ol className="space-y-3">

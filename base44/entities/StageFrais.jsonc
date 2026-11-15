@@ -65,7 +65,14 @@
       "enum": [
         "a_verifier",
         "valide",
+        "refuse",
         "remplacement_demande"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "red",
+        "red"
       ],
       "default": "a_verifier"
     },

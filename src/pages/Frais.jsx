@@ -14,6 +14,7 @@ import JustificatifUpload from '@/components/frais/JustificatifUpload';
 import JustificatifView from '@/components/frais/JustificatifView';
 import FraisTicketForm from '@/components/frais/FraisTicketForm';
 import FraisDeleteButton from '@/components/frais/FraisDeleteButton';
+import FraisReviewActions from '@/components/frais/FraisReviewActions';
 import { hasJustificatif, effectiveFraisStatus } from '@/lib/fraisStatus';
 
 const errMsg = (e) => e?.response?.data?.error || e?.message || 'Erreur inconnue';
@@ -239,15 +240,18 @@ export default function Frais() {
                         <button onClick={() => setHistoryTicket(t)} className="text-sm text-slate-500 hover:underline inline-flex items-center gap-1">
                           <History className="w-3.5 h-3.5" /> Historique
                         </button>
-                        {effectiveFraisStatus(t) === 'remplacement_demande' && t.review_comment ? (
+                        {effectiveFraisStatus(t) === 'refuse' && t.review_comment ? (
                           <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded px-2 py-1 max-w-[240px]">
-                            {t.review_comment}
+                            <span className="font-medium">Refusé{t.review_author_name ? ` par ${t.review_author_name}` : ''} :</span> {t.review_comment}
                           </p>
                         ) : null}
                       </div>
                     </td>
                     <td className="px-5 py-3">
-                      {canDelete(t) ? <FraisDeleteButton frais={t} onDeleted={onDeleted} /> : null}
+                      <div className="flex items-center justify-end gap-1.5">
+                        {permanentView && <FraisReviewActions frais={t} onDone={reload} />}
+                        {canDelete(t) ? <FraisDeleteButton frais={t} onDeleted={onDeleted} /> : null}
+                      </div>
                     </td>
                   </tr>
                 );

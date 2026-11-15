@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { requireActiveMember } from '../../shared/authGuard.js';
 import { sendGmail } from '../../shared/gmailSend.js';
 import { CATEGORIES, verifyStoredProof } from '../../shared/fraisProof.js';
+import { notifyPermanents, euro } from '../../shared/fraisNotify.js';
 
 const fail = (status, message) => Response.json({ error: message }, { status });
 const listOf = (res) => (Array.isArray(res) ? res : res?.items || []);
@@ -163,6 +164,15 @@ export default async function (req) {
           }
         }
       }
+
+      // The Permanent side is told a new expense is waiting for review.
+      await notifyPermanents(svc, {
+        senderId: user.id,
+        type: 'frais_a_verifier',
+        title: 'Nouveau frais à vérifier',
+        body: `${fullName(ownerProfile)} · ${category}${designation ? ` · ${designation}` : ''} · ${euro(amount)} · ${stage.code || 'stage'}`,
+        context: `/mes-frais/${stageId}`,
+      });
 
       return Response.json({ ok: true, frais: created, notified });
     }
