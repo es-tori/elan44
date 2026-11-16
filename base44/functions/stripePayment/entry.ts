@@ -59,6 +59,10 @@ export default async function (req) {
         if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
         if (!body.inscriptionId) return Response.json({ error: 'inscriptionId requis' }, { status: 400 });
         ins = await svc.entities.Inscription.get(body.inscriptionId);
+        // Un membre ne peut payer que son propre dossier (le bureau peut tout)
+        const ownsDossier = user.role === 'admin'
+          || String(ins?.email || '').toLowerCase() === String(user.email || '').toLowerCase();
+        if (!ownsDossier) return Response.json({ error: 'Dossier non autorisé' }, { status: 403 });
       }
       if (!ins) return Response.json({ error: 'Dossier introuvable' }, { status: 404 });
       // Guard: block payment sessions for rejected/cancelled dossiers
@@ -269,6 +273,13 @@ export default async function (req) {
       const base44 = createClientFromRequest(req);
       const user = await base44.auth.me();
       if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      if (!body.inscriptionId) return Response.json({ error: 'inscriptionId requis' }, { status: 400 });
+      // Un membre ne voit que les paiements de son propre dossier
+      const dossier = await base44.asServiceRole.entities.Inscription.get(body.inscriptionId).catch(() => null);
+      if (!dossier) return Response.json({ error: 'Dossier introuvable' }, { status: 404 });
+      const ownsDossier = user.role === 'admin'
+        || String(dossier.email || '').toLowerCase() === String(user.email || '').toLowerCase();
+      if (!ownsDossier) return Response.json({ error: 'Dossier non autorisé' }, { status: 403 });
       const attempts = await base44.asServiceRole.entities.PaymentAttempt.filter(
         { inscription_id: body.inscriptionId }, '-created_date', 10
       );
@@ -292,8 +303,18 @@ export default async function (req) {
         { inscription_id: ins.id }, '-created_date', 1
       );
       const plan = plans[0];
+      // Réponse publique réduite : aucun identifiant Stripe, aucune clé d'idempotence
+      const publicAttempts = attempts.map((a) => ({
+        amount: a.amount,
+        currency: a.currency,
+        status: a.status,
+        mode: a.mode,
+        created_date: a.created_date,
+        installment_number: a.installment_number ?? null,
+        total_installments: a.total_installments ?? null,
+      }));
       return Response.json({
-        attempts,
+        attempts: publicAttempts,
         amount_paid: ins.amount_paid,
         contract_amount: ins.contract_amount,
         installment_plan: plan ? {

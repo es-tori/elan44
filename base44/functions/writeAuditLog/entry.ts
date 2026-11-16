@@ -3,8 +3,12 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
+    // Journal d'audit : réservé au bureau. Les actions des membres sont
+    // journalisées côté serveur par les fonctions qui les exécutent
+    // (ex. signDocument), ce qui empêche toute trace forgée depuis un navigateur.
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
 
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || '').slice(0, 100);
