@@ -5,6 +5,17 @@
     "reference": {
       "type": "string"
     },
+    "access_token": {
+      "type": "string",
+      "description": "Random token handed to the applicant at submission. Required to read the dossier from the public follow-up page.",
+      "rls": {
+        "read": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
     "stage_id": {
       "type": "string"
     },

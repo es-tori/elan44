@@ -7,17 +7,29 @@ export const AVAILABLE_VARIABLES = [
   'stage_code', 'stage_label', 'start_date', 'end_date',
 ];
 
-export function interpolate(str, vars) {
-  return (str || '').replace(/\{\{(\w+)\}\}/g, (_, k) => (vars[k] != null ? String(vars[k]) : ''));
+const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+// Values interpolated into email HTML come from public form fields: they are
+// escaped so no submitted text can inject markup, links or layout.
+export function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (c) => HTML_ENTITIES[c]);
+}
+
+export function interpolate(str, vars, { escape = true } = {}) {
+  return (str || '').replace(/\{\{(\w+)\}\}/g, (_, k) => {
+    if (vars[k] == null) return '';
+    return escape ? escapeHtml(vars[k]) : String(vars[k]).replace(/[<>\r\n]+/g, ' ');
+  });
 }
 
 export function buildVars(ins, origin, stage) {
+  const tokenParam = ins.access_token ? `&t=${encodeURIComponent(ins.access_token)}` : '';
   return {
     first_name: ins.first_name || '',
     last_name: ins.last_name || '',
     reference: ins.reference || '',
     email: ins.email || '',
-    link: `${origin}/inscription/suivi`,
+    link: `${origin}/inscription/suivi?ref=${encodeURIComponent(ins.reference || '')}${tokenParam}`,
     stage_code: stage?.code || '',
     stage_label: stage?.public_label || stage?.code || '',
     start_date: stage?.start_date || '',
@@ -32,7 +44,8 @@ export async function loadTemplate(svc, key) {
 
 export function renderTemplate(template, vars) {
   return {
-    subject: interpolate(template.subject || '', vars),
+    // Subject is plain text: entities are not decoded there, so only markup is stripped.
+    subject: interpolate(template.subject || '', vars, { escape: false }),
     html: interpolate(template.html || '', vars),
   };
 }

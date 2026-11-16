@@ -1,20 +1,25 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { sendGmail } from '../../shared/gmailSend.js';
 import { loadTemplate, renderTemplate, buildVars, DEFAULT_TEMPLATES } from '../../shared/inscriptionEmails.js';
+import { resolveAppOrigin } from '../../shared/appOrigin.js';
 
 const THRESHOLD_HOURS = 48;
 
 export default async function (req) {
   try {
-    // Scheduled automation: no caller identity to check. The function is safe to
-    // expose — recipients and content are fixed (pending inscriptions > 48h), and
-    // it skips already-reminded dossiers, so repeated calls do nothing.
+    // Maintenance job (sends reminders + retention purge): reserved to an admin
+    // caller. The scheduled workflow runs it as an app admin, so an anonymous
+    // HTTP call can no longer trigger mass emails or the purge.
     const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me().catch(() => null);
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
+
     const svc = base44.asServiceRole;
 
     const now = new Date();
     const threshold = new Date(now.getTime() - THRESHOLD_HOURS * 60 * 60 * 1000);
-    const origin = req.headers.get('origin') || req.headers.get('referer') || 'https://elan-training-hub.base44.app';
+    const origin = resolveAppOrigin(req);
 
     // Dossiers en attente (incomplets), non supprimés
     const inscriptions = await svc.entities.Inscription.filter({ status: 'pending', deleted_at: { $exists: false } }, '-created_date', 500);

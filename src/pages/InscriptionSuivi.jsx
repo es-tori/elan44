@@ -9,7 +9,11 @@ import { formatEUR, formatDate, statusColor, statusLabel } from '@/lib/format';
 import { Search, CreditCard, Loader2, AlertCircle, CheckCircle2, Clock } from 'lucide-react';
 
 export default function InscriptionSuivi() {
-  const [reference, setReference] = useState('');
+  const urlParams = new URLSearchParams(window.location.search);
+  const [reference, setReference] = useState(urlParams.get('ref') || '');
+  const [accessToken, setAccessToken] = useState(
+    urlParams.get('t') || (urlParams.get('ref') ? window.localStorage.getItem(`elan_suivi_${urlParams.get('ref')}`) || '' : ''),
+  );
   const [email, setEmail] = useState('');
   const [data, setData] = useState(null);
   const [payStatus, setPayStatus] = useState(null);
@@ -36,9 +40,10 @@ export default function InscriptionSuivi() {
     e.preventDefault();
     setLoading(true); setError(''); setData(null); setPayStatus(null);
     try {
-      const res = await base44.functions.invoke('publicInscription', { action: 'lookup', reference, email });
+      const res = await base44.functions.invoke('publicInscription', { action: 'lookup', reference, email, access_token: accessToken });
       if (res.data?.dossier) {
         setData(res.data);
+        if (res.data.access_token) setAccessToken(res.data.access_token);
         try {
           const payRes = await base44.functions.invoke('stripePayment', { action: 'public_status', reference, email });
           setPayStatus(payRes.data);

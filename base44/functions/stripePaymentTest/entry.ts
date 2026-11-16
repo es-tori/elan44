@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
 import { secrets } from 'base44:runtime';
+import { resolveAppOrigin } from '../../shared/appOrigin.js';
 import {
   handleStripeEvent, verifyStripeEvent,
   splitAmount, calculateInstallmentDates,
@@ -137,7 +138,7 @@ export default async function (req) {
       if (!ins) return Response.json({ error: 'Inscription test introuvable' }, { status: 404 });
 
       const totalCents = Math.round(session.amount * 100);
-      const origin = req.headers.get('origin') || 'https://elan-training-hub.base44.app';
+      const origin = resolveAppOrigin(req);
 
       if (session.mode === '3x') {
         const amounts = splitAmount(totalCents, 3);

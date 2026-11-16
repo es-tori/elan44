@@ -1,13 +1,4 @@
 {
   "name": "relanceInscriptions",
-  "entry": "entry.ts",
-  "automations": [
-    {
-      "type": "scheduled",
-      "name": "relance_periodique",
-      "schedule_mode": "recurring",
-      "schedule_type": "cron",
-      "cron_expression": "0 */6 * * *"
-    }
-  ]
+  "entry": "entry.ts"
 }

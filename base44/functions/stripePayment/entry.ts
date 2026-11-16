@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { secrets } from 'base44:runtime';
+import { resolveAppOrigin } from '../../shared/appOrigin.js';
 import {
   handleStripeEvent, verifyStripeEvent,
   splitAmount, calculateInstallmentDates,
@@ -122,7 +123,7 @@ export default async function (req) {
         }
       }
 
-      const origin = req.headers.get('origin') || req.headers.get('referer') || 'https://elan-training-hub.base44.app';
+      const origin = resolveAppOrigin(req);
       const label = ins.reference ? `Inscription ${ins.reference}` : 'Inscription formation';
 
       if (isInstallment) {

@@ -10,7 +10,7 @@ import { requireActiveMember } from '../../shared/authGuard.js';
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    await requireActiveMember(base44);
+    const { user, profile } = await requireActiveMember(base44);
 
     let stageId = null;
     const body = await req.json().catch(() => ({}));
@@ -18,6 +18,18 @@ export default async function (req) {
     if (!stageId) return Response.json({ error: 'stage_id requis' }, { status: 400 });
 
     const svc = base44.asServiceRole;
+
+    // A member may only read the team of a session they belong to (or that they
+    // own as a Directeur); the bureau (admin / permanent) may read any session.
+    const isBureau = user.role === 'admin' || profile?.business_role === 'permanent';
+    if (!isBureau) {
+      if (!profile?.id) return Response.json({ error: 'Accès refusé' }, { status: 403 });
+      const own = await svc.entities.StageTeam.filter({ stage_id: stageId, profile_id: profile.id }, '-assigned_date', 1);
+      const ownEntries = Array.isArray(own) ? own : own?.items || [];
+      if (!ownEntries.length) {
+        return Response.json({ error: "Accès refusé : vous ne faites pas partie de l'équipe de cette session." }, { status: 403 });
+      }
+    }
     const teamRes = await svc.entities.StageTeam.filter({ stage_id: stageId }, '-assigned_date', 100);
     const team = Array.isArray(teamRes) ? teamRes : teamRes?.items || [];
 

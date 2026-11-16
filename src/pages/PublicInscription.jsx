@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
@@ -28,6 +28,9 @@ export default function PublicInscription() {
   const [stageType, setStageType] = useState('');
   const [saving, setSaving] = useState(false);
   const [ref, setRef] = useState('');
+  const [accessToken, setAccessToken] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const startedAt = useRef(Date.now());
   const [form, setForm] = useState({ first_name: '', last_name: '', email: '', phone: '', birth_date: '', payment_method: '' });
   const [dynamic, setDynamic] = useState({});
   const [consents, setConsents] = useState({});
@@ -62,6 +65,8 @@ export default function PublicInscription() {
         payment_method: form.payment_method,
         answers: dynamic,
         consents: consentList,
+        started_at: startedAt.current,
+        hp: honeypot,
       });
       if (res.data?.error) throw new Error(res.data.error);
       const insId = res.data.id;
@@ -72,6 +77,7 @@ export default function PublicInscription() {
         throw new Error(pay.data?.error || 'Stripe non configuré');
       }
       setRef(res.data.reference);
+      setAccessToken(res.data.access_token || '');
       setStep('done');
     } catch (err) {
       toast({ title: 'Erreur', description: err.message, variant: 'destructive' });
@@ -146,6 +152,16 @@ export default function PublicInscription() {
 
         {step === 'form' && stage && (
           <form onSubmit={submit} className="space-y-6">
+            <input
+              type="text"
+              name="hp"
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+              className="hidden"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+            />
             <button type="button" onClick={() => setStep('choose')} className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft className="w-4 h-4" /> Choisir une autre session</button>
             <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
               <div className="font-mono text-xs text-slate-500">{stage.code}</div>
@@ -215,7 +231,7 @@ export default function PublicInscription() {
             <h1 className="text-xl font-semibold text-slate-900 mt-4">Inscription enregistrée</h1>
             <p className="text-slate-500 mt-2">Votre dossier a été créé. Le bureau validera votre inscription et vous contactera pour le règlement.</p>
             <div className="mt-4 p-3 bg-slate-50 rounded-lg font-mono text-sm text-slate-700">Référence : {ref}</div>
-            <Link to="/inscription/suivi" className="inline-block mt-4 text-sm text-amber-600 font-medium hover:underline">Suivre mon dossier</Link>
+            <Link to={`/inscription/suivi?ref=${encodeURIComponent(ref)}${accessToken ? `&t=${encodeURIComponent(accessToken)}` : ''}`} className="inline-block mt-4 text-sm text-amber-600 font-medium hover:underline">Suivre mon dossier</Link>
             <Link to="/" className="block mt-2 text-sm text-slate-500 hover:underline">Retour à l'accueil</Link>
           </div>
         )}

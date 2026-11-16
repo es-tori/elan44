@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { sendGmail } from '../../shared/gmailSend.js';
 import { loadTemplate, renderTemplate, buildVars, DEFAULT_TEMPLATES } from '../../shared/inscriptionEmails.js';
+import { resolveAppOrigin } from '../../shared/appOrigin.js';
 
 async function sendTemplateEmail(base44, svc, key, ins, origin, stage) {
   const vars = buildVars(ins, origin, stage);
@@ -38,7 +39,7 @@ export default async function (req) {
     }
     if (ins.deleted_at) return Response.json({ error: 'Dossier supprimé' }, { status: 410 });
 
-    const origin = req.headers.get('origin') || req.headers.get('referer') || 'https://elan-training-hub.base44.app';
+    const origin = resolveAppOrigin(req);
     const now = new Date().toISOString();
 
     let stage = null;
