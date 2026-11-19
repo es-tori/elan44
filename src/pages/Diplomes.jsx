@@ -32,14 +32,23 @@ export default function Diplomes() {
     return file_uri;
   };
 
+  // Le profil est rattaché côté serveur : le navigateur ne peut pas attribuer un diplôme à quelqu'un d'autre.
   const add = async (data) => {
-    try { await base44.entities.ProfileDiplome.create({ ...data, profile_id: profile.id }); toast({ title: 'Diplôme ajouté' }); setOpen(false); reload(); }
+    try {
+      const res = await base44.functions.invoke('memberRecords', { action: 'diplome_create', data });
+      if (res?.data?.error) throw new Error(res.data.error);
+      toast({ title: 'Diplôme ajouté' }); setOpen(false); reload();
+    }
     catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
   };
   const del = async (id) => { await base44.entities.ProfileDiplome.delete(id); reload(); };
   const [editDiplome, setEditDiplome] = useState(null);
   const edit = async (data) => {
-    try { await base44.entities.ProfileDiplome.update(editDiplome.id, data); toast({ title: 'Diplôme modifié' }); setEditDiplome(null); reload(); }
+    try {
+      const res = await base44.functions.invoke('memberRecords', { action: 'diplome_update', id: editDiplome.id, data });
+      if (res?.data?.error) throw new Error(res.data.error);
+      toast({ title: 'Diplôme modifié' }); setEditDiplome(null); reload();
+    }
     catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
   };
 

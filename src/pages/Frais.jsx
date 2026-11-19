@@ -112,8 +112,9 @@ export default function Frais() {
       if (!permanentView) {
         for (const av of advancesList || []) {
           if (av.beneficiary_id && Number(av.amount) > 0) {
-            await base44.entities.StageFraisAvance.create({
-              ticket_id: created?.id, stage_id: stageId, payeur_id: profile.id,
+            await base44.functions.invoke('memberRecords', {
+              action: 'avance_create',
+              ticket_id: created?.id, stage_id: stageId,
               beneficiary_id: av.beneficiary_id, category: data.category, amount: Number(av.amount),
             }).catch(() => null);
           }

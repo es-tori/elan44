@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { useMyProfile } from '@/hooks/useMyProfile';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,7 +10,6 @@ import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 
 export default function RespondQuestionnaire() {
   const { id } = useParams();
-  const { profile } = useMyProfile();
   const [q, setQ] = useState(null);
   const [answers, setAnswers] = useState({});
   const [submitted, setSubmitted] = useState(false);
@@ -35,9 +33,11 @@ export default function RespondQuestionnaire() {
       // ne soumettre que les réponses aux questions visibles
       const clean = {};
       visibleQuestions.forEach((qq) => { if (answers[qq.id] !== undefined) clean[qq.id] = answers[qq.id]; });
-      await base44.entities.QuestionnaireResponse.create({
-        questionnaire_id: id, profile_id: profile?.id, answers: clean, submitted_date: new Date().toISOString(),
+      // Le profil répondant est rattaché côté serveur (aucune attribution possible depuis le navigateur).
+      const res = await base44.functions.invoke('memberRecords', {
+        action: 'questionnaire_response_create', questionnaire_id: id, answers: clean,
       });
+      if (res?.data?.error) throw new Error(res.data.error);
       setSubmitted(true);
     } catch (err) { toast({ title: 'Erreur', description: err.message, variant: 'destructive' }); }
     finally { setSaving(false); }

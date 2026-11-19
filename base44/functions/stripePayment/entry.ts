@@ -348,6 +348,10 @@ export default async function (req) {
       const ipOk = await checkRateLimit(base44.asServiceRole, getClientIp(req), 'pay_status', 30, 60 * 60 * 1000);
       if (!ipOk.allowed) return Response.json({ error: 'Trop de recherches. Réessayez plus tard.' }, { status: 429 });
       if (!body.session_id) return Response.json({ error: 'session_id requis' }, { status: 400 });
+      // Format strict : empêche toute injection de chemin dans l'URL de l'API Stripe.
+      if (!/^cs_(test|live)_[A-Za-z0-9_]{8,200}$/.test(String(body.session_id))) {
+        return Response.json({ error: 'session_id invalide' }, { status: 400 });
+      }
       if (!key) return Response.json({ error: 'Stripe non configuré' }, { status: 503 });
 
       // Fetch the checkout session from Stripe to validate (secure — session_id is non-guessable)
