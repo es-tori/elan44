@@ -26,10 +26,6 @@ export default function PublicHome() {
           <h1 className="text-4xl sm:text-5xl font-semibold text-slate-900 tracking-tight leading-tight">
             OFAC
           </h1>
-          <p className="mt-5 text-lg text-slate-600 leading-relaxed">
-            Élan — OFAC accompagne formateurs, directeurs et stagiaires : inscriptions,
-            dossiers, stages et conformité, dans un espace sécurisé.
-          </p>
           <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
             <Button asChild size="lg" className="h-12">
               <Link to="/login"><LogIn className="w-4 h-4 mr-2" />Se connecter</Link>
