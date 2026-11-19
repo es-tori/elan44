@@ -24,6 +24,7 @@ export default async function(req) {
 
     if (profileId) {
       await Promise.allSettled([
+        del.ProfileDiplome.deleteMany({ profile_id: profileId }),
         del.F2fParticipant.deleteMany({ profile_id: profileId }),
         del.StageTeam.deleteMany({ profile_id: profileId }),
         del.ProfileInternalNote.deleteMany({ profile_id: profileId }),

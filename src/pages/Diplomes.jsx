@@ -41,7 +41,14 @@ export default function Diplomes() {
     }
     catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
   };
-  const del = async (id) => { await base44.entities.ProfileDiplome.delete(id); reload(); };
+  const del = async (id) => {
+    try {
+      const res = await base44.functions.invoke('memberRecords', { action: 'diplome_delete', id });
+      if (res?.data?.error) throw new Error(res.data.error);
+      reload();
+    }
+    catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
+  };
   const [editDiplome, setEditDiplome] = useState(null);
   const edit = async (data) => {
     try {
