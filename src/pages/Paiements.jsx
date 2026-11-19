@@ -18,11 +18,9 @@ const STATUS_LABEL = {
   action_required: 'Action requise', failed: 'Échoué', expired: 'Expiré',
 };
 const FILTERS = [['all', 'Tous'], ['succeeded', 'Réussis'], ['pending', 'En cours'], ['failed', 'Échoués']];
-const MODES = [['live', 'Réel'], ['test', 'Test'], ['all', 'Tous environnements']];
 
 export default function Paiements() {
-  const [mode, setMode] = useState('live');
-  const { rows, counted, anomalies, totals, dossiers, modes, anomalyTotals, loading } = usePaymentLedger(mode);
+  const { counted, anomalies, totals, dossiers, anomalyTotals, loading } = usePaymentLedger('live');
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('all');
 
@@ -33,7 +31,6 @@ export default function Paiements() {
       reference: r.inscription?.reference || '—',
       stagiaire: r.inscription ? `${r.inscription.first_name} ${r.inscription.last_name}` : '—',
       stage: r.stage?.code || '—',
-      mode: r.mode,
       amount: r.attempt.amount,
       status: r.attempt.status,
     })),
@@ -45,8 +42,8 @@ export default function Paiements() {
     .filter((r) => !q || r.reference.toLowerCase().includes(q.toLowerCase()) || r.stagiaire.toLowerCase().includes(q.toLowerCase()));
 
   const exportData = (type) => {
-    const headers = ['Date', 'Référence', 'Stagiaire', 'Stage', 'Environnement', 'Montant', 'Statut'];
-    const data = rowsFiltered.map((r) => [formatDateShort(r.date), r.reference, r.stagiaire, r.stage, r.mode, r.amount, STATUS_LABEL[r.status] || r.status]);
+    const headers = ['Date', 'Référence', 'Stagiaire', 'Stage', 'Montant', 'Statut'];
+    const data = rowsFiltered.map((r) => [formatDateShort(r.date), r.reference, r.stagiaire, r.stage, r.amount, STATUS_LABEL[r.status] || r.status]);
     if (type === 'csv') downloadCSV('paiements', [headers, ...data]);
     else downloadPDF('paiements', 'Suivi des paiements', headers, data);
   };
@@ -54,18 +51,6 @@ export default function Paiements() {
   return (
     <div className="space-y-6">
       <div><h1 className="text-2xl font-semibold text-slate-900">Paiements</h1><p className="text-slate-500 mt-1">Suivi des transactions et encaissements.</p></div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        {MODES.map(([key, label]) => (
-          <button
-            key={key}
-            onClick={() => setMode(key)}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium ${mode === key ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}
-          >
-            {label}{key === 'live' ? ` (${modes.live})` : key === 'test' ? ` (${modes.test})` : ` (${rows.length})`}
-          </button>
-        ))}
-      </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[['Encaissé', formatEUR(totals.encaisse), 'text-green-700'], ['En attente', formatEUR(totals.attente), 'text-amber-700'], ['Échecs', totals.echecs, 'text-red-700'], ['Transactions', totals.transactions, 'text-slate-900']].map(([l, v, t]) => (
@@ -102,7 +87,7 @@ export default function Paiements() {
                 <div>
                   <div className="text-slate-900 font-medium">{ANOMALY_LABEL[r.anomaly]}</div>
                   <div className="text-xs text-slate-500">
-                    {formatDateShort(r.attempt.created_date)} · {r.inscription?.reference || r.attempt.inscription_id?.slice(0, 8) || '—'} · {r.attempt.mode || 'live'}
+                    {formatDateShort(r.attempt.created_date)} · {r.inscription?.reference || r.attempt.inscription_id?.slice(0, 8) || '—'}
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
@@ -133,7 +118,7 @@ export default function Paiements() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
-              <tr><th className="text-left font-medium px-5 py-2.5">Date</th><th className="text-left font-medium px-5 py-2.5">Référence</th><th className="text-left font-medium px-5 py-2.5">Stagiaire</th><th className="text-left font-medium px-5 py-2.5">Stage</th><th className="text-left font-medium px-5 py-2.5">Environnement</th><th className="text-right font-medium px-5 py-2.5">Montant</th><th className="text-left font-medium px-5 py-2.5">Statut</th></tr>
+              <tr><th className="text-left font-medium px-5 py-2.5">Date</th><th className="text-left font-medium px-5 py-2.5">Référence</th><th className="text-left font-medium px-5 py-2.5">Stagiaire</th><th className="text-left font-medium px-5 py-2.5">Stage</th><th className="text-right font-medium px-5 py-2.5">Montant</th><th className="text-left font-medium px-5 py-2.5">Statut</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {rowsFiltered.map((r) => (
@@ -142,12 +127,11 @@ export default function Paiements() {
                   <td className="px-5 py-3 font-mono text-slate-900">{r.reference}</td>
                   <td className="px-5 py-3 text-slate-700">{r.stagiaire}</td>
                   <td className="px-5 py-3 font-mono text-slate-600">{r.stage}</td>
-                  <td className="px-5 py-3 text-slate-600 capitalize">{r.mode}</td>
                   <td className="px-5 py-3 text-right tabular-nums font-medium text-slate-900">{formatEUR(r.amount)}</td>
                   <td className="px-5 py-3"><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_COLOR[r.status] || 'bg-slate-100 text-slate-500'}`}>{STATUS_LABEL[r.status] || r.status}</span></td>
                 </tr>
               ))}
-              {rowsFiltered.length === 0 && <tr><td colSpan={7} className="px-5 py-10 text-center text-slate-400">{loading ? 'Chargement…' : 'Aucune transaction.'}</td></tr>}
+              {rowsFiltered.length === 0 && <tr><td colSpan={6} className="px-5 py-10 text-center text-slate-400">{loading ? 'Chargement…' : 'Aucune transaction.'}</td></tr>}
             </tbody>
           </table>
         </div>
@@ -166,7 +150,6 @@ export default function Paiements() {
             <div className="grid grid-cols-2 gap-1.5 text-sm border-t border-slate-100 pt-2">
               <div><span className="text-slate-400">Date</span> <span className="text-slate-600">{formatDateShort(r.date)}</span></div>
               <div><span className="text-slate-400">Stage</span> <span className="font-mono text-slate-600">{r.stage}</span></div>
-              <div><span className="text-slate-400">Env.</span> <span className="text-slate-600 capitalize">{r.mode}</span></div>
               <div><span className="text-slate-400">Montant</span> <span className="font-medium text-slate-900">{formatEUR(r.amount)}</span></div>
             </div>
           </div>
