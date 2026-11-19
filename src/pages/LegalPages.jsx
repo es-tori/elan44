@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import RichTextEditor from '@/components/legal/RichTextEditor';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { formatDateShort } from '@/lib/format';
@@ -77,8 +77,12 @@ export default function LegalPages() {
           <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>{editing.page.title}</DialogTitle></DialogHeader>
             <div className="space-y-3">
-              <Label>Contenu (Markdown)</Label>
-              <Textarea rows={18} value={editing.content} onChange={(e) => setEditing({ ...editing, content: e.target.value })} className="font-mono text-sm" />
+              <Label>Contenu</Label>
+              <RichTextEditor
+                value={editing.content}
+                onChange={(html) => setEditing({ ...editing, content: html })}
+                placeholder="Rédigez le texte du document…"
+              />
             </div>
             <DialogFooter className="gap-2">
               <Button variant="outline" onClick={() => save(false)}>Enregistrer le brouillon</Button>
