@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useToast } from '@/components/ui/use-toast';
 import { Plus, Image as ImageIcon, Pencil } from 'lucide-react';
 import LieuForm from '@/components/LieuForm';
+import PhotoLightbox from '@/components/lieux/PhotoLightbox';
 import MobileSelect from '@/components/ui/mobile-select';
 
 export default function Lieux() {
@@ -17,6 +18,7 @@ export default function Lieux() {
   const [saving, setSaving] = useState(false);
   const [regionFilter, setRegionFilter] = useState('');
   const [editing, setEditing] = useState(null);
+  const [lightbox, setLightbox] = useState(null);
 
   const addPhoto = async (lieuId, file) => {
     try {
@@ -94,8 +96,16 @@ export default function Lieux() {
             <div className="text-xs text-slate-400 mt-1">{l.region}, {l.country}</div>
             {l.practical_info && <div className="text-xs text-slate-500 mt-2 line-clamp-2">{l.practical_info}</div>}
             <div className="mt-3 flex flex-wrap gap-2">
-              {photos.filter((p) => p.lieu_id === l.id).map((p) => (
-                <img key={p.id} src={p.file_url} alt="" className="w-16 h-16 rounded-lg object-cover border border-slate-200" />
+              {photos.filter((p) => p.lieu_id === l.id).map((p, i, all) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setLightbox({ photos: all, index: i })}
+                  aria-label="Agrandir la photo"
+                  className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                >
+                  <img src={p.file_url} alt="" className="w-16 h-16 rounded-lg object-cover border border-slate-200" />
+                </button>
               ))}
               <label className="w-16 h-16 rounded-lg border border-dashed border-slate-300 flex items-center justify-center text-slate-400 cursor-pointer hover:border-amber-400 hover:text-amber-500">
                 <ImageIcon className="w-5 h-5" />
@@ -115,6 +125,14 @@ export default function Lieux() {
           {editing && <LieuForm initial={editing} saving={saving} submitLabel="Enregistrer" onSubmit={update} />}
         </DialogContent>
       </Dialog>
+
+      {lightbox && (
+        <PhotoLightbox
+          photos={lightbox.photos}
+          startIndex={lightbox.index}
+          onClose={() => setLightbox(null)}
+        />
+      )}
     </div>
   );
 }
