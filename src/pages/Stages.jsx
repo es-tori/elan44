@@ -16,6 +16,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogT
 import { useToast } from '@/components/ui/use-toast';
 import { Plus, ArrowRight, Pencil, Lock, Unlock } from 'lucide-react';
 import LieuForm from '@/components/LieuForm';
+import LieuxManager from '@/components/lieux/LieuxManager';
+import ClasseursManager from '@/components/classeurs/ClasseursManager';
 import MobileSelect from '@/components/ui/mobile-select';
 import PullToRefresh from '@/components/PullToRefresh';
 
@@ -35,6 +37,7 @@ export default function Stages() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [tab, setTab] = useState('stages');
 
   useEffect(() => { if (user) base44.entities.Profile.filter({ created_by_id: user.id }, '-created_date', 1).then((r) => setMyProfile(r[0] || null)); }, [user]);
   const visibleStages = admin ? stages : stages.filter((s) => team.some((t) => t.stage_id === s.id));
@@ -97,7 +100,7 @@ export default function Stages() {
           <p className="text-slate-500 mt-1">Gérez les sessions BAFA / BAFD. Ouverture auto à la création, fermeture auto la veille du début à 23h59.</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
-          {admin && <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" />Nouveau stage</Button></DialogTrigger>}
+          {admin && tab === 'stages' && <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" />Nouveau stage</Button></DialogTrigger>}
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>Créer un stage</DialogTitle></DialogHeader>
             <StageForm lieux={lieux} reloadLieux={reloadLieux} saving={saving} onSubmit={create} />
@@ -105,6 +108,25 @@ export default function Stages() {
         </Dialog>
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        {(admin ? [['stages', 'Stages'], ['lieux', 'Lieux'], ['classeurs', 'Classeurs']] : [['stages', 'Stages']]).map(([k, l]) => (
+          <button
+            key={k}
+            onClick={() => setTab(k)}
+            className={`px-3 py-1.5 rounded-lg text-sm font-medium ${tab === k ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+          >
+            {l}
+          </button>
+        ))}
+      </div>
+
+      {admin && tab === 'lieux' && <LieuxManager />}
+      {admin && tab === 'classeurs' && (
+        <ClasseursManager ownerType="stage" owners={visibleStages.map((s) => ({ id: s.id, label: `${s.code} — ${s.subtype}` }))} />
+      )}
+
+      {tab === 'stages' && (
+      <>
       <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden hidden md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -208,6 +230,8 @@ export default function Stages() {
         })}
         {visibleStages.length === 0 && <div className="text-center text-slate-400 py-10">{admin ? 'Aucun stage.' : "Vous n'êtes affecté à aucun stage."}</div>}
       </div>
+      </>
+      )}
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">

@@ -10,7 +10,7 @@ import LieuForm from '@/components/LieuForm';
 import PhotoLightbox from '@/components/lieux/PhotoLightbox';
 import MobileSelect from '@/components/ui/mobile-select';
 
-export default function Lieux() {
+export default function LieuxManager() {
   const { items, reload } = useCollection('Lieu', {}, '-created_date', 100);
   const { items: photos, reload: reloadPhotos } = useCollection('LieuPhoto', {}, '-created_date', 200);
   const { toast } = useToast();
@@ -62,10 +62,7 @@ export default function Lieux() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Lieux</h1>
-          <p className="text-slate-500 mt-1">Lieux de formation et informations pratiques.</p>
-        </div>
+        <p className="text-slate-500">Lieux de formation et informations pratiques.</p>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" />Ajouter un lieu</Button></DialogTrigger>
           <DialogContent>

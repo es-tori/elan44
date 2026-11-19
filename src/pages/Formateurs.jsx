@@ -17,12 +17,15 @@ import MemberEditDialog from '@/components/MemberEditDialog';
 import MemberDiplomesDialog from '@/components/MemberDiplomesDialog';
 import MemberF2fHistory from '@/components/MemberF2fHistory';
 import MemberDetailDialog from '@/components/MemberDetailDialog';
+import F2fManager from '@/components/f2f/F2fManager';
+import ClasseursManager from '@/components/classeurs/ClasseursManager';
 
 export default function Formateurs() {
   const { user } = useAuth();
   const admin = isAdmin(user);
   const { items, reload } = useCollection('Profile', {}, '-created_date', 200);
   const [filter, setFilter] = useState('all');
+  const [tab, setTab] = useState('membres');
   const [notesFor, setNotesFor] = useState(null);
   const [editFor, setEditFor] = useState(null);
   const [diplomesFor, setDiplomesFor] = useState(null);
@@ -81,7 +84,24 @@ export default function Formateurs() {
         <p className="text-slate-500 mt-1">Validez les demandes de compte et gérez les membres.</p>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="flex flex-wrap gap-2">
+        {[['membres', 'Membres'], ['f2f', 'Sessions F2F'], ['classeurs', 'Classeurs']].map(([k, l]) => (
+          <button
+            key={k}
+            onClick={() => setTab(k)}
+            className={`px-3 py-1.5 rounded-lg text-sm font-medium ${tab === k ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+          >
+            {l}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'f2f' && <F2fManager />}
+      {tab === 'classeurs' && (
+        <ClasseursManager ownerType="profile" owners={members.map((p) => ({ id: p.id, label: `${p.first_name} ${p.last_name}` }))} />
+      )}
+
+      <div className={`grid grid-cols-3 gap-3 ${tab === 'membres' ? '' : 'hidden'}`}>
         {[['pending', 'En attente'], ['active', 'Actifs'], ['suspended', 'Suspendus']].map(([k, l]) => (
           <div key={k} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
             <div className="text-xs uppercase text-slate-500 font-medium">{l}</div>
@@ -90,7 +110,7 @@ export default function Formateurs() {
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className={`flex flex-wrap gap-2 ${tab === 'membres' ? '' : 'hidden'}`}>
         {[['all', 'Tous'], ['pending', 'En attente'], ['active', 'Actifs'], ['suspended', 'Suspendus'], ['rejected', 'Refusés']].map(([k, l]) => (
           <button
             key={k}
@@ -104,7 +124,7 @@ export default function Formateurs() {
         ))}
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+      <div className={`bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden ${tab === 'membres' ? '' : 'hidden'}`}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
@@ -160,7 +180,7 @@ export default function Formateurs() {
           </table>
         </div>
       </div>
-      {admin && <DiplomeCategoryManager />}
+      {admin && tab === 'membres' && <DiplomeCategoryManager />}
 
       {notesFor && (
         <Dialog open onOpenChange={() => setNotesFor(null)}>

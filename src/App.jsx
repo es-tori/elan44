@@ -21,7 +21,6 @@ const Formateurs = lazy(() => import('@/pages/Formateurs'));
 const Stages = lazy(() => import('@/pages/Stages'));
 const StageDetail = lazy(() => import('@/pages/StageDetail'));
 const Inscriptions = lazy(() => import('@/pages/Inscriptions'));
-const Lieux = lazy(() => import('@/pages/Lieux'));
 const Notifications = lazy(() => import('@/pages/Notifications'));
 const MyProfile = lazy(() => import('@/pages/MyProfile'));
 const Frais = lazy(() => import('@/pages/Frais'));
@@ -29,9 +28,7 @@ const DocumentsAdmin = lazy(() => import('@/pages/DocumentsAdmin'));
 const Signer = lazy(() => import('@/pages/Signer'));
 const Questionnaires = lazy(() => import('@/pages/Questionnaires'));
 const RespondQuestionnaire = lazy(() => import('@/pages/RespondQuestionnaire'));
-const F2f = lazy(() => import('@/pages/F2f'));
 const F2fHistory = lazy(() => import('@/pages/F2fHistory'));
-const Classeurs = lazy(() => import('@/pages/Classeurs'));
 const LegalPages = lazy(() => import('@/pages/LegalPages'));
 const LegalPublic = lazy(() => import('@/pages/LegalPublic'));
 const PaymentMethods = lazy(() => import('@/pages/PaymentMethods'));
@@ -93,10 +90,7 @@ const AuthenticatedApp = () => {
           <Route path="/stages" element={<Stages />} />
           <Route path="/stages/:id" element={<StageDetail />} />
           <Route path="/inscriptions" element={<Inscriptions />} />
-          <Route path="/lieux" element={<Lieux />} />
-          <Route path="/f2f" element={<F2f />} />
           <Route path="/f2f-historique" element={<F2fHistory />} />
-          <Route path="/classeurs" element={<Classeurs />} />
           <Route path="/questionnaires" element={<Questionnaires />} />
           <Route path="/questionnaire/:id" element={<RespondQuestionnaire />} />
           <Route path="/documents" element={<DocumentsAdmin />} />

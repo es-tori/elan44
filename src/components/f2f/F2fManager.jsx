@@ -8,11 +8,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { formatDateShort } from '@/lib/format';
-import { Plus, UserPlus, UserMinus, Check, FileText, Paperclip } from 'lucide-react';
+import { Plus, UserPlus, UserMinus, Check, Paperclip } from 'lucide-react';
 import PrivateFileLink from '@/components/PrivateFileLink';
 import MobileSelect from '@/components/ui/mobile-select';
 
-export default function F2f() {
+export default function F2fManager() {
   const { items, reload } = useCollection('F2fSession', {}, '-session_date', 100);
   const { items: participants, reload: reloadP } = useCollection('F2fParticipant', {}, '-added_date', 500);
   const { items: profiles } = useCollection('Profile', { status: 'active' }, '-created_date', 200);
@@ -40,7 +40,7 @@ export default function F2f() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <div><h1 className="text-2xl font-semibold text-slate-900">Formation de Formateurs</h1><p className="text-slate-500 mt-1">Sessions F2F initiales et continues — présence, notes et fichiers.</p></div>
+        <p className="text-slate-500">Sessions F2F initiales et continues — présence, notes et fichiers.</p>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" />Nouvelle session</Button></DialogTrigger>
           <DialogContent><DialogHeader><DialogTitle>Nouvelle session F2F</DialogTitle></DialogHeader><F2fForm onCreate={create} /></DialogContent>

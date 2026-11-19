@@ -18,6 +18,10 @@
     "stage_id": {
       "type": "string"
     },
+    "profile_id": {
+      "type": "string",
+      "description": "Formateur / directeur auquel le classeur est rattach\u00e9."
+    },
     "deleted_at": {
       "type": "string",
       "format": "date-time"

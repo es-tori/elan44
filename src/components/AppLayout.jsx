@@ -19,10 +19,7 @@ const adminNav = [
   { to: '/inscriptions', label: 'Inscriptions' },
   { to: '/stages', label: 'Stages' },
   { to: '/formateurs', label: 'Formateurs' },
-  { to: '/f2f', label: 'Sessions F2F' },
-  { to: '/classeurs', label: 'Classeurs' },
   { to: '/finances', label: 'Finances' },
-  { to: '/lieux', label: 'Lieux' },
   { dropdown: true, label: 'Formulaires', items: formulairesSub },
   { to: '/parametres', label: 'Paramètres' },
 ];
@@ -62,7 +59,7 @@ export default function AppLayout() {
 
   const location = useLocation();
   const path = location.pathname;
-  const ADMIN_PATHS = ['/inscriptions','/formateurs','/f2f','/classeurs','/finances','/lieux','/documents','/moyens-paiement','/pages-legales','/journal','/corbeille','/rgpd','/comptes','/formulaire-inscription','/identite','/taches','/parametres'];
+  const ADMIN_PATHS = ['/inscriptions','/formateurs','/finances','/documents','/moyens-paiement','/pages-legales','/journal','/corbeille','/rgpd','/comptes','/formulaire-inscription','/identite','/taches','/parametres'];
   const adminOnly = !admin && ADMIN_PATHS.some((p) => path === p || path.startsWith(p + '/'));
   const memberStatus = myProfile?.status;
   const blocked = !admin && (memberStatus === 'suspended' || memberStatus === 'rejected');
