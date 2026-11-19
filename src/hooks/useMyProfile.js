@@ -7,7 +7,7 @@ export function useMyProfile() {
   const { user } = useAuth();
   const { items, loading, reload } = useCollection(
     'Profile',
-    { created_by_id: user?.id || '__none__' },
+    { owner_user_id: user?.id || '__none__' },
     '-created_date',
     1,
   );

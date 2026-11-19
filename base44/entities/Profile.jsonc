@@ -12,6 +12,10 @@
       "type": "string",
       "format": "email"
     },
+    "owner_user_id": {
+      "type": "string",
+      "description": "Compte utilisateur propri\u00e9taire du profil. Renseign\u00e9 aussi pour les profils cr\u00e9\u00e9s c\u00f4t\u00e9 serveur, afin que le membre puisse lire son propre profil."
+    },
     "phone": {
       "type": "string"
     },
@@ -67,6 +71,9 @@
     },
     "read": {
       "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
         {
           "created_by_id": "{{user.id}}"
         },

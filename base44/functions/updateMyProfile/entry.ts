@@ -34,6 +34,7 @@ export default async function (req) {
       : (SELF_ROLES.includes(body.fields.business_role) ? body.fields.business_role : 'formateur');
     const created = await svc.entities.Profile.create({
       ...fields,
+      owner_user_id: user.id,
       email: user.email,
       business_role: role,
       status: isAdmin ? 'active' : 'pending',

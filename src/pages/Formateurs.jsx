@@ -5,7 +5,8 @@ import { base44 } from '@/api/base44Client';
 import { businessRoleLabel } from '@/lib/roles';
 import { statusColor, statusLabel, formatDateShort } from '@/lib/format';
 import { useToast } from '@/components/ui/use-toast';
-import { Check, X, Ban, RotateCcw, StickyNote, Pencil, Award, GraduationCap } from 'lucide-react';
+import { Check, X, Ban, RotateCcw, StickyNote, Pencil, Award, GraduationCap, Trash2 } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -51,8 +52,8 @@ export default function Formateurs() {
   const profileQueryKey = ['coll', 'Profile', '{}', '-created_date', 200];
   const statusMutation = useMutation({
     mutationFn: async ({ id, status }) => {
-      const titles = { active: 'Votre compte a été activé', suspended: 'Votre compte a été suspendu', rejected: 'Votre demande a été refusée' };
-      const bodies = { active: 'Votre compte est désormais actif. Vous pouvez accéder à votre espace.', suspended: "Votre compte a été suspendu. Contactez l'organisme pour plus d'informations.", rejected: 'Votre demande de compte n\'a pas été acceptée.' };
+      const titles = { active: 'Votre compte a été activé', suspended: 'Votre compte a été suspendu', rejected: 'Votre demande a été refusée', pending: 'Votre demande est de nouveau à l\'étude' };
+      const bodies = { active: 'Votre compte est désormais actif. Vous pouvez accéder à votre espace.', suspended: "Votre compte a été suspendu. Contactez l'organisme pour plus d'informations.", rejected: 'Votre demande de compte n\'a pas été acceptée.', pending: 'Le bureau a rouvert votre demande de compte. Vous serez informé de sa décision.' };
       const res = await base44.functions.invoke('updateMemberProfile', { profile_id: id, fields: { status }, notify_title: titles[status], notify_body: bodies[status] });
       if (res?.data?.error) throw new Error(res.data.error);
       return res;
@@ -70,6 +71,17 @@ export default function Formateurs() {
     onSuccess: () => { toast({ title: 'Statut mis à jour' }); reload(); },
   });
   const act = (id, status) => statusMutation.mutate({ id, status });
+
+  // Suppression d'une demande refusée : le profil disparaît, le compte de connexion reste.
+  const remove = async (p) => {
+    try {
+      await base44.entities.Profile.delete(p.id);
+      toast({ title: 'Demande supprimée' });
+      reload();
+    } catch (e) {
+      toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
+    }
+  };
 
   const addNote = async () => {
     if (!noteText || !notesFor) return;
@@ -164,6 +176,28 @@ export default function Formateurs() {
                       )}
                       {p.status === 'suspended' && (
                         <button onClick={() => act(p.id, 'active')} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Réactiver" aria-label="Réactiver"><RotateCcw className="w-4 h-4" /></button>
+                      )}
+                      {p.status === 'rejected' && (
+                        <>
+                          <button onClick={() => act(p.id, 'pending')} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-amber-600 hover:bg-amber-50" title="Revenir sur la décision" aria-label="Revenir sur la décision"><RotateCcw className="w-4 h-4" /></button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <button className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Supprimer la demande" aria-label="Supprimer la demande"><Trash2 className="w-4 h-4" /></button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Supprimer cette demande ?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Le profil de {p.first_name} {p.last_name} sera définitivement supprimé. Son compte de connexion reste inchangé.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => remove(p)} className="bg-red-600 text-white hover:bg-red-700">Supprimer</AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </>
                       )}
                       <button onClick={() => setDiplomesFor(p)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Diplômes" aria-label="Diplômes"><Award className="w-4 h-4" /></button>
                       <button onClick={() => setF2fFor(p)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Historique F2F" aria-label="Historique F2F"><GraduationCap className="w-4 h-4" /></button>
