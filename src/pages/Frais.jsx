@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { useMyProfile } from '@/hooks/useMyProfile';
 import { useCollection } from '@/lib/useCollection';
 import { formatEUR, formatDateShort } from '@/lib/format';
 import { Button } from '@/components/ui/button';
@@ -28,7 +29,7 @@ export default function Frais() {
   const { stageId } = useParams();
   const { user } = useAuth();
   const [stage, setStage] = useState(null);
-  const [profile, setProfile] = useState(null);
+  const { profile } = useMyProfile();
   const permanentView = user?.role === 'admin' || profile?.business_role === 'permanent';
 
   const { items: tickets, reload, setItems } = useCollection(
@@ -50,10 +51,6 @@ export default function Frais() {
   const submitKey = useRef(null);
 
   useEffect(() => { base44.entities.Stage.get(stageId).then(setStage); }, [stageId]);
-  useEffect(() => {
-    if (!user) return;
-    base44.entities.Profile.filter({ created_by_id: user.id }, '-created_date', 1).then((r) => setProfile(r[0] || null));
-  }, [user]);
   useEffect(() => {
     base44.functions.invoke('getStageTeam', { stage_id: stageId }).then((r) => setRoster(r?.data?.items || [])).catch(() => setRoster([]));
   }, [stageId]);

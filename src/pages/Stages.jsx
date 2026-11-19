@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { useMyProfile } from '@/hooks/useMyProfile';
 import { isAdmin } from '@/lib/roles';
 import { effectiveOpen, autoClosed } from '@/lib/stageAccess';
 import { formatEUR, formatDateShort } from '@/lib/format';
@@ -29,17 +30,16 @@ const SUBTYPES = {
 export default function Stages() {
   const { user } = useAuth();
   const admin = isAdmin(user);
-  const [myProfile, setMyProfile] = useState(null);
+  const { profile: myProfile } = useMyProfile();
   const { items: stages, reload, setItems: setStages } = useCollection('Stage', {}, '-start_date', 100);
   const { items: lieux, reload: reloadLieux } = useCollection('Lieu', {}, '-created_date', 100);
-  const { items: team } = useCollection('StageTeam', { profile_id: myProfile?.id }, '-assigned_date', 100);
+  const { items: team } = useCollection('StageTeam', { profile_id: myProfile?.id || '__none__' }, '-assigned_date', 100);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState('stages');
 
-  useEffect(() => { if (user) base44.entities.Profile.filter({ created_by_id: user.id }, '-created_date', 1).then((r) => setMyProfile(r[0] || null)); }, [user]);
   const visibleStages = admin ? stages : stages.filter((s) => team.some((t) => t.stage_id === s.id));
 
   const create = async (data) => {

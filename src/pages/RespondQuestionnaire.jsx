@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { useAuth } from '@/lib/AuthContext';
+import { useMyProfile } from '@/hooks/useMyProfile';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,19 +11,14 @@ import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 
 export default function RespondQuestionnaire() {
   const { id } = useParams();
-  const { user } = useAuth();
+  const { profile } = useMyProfile();
   const [q, setQ] = useState(null);
-  const [profile, setProfile] = useState(null);
   const [answers, setAnswers] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => { base44.entities.Questionnaire.get(id).then(setQ); }, [id]);
-  useEffect(() => {
-    if (!user) return;
-    base44.entities.Profile.filter({ created_by_id: user.id }, '-created_date', 1).then((r) => setProfile(r[0] || null));
-  }, [user]);
 
   const set = (qid, v) => setAnswers((a) => ({ ...a, [qid]: v }));
 

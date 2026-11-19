@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useAuth } from '@/lib/AuthContext';
+import { useState } from 'react';
+import { useMyProfile } from '@/hooks/useMyProfile';
 import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -21,17 +21,11 @@ function raeStatus(date) {
 }
 
 export default function Diplomes() {
-  const { user } = useAuth();
-  const [profile, setProfile] = useState(null);
+  const { profile } = useMyProfile();
   const { items: categories } = useCollection('DiplomeCategory', { is_active: true }, 'ordre', 100);
   const { items: diplomes, reload } = useCollection('ProfileDiplome', { profile_id: profile?.id }, '-created_date', 100);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (!user) return;
-    base44.entities.Profile.filter({ created_by_id: user.id }, '-created_date', 1).then((r) => setProfile(r[0] || null));
-  }, [user]);
 
   const upload = async (file) => {
     const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });

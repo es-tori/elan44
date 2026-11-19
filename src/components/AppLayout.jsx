@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useCollection } from '@/lib/useCollection';
+import { useMyProfile } from '@/hooks/useMyProfile';
 import { Bell, LogOut, User as UserIcon, ChevronDown, FileText, Database, Lock, ShieldOff, LayoutDashboard, CalendarDays } from 'lucide-react';
 import OrgLogo from '@/components/OrgLogo';
 import MobilePageTransition from '@/components/MobilePageTransition';
@@ -48,8 +49,7 @@ export default function AppLayout() {
   const admin = isAdmin(user);
   const nav = admin ? adminNav : memberNav;
   const mobileNav = [...nav.flatMap((i) => (i.dropdown ? i.items : i)), ...commonNav];
-  const { items: myProfiles } = useCollection('Profile', { created_by_id: user?.id || '__none__' }, '-created_date', 1);
-  const myProfile = myProfiles[0];
+  const { profile: myProfile } = useMyProfile();
   const { items: unreadNotifs } = useCollection('Notification', { recipient_id: user?.id || '__none__', is_read: false }, '-created_date', 50);
   const unreadCount = unreadNotifs.length;
   const displayName = (myProfile && (myProfile.first_name || myProfile.last_name))
