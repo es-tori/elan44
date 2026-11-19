@@ -2,7 +2,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import OrgLogo from '@/components/OrgLogo';
-import { LogIn, UserPlus, GraduationCap } from 'lucide-react';
+import { LogIn, UserPlus } from 'lucide-react';
 
 export default function PublicHome() {
   const { isAuthenticated } = useAuth();
@@ -30,11 +30,8 @@ export default function PublicHome() {
             <Button asChild size="lg" className="h-12">
               <Link to="/login"><LogIn className="w-4 h-4 mr-2" />Se connecter</Link>
             </Button>
-            <Button asChild variant="outline" size="lg" className="h-12">
+            <Button asChild variant="outline" size="lg" className="h-12 text-slate-900">
               <Link to="/register"><UserPlus className="w-4 h-4 mr-2" />Créer un compte</Link>
-            </Button>
-            <Button asChild variant="outline" size="lg" className="h-12">
-              <Link to="/inscription"><GraduationCap className="w-4 h-4 mr-2" />S'inscrire à une formation</Link>
             </Button>
           </div>
         </div>
