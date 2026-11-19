@@ -8,6 +8,7 @@ import MobilePageTransition from '@/components/MobilePageTransition';
 import MobileHeader from '@/components/MobileHeader';
 import { isAdmin } from '@/lib/roles';
 
+// Navigation principale (le module GitHub a été retiré)
 const formulairesSub = [
   { to: '/formulaire-inscription', label: "Formulaires d'inscription" },
   { to: '/questionnaires', label: 'Questionnaires' },
