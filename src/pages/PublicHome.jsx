@@ -1,7 +1,8 @@
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
-import OrgLogo from '@/components/OrgLogo';
+import OrgLogo, { ELAN_LOGO_URL } from '@/components/OrgLogo';
+import { Image } from '@/components/ui/image';
 import { LogIn, UserPlus } from 'lucide-react';
 
 export default function PublicHome() {
@@ -16,11 +17,14 @@ export default function PublicHome() {
       </header>
       <main className="flex-1 max-w-5xl mx-auto w-full px-6 py-16 flex flex-col justify-center">
         <div className="text-center max-w-2xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-sm font-medium ring-1 ring-amber-200 mb-6">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" /> Formations BAFA / BAFD
-          </div>
+          <Image
+            src={ELAN_LOGO_URL}
+            alt="Élan"
+            className="w-24 h-24 rounded-full mx-auto mb-6"
+            fittingType="fit"
+          />
           <h1 className="text-4xl sm:text-5xl font-semibold text-slate-900 tracking-tight leading-tight">
-            Organisme de formation BAFA & BAFD
+            OFAC
           </h1>
           <p className="mt-5 text-lg text-slate-600 leading-relaxed">
             Élan — OFAC accompagne formateurs, directeurs et stagiaires : inscriptions,

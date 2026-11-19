@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import SolarBadge from '@/components/SolarBadge';
+export const ELAN_LOGO_URL = 'https://media.base44.com/images/public/6aaac533db1e4f3eeb19f2ef/4eefd4618_Emblemecirculairedelanbleumarine.png';
 
 let cache = undefined;
 let promise = null;
@@ -32,5 +32,5 @@ export default function OrgLogo({ className = '' }) {
   if (s?.logo_url) {
     return <img src={s.logo_url} alt="logo" className={`rounded-full object-cover shrink-0 ${className}`} />;
   }
-  return <SolarBadge className={className} />;
+  return <img src={ELAN_LOGO_URL} alt="Élan" className={`rounded-full object-cover shrink-0 ${className}`} />;
 }
