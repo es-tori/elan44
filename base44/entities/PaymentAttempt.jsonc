@@ -60,6 +60,32 @@
     },
     "installment_plan_id": {
       "type": "string"
+    },
+    "ignored": {
+      "type": "boolean",
+      "default": false,
+      "description": "Transaction v\u00e9rifi\u00e9e par le bureau et volontairement \u00e9cart\u00e9e : elle sort de la liste des anomalies mais reste conserv\u00e9e et exclue des totaux."
+    },
+    "ignored_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ignored_by": {
+      "type": "string"
+    },
+    "original_inscription_id": {
+      "type": "string",
+      "description": "Dossier initialement rattach\u00e9 avant r\u00e9association manuelle par le bureau."
+    },
+    "reassigned_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reassigned_by": {
+      "type": "string"
+    },
+    "review_note": {
+      "type": "string"
     }
   },
   "required": [

@@ -66,7 +66,9 @@ export function buildLedger({ attempts = [], inscriptions = [], stages = [], mod
 
   const inMode = rows.filter((r) => mode === 'all' || r.mode === mode);
   const counted = inMode.filter((r) => !r.anomaly);
-  const anomalies = inMode.filter((r) => r.anomaly);
+  // Une transaction vérifiée par le bureau et volontairement ignorée reste conservée
+  // et exclue des totaux, mais ne réapparaît plus dans la liste des anomalies.
+  const anomalies = inMode.filter((r) => r.anomaly && !r.attempt.ignored);
 
   const succeeded = counted.filter((r) => r.attempt.status === 'succeeded');
   const pending = counted.filter((r) => OPEN_STATUSES.includes(r.attempt.status));

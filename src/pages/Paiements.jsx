@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { formatEUR, formatDateShort } from '@/lib/format';
 import { downloadCSV, downloadPDF } from '@/lib/exports';
-import { Download, AlertTriangle } from 'lucide-react';
+import { Download, AlertTriangle, ChevronRight } from 'lucide-react';
 import { usePaymentLedger } from '@/hooks/usePaymentLedger';
 import { ANOMALY_LABEL } from '@/lib/paymentLedger';
+import { useToast } from '@/components/ui/use-toast';
+import TransactionDetailDialog from '@/components/paiements/TransactionDetailDialog';
 
 const STATUS_COLOR = {
   succeeded: 'bg-green-100 text-green-700',
@@ -20,9 +22,11 @@ const STATUS_LABEL = {
 const FILTERS = [['all', 'Tous'], ['succeeded', 'Réussis'], ['pending', 'En cours'], ['failed', 'Échoués']];
 
 export default function Paiements() {
-  const { counted, anomalies, totals, dossiers, anomalyTotals, loading } = usePaymentLedger('live');
+  const { counted, anomalies, totals, dossiers, anomalyTotals, loading, reload } = usePaymentLedger('live');
+  const { toast } = useToast();
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('all');
+  const [selectedAnomaly, setSelectedAnomaly] = useState(null);
 
   const display = useMemo(
     () => counted.map((r) => ({
@@ -83,24 +87,31 @@ export default function Paiements() {
           </div>
           <ul className="divide-y divide-slate-100 text-sm">
             {anomalies.map((r) => (
-              <li key={r.attempt.id} className="px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="text-slate-900 font-medium">{ANOMALY_LABEL[r.anomaly]}</div>
-                  <div className="text-xs text-slate-500">
-                    {formatDateShort(r.attempt.created_date)} · {r.inscription?.reference || r.attempt.inscription_id?.slice(0, 8) || '—'}
+              <li key={r.attempt.id}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedAnomaly(r)}
+                  className="w-full text-left px-5 py-3 flex flex-wrap items-center justify-between gap-2 hover:bg-amber-50/60 transition-colors"
+                >
+                  <div>
+                    <div className="text-slate-900 font-medium">{ANOMALY_LABEL[r.anomaly]}</div>
+                    <div className="text-xs text-slate-500">
+                      {formatDateShort(r.attempt.created_date)} · {r.inscription?.reference || r.attempt.inscription_id?.slice(0, 8) || '—'}
+                    </div>
                   </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="tabular-nums text-slate-900">{formatEUR(r.attempt.amount)}</span>
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_COLOR[r.attempt.status] || 'bg-slate-100 text-slate-500'}`}>
-                    {STATUS_LABEL[r.attempt.status] || r.attempt.status}
-                  </span>
-                </div>
+                  <div className="flex items-center gap-3">
+                    <span className="tabular-nums text-slate-900">{formatEUR(r.attempt.amount)}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_COLOR[r.attempt.status] || 'bg-slate-100 text-slate-500'}`}>
+                      {STATUS_LABEL[r.attempt.status] || r.attempt.status}
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-slate-400" />
+                  </div>
+                </button>
               </li>
             ))}
           </ul>
           <p className="px-5 py-2 text-xs text-slate-500 border-t border-slate-100">
-            Ces enregistrements sont conservés, exclus des totaux et signalés uniquement pour vérification.
+            Ces enregistrements sont conservés, exclus des totaux et signalés uniquement pour vérification. Touchez une transaction pour la détailler, l’associer à un dossier ou l’ignorer.
           </p>
         </div>
       )}
@@ -156,6 +167,18 @@ export default function Paiements() {
         ))}
         {rowsFiltered.length === 0 && <div className="text-center text-slate-400 py-10">{loading ? 'Chargement…' : 'Aucune transaction.'}</div>}
       </div>
+
+      {selectedAnomaly && (
+        <TransactionDetailDialog
+          row={selectedAnomaly}
+          onClose={() => setSelectedAnomaly(null)}
+          onDone={(message) => {
+            setSelectedAnomaly(null);
+            reload();
+            toast({ title: message });
+          }}
+        />
+      )}
     </div>
   );
 }
