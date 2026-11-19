@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { requireActiveMember } from '../../shared/authGuard.js';
 import { sendGmail } from '../../shared/gmailSend.js';
+import { errorResponse } from '../../shared/publicError.js';
 import { CATEGORIES, verifyStoredProof } from '../../shared/fraisProof.js';
 import { notifyPermanents, euro } from '../../shared/fraisNotify.js';
 
@@ -219,6 +220,6 @@ export default async function (req) {
 
     return fail(400, 'Action inconnue');
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return errorResponse(error, 'stageFrais');
   }
 }

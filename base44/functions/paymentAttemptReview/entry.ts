@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { errorResponse } from '../../shared/publicError.js';
 
 const ACTIONS = ['associate', 'ignore'];
 
@@ -66,6 +67,6 @@ export default async function (req) {
 
     return Response.json({ ok: true, attempt: updated });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return errorResponse(error, 'paymentAttemptReview');
   }
 }

@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { requireActiveMember } from '../../shared/authGuard.js';
 import { checkRateLimit } from '../../shared/rateLimit.js';
+import { errorResponse } from '../../shared/publicError.js';
 
 const AGREEMENT = "J'ai lu et j'accepte le contenu de ce document, et je le signe électroniquement en mon nom.";
 
@@ -64,6 +65,6 @@ export default async function (req) {
     });
     return Response.json({ ok: true, signature_id: sig.id, signed_at: sig.signed_at });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: error.status || 500 });
+    return errorResponse(error, 'signDocument');
   }
 }

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+import { errorResponse } from '../../shared/publicError.js';
 
 export default async function (req) {
   try {
@@ -41,6 +42,6 @@ export default async function (req) {
 
     return Response.json({ ok: true, profile: { id: updated.id, status: updated.status } });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return errorResponse(error, 'updateMemberProfile');
   }
 }

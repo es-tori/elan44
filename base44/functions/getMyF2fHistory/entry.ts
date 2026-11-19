@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { errorResponse } from '../../shared/publicError.js';
 
 export default async function(req) {
   try {
@@ -56,6 +57,6 @@ export default async function(req) {
 
     return Response.json({ items });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return errorResponse(error, 'getMyF2fHistory');
   }
 }

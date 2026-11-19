@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { errorResponse } from '../../shared/publicError.js';
 
 const FREQ_MS = {
   hourly: 60 * 60 * 1000,
@@ -119,6 +120,6 @@ export default async function (req) {
       return Response.json({ error: syncError.message }, { status: 502 });
     }
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return errorResponse(error, 'githubSyncPrs');
   }
 }

@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { sendGmail } from '../../shared/gmailSend.js';
 import { verifyStoredProof } from '../../shared/fraisProof.js';
+import { errorResponse } from '../../shared/publicError.js';
 import { notifyPermanents, euro, frenchDate } from '../../shared/fraisNotify.js';
 
 const fail = (status, message) => Response.json({ error: message }, { status });
@@ -203,6 +204,6 @@ export default async function (req) {
 
     return fail(400, 'Action inconnue');
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return errorResponse(error, 'stageFraisJustificatif');
   }
 }

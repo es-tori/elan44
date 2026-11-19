@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.57';
 import { createStageInscription } from '../../shared/stageRegistration.js';
 import { checkRateLimit, getClientIp } from '../../shared/rateLimit.js';
+import { errorResponse } from '../../shared/publicError.js';
 
 export default async function (req) {
   try {
@@ -150,6 +151,6 @@ export default async function (req) {
 
     return Response.json({ error: 'action inconnue' }, { status: 400 });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: error.status || 500 });
+    return errorResponse(error, 'publicInscription');
   }
 }

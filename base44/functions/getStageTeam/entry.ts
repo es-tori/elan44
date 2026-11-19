@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { requireActiveMember } from '../../shared/authGuard.js';
+import { errorResponse } from '../../shared/publicError.js';
 
 /**
  * Returns the roster of a stage (team_id, profile_id, role, first_name, last_name).
@@ -54,6 +55,6 @@ export default async function (req) {
       }),
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: error.status || 500 });
+    return errorResponse(error, 'getStageTeam');
   }
 }

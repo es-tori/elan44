@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { errorResponse } from '../../shared/publicError.js';
 import { sendGmail } from '../../shared/gmailSend.js';
 import { loadTemplate, renderTemplate, buildVars, DEFAULT_TEMPLATES } from '../../shared/inscriptionEmails.js';
 import { resolveAppOrigin } from '../../shared/appOrigin.js';
@@ -107,6 +108,6 @@ export default async function (req) {
 
     return Response.json({ ok: true, status, relance, invoice });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return errorResponse(error, 'inscriptionActions');
   }
 }

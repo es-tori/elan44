@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { requireActiveMember } from '../../shared/authGuard.js';
+import { errorResponse } from '../../shared/publicError.js';
 
 const SELF_FIELDS = ['first_name', 'last_name', 'phone', 'parcours', 'avatar_url', 'civility'];
 const SELF_ROLES = ['formateur', 'directeur'];
@@ -39,6 +40,6 @@ export default async function (req) {
     });
     return Response.json({ ok: true, profile: created });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: error.status || 500 });
+    return errorResponse(error, 'updateMyProfile');
   }
 }

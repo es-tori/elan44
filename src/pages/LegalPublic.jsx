@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import ReactMarkdown from 'react-markdown';
 import OrgLogo from '@/components/OrgLogo';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 
 const TITLES = {
   'mentions-legales': 'Mentions légales',
@@ -37,6 +38,10 @@ export default function LegalPublic() {
     })();
   }, [slug]);
 
+  // Le contenu stocké n'est jamais injecté brut : il passe par une liste
+  // blanche de balises (script, style, iframe et attributs on* supprimés).
+  const safeHtml = useMemo(() => (isHtml(content) ? sanitizeHtml(content) : ''), [content]);
+
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="h-16 px-6 flex items-center gap-2.5 border-b border-slate-200 bg-white pt-[calc(env(safe-area-inset-top))]">
@@ -47,7 +52,7 @@ export default function LegalPublic() {
         {loading ? <p className="text-slate-400 mt-6">Chargement…</p> : content ? (
           <div className={CONTENT_CLASSES}>
             {isHtml(content) ? (
-              <div dangerouslySetInnerHTML={{ __html: content }} />
+              <div dangerouslySetInnerHTML={{ __html: safeHtml }} />
             ) : (
               <ReactMarkdown>{content}</ReactMarkdown>
             )}

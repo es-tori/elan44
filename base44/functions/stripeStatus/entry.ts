@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { secrets } from 'base44:runtime';
+import { errorResponse } from '../../shared/publicError.js';
 
 export default async function (req) {
   try {
@@ -26,6 +27,6 @@ export default async function (req) {
       charges_enabled: !!data.charges_enabled,
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return errorResponse(error, 'stripeStatus');
   }
 }

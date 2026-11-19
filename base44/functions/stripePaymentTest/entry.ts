@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
 import { secrets } from 'base44:runtime';
 import { resolveAppOrigin } from '../../shared/appOrigin.js';
+import { errorResponse } from '../../shared/publicError.js';
 import {
   handleStripeEvent, verifyStripeEvent,
   splitAmount, calculateInstallmentDates,
@@ -337,6 +338,6 @@ export default async function (req) {
 
     return Response.json({ error: 'action inconnue' }, { status: 400 });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return errorResponse(error, 'stripePaymentTest');
   }
 }

@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { requireActiveMember } from '../../shared/authGuard.js';
+import { errorResponse } from '../../shared/publicError.js';
 
 const text = (value, max = 300) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 const notFound = (e) => (e.status === 404 ? null : Promise.reject(e));
@@ -107,6 +108,6 @@ export default async function (req) {
 
     return Response.json({ error: 'Action inconnue' }, { status: 400 });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: error.status || 500 });
+    return errorResponse(error, 'memberRecords');
   }
 }
