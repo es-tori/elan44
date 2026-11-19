@@ -8,6 +8,7 @@ import {
   STRIPE_API, API_VERSION, CONSENT_VERSION, CONSENT_TEXT, CARD3X_READY,
 } from '../../shared/stripeHandlers.js';
 import { checkRateLimit, getClientIp } from '../../shared/rateLimit.js';
+import { sendPaidInvoice } from '../../shared/invoice.js';
 
 export default async function (req) {
   try {
@@ -25,8 +26,13 @@ export default async function (req) {
       const svc = base44.asServiceRole;
       const key = secrets.get('STRIPE_SECRET_KEY');
 
+      // Facture acquittée : envoyée dès que le dossier est entièrement réglé
+      const onPaid = async (inscriptionId) => {
+        await sendPaidInvoice({ svc, inscriptionId, trigger: 'paiement' });
+      };
+
       // Fix 4: return 500 if handler signals failure (so Stripe retries and resumes missing schedule)
-      const result = await handleStripeEvent({ svc, fetchFn: fetch, key }, event);
+      const result = await handleStripeEvent({ svc, fetchFn: fetch, key, onPaid }, event);
       if (!result.ok) {
         return Response.json({ error: result.error }, { status: 500 });
       }

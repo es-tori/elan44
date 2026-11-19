@@ -1,0 +1,110 @@
+{
+  "name": "Invoice",
+  "type": "object",
+  "properties": {
+    "inscription_id": {
+      "type": "string"
+    },
+    "number": {
+      "type": "string",
+      "description": "Num\u00e9ro de facture, stable pour un dossier donn\u00e9 (FA-AAAA-0001)."
+    },
+    "issued_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "paid_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "recipient_name": {
+      "type": "string"
+    },
+    "recipient_email": {
+      "type": "string",
+      "format": "email"
+    },
+    "stage_code": {
+      "type": "string"
+    },
+    "stage_label": {
+      "type": "string"
+    },
+    "stage_start": {
+      "type": "string",
+      "format": "date"
+    },
+    "stage_end": {
+      "type": "string",
+      "format": "date"
+    },
+    "payment_method": {
+      "type": "string"
+    },
+    "payment_method_label": {
+      "type": "string"
+    },
+    "amount_total": {
+      "type": "number",
+      "default": 0
+    },
+    "amount_paid": {
+      "type": "number",
+      "default": 0
+    },
+    "currency": {
+      "type": "string",
+      "default": "EUR"
+    },
+    "revision": {
+      "type": "number",
+      "default": 1
+    },
+    "sent_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sent_to": {
+      "type": "string"
+    },
+    "sent_amount": {
+      "type": "number"
+    },
+    "send_count": {
+      "type": "number",
+      "default": 0
+    },
+    "last_error": {
+      "type": "string"
+    },
+    "trigger": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "inscription_id",
+    "number"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

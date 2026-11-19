@@ -159,6 +159,12 @@ async function recalcAmountPaid(svc, insId) {
   return newPaid;
 }
 
+// Facture acquittée : prévient le module appelant sans jamais faire échouer le webhook
+async function notifyPaid(deps, insId) {
+  if (!deps || typeof deps.onPaid !== 'function' || !insId) return;
+  try { await deps.onPaid(insId); } catch (e) { /* un e-mail ne doit pas casser le webhook */ }
+}
+
 // Fix 5: Find plan by subscription ID, with metadata fallback
 async function findPlanBySubscription(deps, subscriptionId) {
   const { svc, fetchFn, key } = deps;
@@ -237,6 +243,7 @@ async function handleStripeEvent(deps, event) {
 
     // Fix 9: Idempotent recalculation (crash-safe)
     await recalcAmountPaid(svc, insId);
+    await notifyPaid(deps, insId);
 
     await svc.entities.AuditLog.create({
       actor_id: 'stripe', action: 'payment.succeeded',
@@ -332,6 +339,7 @@ async function handleStripeEvent(deps, event) {
     });
 
     await recalcAmountPaid(svc, insId);
+    await notifyPaid(deps, insId);
 
     await svc.entities.AuditLog.create({
       actor_id: 'stripe', action: 'payment.succeeded',
@@ -427,6 +435,7 @@ async function handleStripeEvent(deps, event) {
     });
 
     await recalcAmountPaid(svc, plan.inscription_id);
+    await notifyPaid(deps, plan.inscription_id);
 
     await svc.entities.AuditLog.create({
       actor_id: 'stripe', action: 'installment.paid',
