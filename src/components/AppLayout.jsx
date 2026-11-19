@@ -23,7 +23,6 @@ const adminNav = [
   { to: '/finances', label: 'Finances' },
   { to: '/lieux', label: 'Lieux' },
   { dropdown: true, label: 'Formulaires', items: formulairesSub },
-  { to: '/github', label: 'GitHub' },
   { to: '/parametres', label: 'Paramètres' },
 ];
 const memberNav = [
@@ -62,7 +61,7 @@ export default function AppLayout() {
 
   const location = useLocation();
   const path = location.pathname;
-  const ADMIN_PATHS = ['/inscriptions','/formateurs','/f2f','/classeurs','/finances','/lieux','/documents','/moyens-paiement','/pages-legales','/journal','/corbeille','/rgpd','/comptes','/formulaire-inscription','/identite','/taches','/parametres','/github'];
+  const ADMIN_PATHS = ['/inscriptions','/formateurs','/f2f','/classeurs','/finances','/lieux','/documents','/moyens-paiement','/pages-legales','/journal','/corbeille','/rgpd','/comptes','/formulaire-inscription','/identite','/taches','/parametres'];
   const adminOnly = !admin && ADMIN_PATHS.some((p) => path === p || path.startsWith(p + '/'));
   const memberStatus = myProfile?.status;
   const blocked = !admin && (memberStatus === 'suspended' || memberStatus === 'rejected');

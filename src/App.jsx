@@ -48,7 +48,6 @@ const Identite = lazy(() => import('@/pages/Identite'));
 const Taches = lazy(() => import('@/pages/Taches'));
 const Finances = lazy(() => import('@/pages/Finances'));
 const Parametres = lazy(() => import('@/pages/Parametres'));
-const GithubSync = lazy(() => import('@/pages/GithubSync'));
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -116,7 +115,6 @@ const AuthenticatedApp = () => {
           <Route path="/taches" element={<Taches />} />
           <Route path="/finances" element={<Finances />} />
           <Route path="/parametres" element={<Parametres />} />
-          <Route path="/github" element={<GithubSync />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/profil" element={<MyProfile />} />
         </Route>
