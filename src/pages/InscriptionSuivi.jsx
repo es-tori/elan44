@@ -28,6 +28,7 @@ export default function InscriptionSuivi() {
         action: 'public_create_session',
         reference: data.dossier.reference,
         email,
+        access_token: data.access_token,
       });
       if (res.data?.url) { window.location.href = res.data.url; return; }
       setError(res.data?.error || 'Paiement indisponible');
@@ -48,7 +49,7 @@ export default function InscriptionSuivi() {
           window.localStorage.setItem(`elan_suivi_${res.data.dossier.reference}`, res.data.access_token);
         }
         try {
-          const payRes = await base44.functions.invoke('stripePayment', { action: 'public_status', reference, email });
+          const payRes = await base44.functions.invoke('stripePayment', { action: 'public_status', reference, email, access_token: res.data.access_token });
           setPayStatus(payRes.data);
         } catch (e) { /* ignore */ }
       } else setError(res.data?.error || 'Dossier introuvable');

@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { requireActiveMember } from '../../shared/authGuard.js';
+import { checkRateLimit } from '../../shared/rateLimit.js';
 
 const AGREEMENT = "J'ai lu et j'accepte le contenu de ce document, et je le signe électroniquement en mon nom.";
 
@@ -8,17 +9,29 @@ export default async function (req) {
     const base44 = createClientFromRequest(req);
     const { user, profile } = await requireActiveMember(base44);
     if (!profile) return Response.json({ error: 'Profil introuvable' }, { status: 404 });
+    // Un compte auto-créé reste en attente de validation : il ne peut pas signer.
+    if (user.role !== 'admin' && profile.status === 'pending') {
+      return Response.json({ error: "Compte en attente de validation par le bureau." }, { status: 403 });
+    }
 
     const body = await req.json().catch(() => ({}));
     const { version_id, signature_url } = body || {};
     if (!version_id || typeof signature_url !== 'string' || !signature_url) {
       return Response.json({ error: 'Paramètres invalides' }, { status: 400 });
     }
-    if (signature_url.length > 500000) {
+    // Le tracé est une image PNG : au-delà de 200 Ko c'est un envoi abusif.
+    if (!signature_url.startsWith('data:image/')) {
+      return Response.json({ error: 'Signature invalide' }, { status: 400 });
+    }
+    if (signature_url.length > 200000) {
       return Response.json({ error: 'Signature trop volumineuse' }, { status: 400 });
     }
 
     const svc = base44.asServiceRole;
+    const quota = await checkRateLimit(svc, user.id, 'sign_document', 20, 60 * 60 * 1000);
+    if (!quota.allowed) {
+      return Response.json({ error: 'Trop de signatures envoyées. Réessayez plus tard.' }, { status: 429 });
+    }
     const version = await svc.entities.SignatureDocumentVersion.get(version_id).catch(() => null);
     if (!version) return Response.json({ error: 'Version introuvable' }, { status: 404 });
     const doc = await svc.entities.SignatureDocument.get(version.document_id).catch(() => null);

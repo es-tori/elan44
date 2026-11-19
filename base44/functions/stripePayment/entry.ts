@@ -60,6 +60,10 @@ export default async function (req) {
         );
         ins = list[0];
         if (!ins) return Response.json({ error: 'Dossier introuvable' }, { status: 404 });
+        // La référence + l'e-mail ne suffisent pas : il faut le jeton du lien de suivi.
+        if (!ins.access_token || String(body.access_token || '') !== ins.access_token) {
+          return Response.json({ error: 'Lien de suivi requis : ouvrez le lien reçu par email.' }, { status: 403 });
+        }
       } else {
         const user = await base44.auth.me();
         if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
@@ -302,6 +306,10 @@ export default async function (req) {
       );
       const ins = list[0];
       if (!ins) return Response.json({ error: 'Dossier introuvable' }, { status: 404 });
+      // Le jeton du lien de suivi est exigé, comme pour la consultation du dossier.
+      if (!ins.access_token || String(body.access_token || '') !== ins.access_token) {
+        return Response.json({ error: 'Lien de suivi requis : ouvrez le lien reçu par email.' }, { status: 403 });
+      }
       const attempts = await base44.asServiceRole.entities.PaymentAttempt.filter(
         { inscription_id: ins.id }, '-created_date', 10
       );
