@@ -62,7 +62,7 @@ export default function InscriptionSuivi() {
   const remaining = data ? (data.dossier.contract_amount || 0) - (data.dossier.amount_paid || 0) : 0;
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="palette-light min-h-screen bg-slate-50">
       <header className="h-16 px-6 flex items-center gap-2.5 border-b border-slate-200 bg-white pt-[calc(env(safe-area-inset-top))]">
         <Link to="/" className="flex items-center gap-2.5"><OrgLogo className="w-9 h-9" /><span className="font-semibold text-slate-900 text-lg">OFAC</span></Link>
       </header>
