@@ -39,7 +39,7 @@ export default function MyProfile() {
   useEffect(() => {
     (async () => {
       try {
-        const list = await base44.entities.Profile.filter({ owner_user_id: user.id }, '-created_date', 1);
+        const list = await base44.entities.Profile.filter({ $or: [{ owner_user_id: user.id }, { created_by_id: user.id }] }, '-created_date', 1);
         setProfile(list[0] || null);
       } catch (e) {
         /* ignore */
