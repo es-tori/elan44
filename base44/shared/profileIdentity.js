@@ -18,9 +18,12 @@ export function rankProfiles(list) {
 
 /**
  * Profil appartenant réellement au compte `user`.
- * Les fiches historiques sans propriétaire sont rapprochées par email puis
- * rattachées définitivement ; une fiche déjà rattachée à un autre compte n'est
- * jamais reprise.
+ * Une fiche sans propriétaire n'est reprise que si elle est encore une simple
+ * demande « en attente » : le bureau doit de toute façon la valider, donc ce
+ * rattachement n'ouvre aucun droit. Une fiche déjà validée (active, suspendue ou
+ * refusée) n'est jamais reprise sur la seule égalité d'e-mail : sinon un tiers
+ * inscrit avec l'adresse d'un membre endosserait son identité. Ces fiches
+ * restent réservées au bureau, qui seul peut les rattacher à un compte.
  */
 export async function findOwnProfile(svc, user) {
   if (!user?.id) return null;
@@ -29,7 +32,8 @@ export async function findOwnProfile(svc, user) {
   let list = await read({ owner_user_id: user.id });
 
   if (!list.length && user.email) {
-    const orphans = (await read({ email: user.email })).filter((p) => !p.owner_user_id);
+    const orphans = (await read({ email: user.email }))
+      .filter((p) => !p.owner_user_id && p.status === 'pending');
     if (orphans.length) {
       await Promise.allSettled(orphans.map((p) => svc.entities.Profile.update(p.id, { owner_user_id: user.id })));
       list = orphans;

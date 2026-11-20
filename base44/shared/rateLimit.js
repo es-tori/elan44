@@ -24,17 +24,24 @@ export async function checkRateLimit(svc, ip, action, max, windowMs) {
   const bucketKey = bucketStart.toISOString();
   const key = `${ip}:${action}:${bucketKey}`;
 
+  const listOf = (res) => (Array.isArray(res) ? res : res?.items || []);
+
   try {
-    const list = await svc.entities.RateLimit.filter({ key }, '-created_date', 1);
-    const rec = list[0];
-    if (!rec) {
-      await svc.entities.RateLimit.create({ key, count: 1, window_start: bucketKey });
-      return { allowed: 1 <= max, count: 1 };
+    const existing = listOf(await svc.entities.RateLimit.filter({ key }, '-created_date', 1));
+    if (!existing.length) {
+      // Compteur de la fenêtre. Deux appels simultanés peuvent en créer deux :
+      // l'incrément porte alors sur les deux et on retient la valeur la plus
+      // élevée, jamais la plus basse.
+      await svc.entities.RateLimit.create({ key, count: 0, window_start: bucketKey }).catch(() => null);
     }
-    const newCount = (rec.count || 0) + 1;
-    if (newCount > max) return { allowed: false, count: rec.count || 0 };
-    await svc.entities.RateLimit.update(rec.id, { count: newCount });
-    return { allowed: true, count: newCount };
+    // Incrément atomique ($inc) : la base applique +1 sans lecture préalable,
+    // donc des requêtes simultanées ne peuvent plus lire la même valeur puis
+    // s'écraser mutuellement.
+    await svc.entities.RateLimit.updateMany({ key }, { $inc: { count: 1 } });
+
+    const records = listOf(await svc.entities.RateLimit.filter({ key }, '-created_date', 10));
+    const count = records.reduce((m, r) => Math.max(m, Number(r.count || 0)), 0);
+    return { allowed: count <= max, count };
   } catch (e) {
     return { allowed: true, count: 0 };
   }
