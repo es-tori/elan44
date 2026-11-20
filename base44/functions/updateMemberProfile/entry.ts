@@ -14,7 +14,26 @@ export default async function (req) {
       return Response.json({ error: 'Paramètres invalides' }, { status: 400 });
     }
 
-    const updated = await base44.entities.Profile.update(profile_id, fields);
+    // Champs modifiables depuis la fiche. L'appartenance du profil
+    // (owner_user_id), l'identifiant et les marqueurs d'audit ne sont jamais
+    // acceptés depuis l'appelant : sinon une fiche pourrait être réattribuée à
+    // un autre compte.
+    const EDITABLE = ['first_name', 'last_name', 'email', 'phone', 'civility', 'business_role', 'status', 'parcours', 'avatar_url', 'change_password_required'];
+    const clean = {};
+    for (const k of EDITABLE) {
+      if (fields[k] !== undefined) clean[k] = fields[k];
+    }
+    if (!Object.keys(clean).length) {
+      return Response.json({ error: 'Aucun champ modifiable fourni' }, { status: 400 });
+    }
+    if (clean.status !== undefined && !['pending', 'active', 'rejected', 'suspended'].includes(clean.status)) {
+      return Response.json({ error: 'Statut invalide' }, { status: 400 });
+    }
+    if (clean.business_role !== undefined && !['formateur', 'directeur', 'permanent'].includes(clean.business_role)) {
+      return Response.json({ error: 'Rôle invalide' }, { status: 400 });
+    }
+
+    const updated = await base44.entities.Profile.update(profile_id, clean);
 
     const recipientId = updated.owner_user_id || null;
     const shouldNotify = !!notify_title && (!!recipientId || !!updated.email);

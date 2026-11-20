@@ -13,22 +13,42 @@ export default async function(req) {
 
     const del = base44.asServiceRole.entities;
 
-    // Hard-delete user-owned PII records (run in parallel batches)
-    await Promise.allSettled([
+    // Effacement des données personnelles. Les enregistrements créés par le
+    // serveur ou par le bureau n'ont pas le compte comme auteur : ils sont donc
+    // retrouvés par leur propriétaire (owner_user_id), par la fiche ou par
+    // l'adresse email, sinon ils survivraient à la suppression du compte.
+    const deletions = [
+      del.ProfileDiplome.deleteMany({ owner_user_id: user.id }),
       del.ProfileDiplome.deleteMany({ created_by_id: user.id }),
       del.QuestionnaireResponse.deleteMany({ created_by_id: user.id }),
       del.ConsentEvent.deleteMany({ created_by_id: user.id }),
+      del.ConsentEvent.deleteMany({ person_email: user.email }),
       del.DocumentSignature.deleteMany({ created_by_id: user.id }),
+      del.Notification.deleteMany({ recipient_id: user.id }),
       del.Notification.deleteMany({ created_by_id: user.id }),
-    ]);
+      // Notes de frais non validées : les frais déjà validés restent la trace
+      // comptable du stage, mais ne portent plus le nom du compte supprimé.
+      del.StageFrais.deleteMany({
+        owner_user_id: user.id,
+        status: { $in: ['a_verifier', 'refuse', 'remplacement_demande'] },
+      }),
+    ];
 
     if (profileId) {
-      await Promise.allSettled([
+      deletions.push(
         del.ProfileDiplome.deleteMany({ profile_id: profileId }),
+        del.QuestionnaireResponse.deleteMany({ profile_id: profileId }),
+        del.DocumentSignature.deleteMany({ member_id: profileId }),
+        del.StageFraisAvance.deleteMany({ payeur_id: profileId }),
         del.F2fParticipant.deleteMany({ profile_id: profileId }),
         del.StageTeam.deleteMany({ profile_id: profileId }),
         del.ProfileInternalNote.deleteMany({ profile_id: profileId }),
-      ]);
+      );
+    }
+
+    await Promise.allSettled(deletions);
+
+    if (profileId) {
       // Anonymise PII on the profile record (kept for referential integrity)
       await del.Profile.update(profileId, {
         first_name: 'Compte',

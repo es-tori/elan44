@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { findOwnProfile } from '../../shared/profileIdentity.js';
+import { errorResponse } from '../../shared/publicError.js';
 
 // Garantit qu'un compte possède toujours exactement une fiche qui lui
 // appartient (owner_user_id). Un membre sans fiche reçoit une demande « en
@@ -27,6 +28,6 @@ export default async function (req) {
     });
     return Response.json({ created: true, profile: created });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return errorResponse(error, 'ensureMyProfile');
   }
 }
