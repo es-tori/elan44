@@ -13,7 +13,7 @@ import { CreditCard, FileText, ShieldCheck, ScrollText, Trash2, Users, Wallet, I
 
 const PREFS = [
   { to: '/moyens-paiement', icon: CreditCard, label: 'Moyens de paiement', desc: 'Activer et configurer les règlements' },
-  { to: '/pages-legales', icon: FileText, label: 'Pages légales', desc: 'Mentions, confidentialité, règlement' },
+  { to: '/pages-legales', icon: FileText, label: 'Pages légales', desc: 'Mentions, confidentialité, cookies' },
   { to: '/rgpd', icon: ShieldCheck, label: 'Conformité & RGPD', desc: 'Registres, demandes, incidents' },
   { to: '/comptes', icon: Users, label: 'Comptes & droits', desc: 'Inviter et gérer les administrateurs' },
   { to: '/taches', icon: Wallet, label: 'Tâches & conservation', desc: 'Tâches de fond et rétention' },

@@ -17,8 +17,6 @@ const SLUGS = [
   { slug: 'confidentialite', title: 'Politique de confidentialité' },
   { slug: 'cookies', title: 'Cookies & traceurs' },
   { slug: 'conditions', title: "Conditions d'utilisation" },
-  { slug: 'conditions-formation', title: 'Conditions de formation' },
-  { slug: 'reglement', title: 'Règlement intérieur' },
 ];
 
 export default function LegalPages() {

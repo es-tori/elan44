@@ -10,8 +10,6 @@ const TITLES = {
   'confidentialite': 'Politique de confidentialité',
   'cookies': 'Cookies & traceurs',
   'conditions': "Conditions d'utilisation",
-  'conditions-formation': 'Conditions de formation',
-  'reglement': 'Règlement intérieur',
 };
 
 const isHtml = (value) => /<\/?[a-z][\s\S]*>/i.test(value);
