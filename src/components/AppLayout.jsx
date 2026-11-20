@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { base44 } from '@/api/base44Client';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useCollection } from '@/lib/useCollection';
@@ -49,7 +50,16 @@ export default function AppLayout() {
   const admin = isAdmin(user);
   const nav = admin ? adminNav : memberNav;
   const mobileNav = [...nav.flatMap((i) => (i.dropdown ? i.items : i)), ...commonNav];
-  const { profile: myProfile } = useMyProfile();
+  const { profile: myProfile, loading: profileLoading } = useMyProfile();
+
+  // Un compte tout juste créé n'a pas encore de profil : sa demande est créée
+  // automatiquement pour apparaître dans « Formateurs » (en attente).
+  const requestEnsured = useRef(false);
+  useEffect(() => {
+    if (admin || profileLoading || myProfile || requestEnsured.current) return;
+    requestEnsured.current = true;
+    base44.functions.invoke('ensureMyProfile', {}).catch(() => {});
+  }, [admin, profileLoading, myProfile]);
   const { items: unreadNotifs } = useCollection('Notification', { recipient_id: user?.id || '__none__', is_read: false }, '-created_date', 50);
   const unreadCount = unreadNotifs.length;
   const displayName = (myProfile && (myProfile.first_name || myProfile.last_name))

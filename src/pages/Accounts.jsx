@@ -12,6 +12,9 @@ import { UserPlus } from 'lucide-react';
 
 export default function Accounts() {
   const { items, reload } = useCollection('User', {}, '-created_date', 200);
+  // Seuls les comptes du bureau sont gérés ici ; les formateurs et directeurs
+  // sont gérés dans « Formateurs ».
+  const admins = items.filter((u) => u.role === 'admin');
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('');
@@ -34,7 +37,7 @@ export default function Accounts() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <div><h1 className="text-2xl font-semibold text-slate-900">Comptes du bureau</h1><p className="text-slate-500 mt-1">Invitez et gérez les comptes administrateurs.</p></div>
+        <div><h1 className="text-2xl font-semibold text-slate-900">Comptes du bureau</h1><p className="text-slate-500 mt-1">Invitez et gérez les comptes du bureau. Les formateurs et directeurs se gèrent dans « Formateurs ».</p></div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild><Button><UserPlus className="w-4 h-4 mr-2" />Inviter</Button></DialogTrigger>
           <DialogContent><DialogHeader><DialogTitle>Inviter un compte bureau</DialogTitle></DialogHeader>
@@ -52,7 +55,7 @@ export default function Accounts() {
               <tr><th className="text-left font-medium px-5 py-2.5">Nom</th><th className="text-left font-medium px-5 py-2.5">Email</th><th className="text-left font-medium px-5 py-2.5">Rôle</th><th className="text-left font-medium px-5 py-2.5">Créé le</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {items.map((u) => (
+              {admins.map((u) => (
                 <tr key={u.id} className="hover:bg-slate-50">
                   <td className="px-5 py-3 font-medium text-slate-900">{u.full_name || '—'}</td>
                   <td className="px-5 py-3 text-slate-600">{u.email}</td>
@@ -60,14 +63,14 @@ export default function Accounts() {
                   <td className="px-5 py-3 text-slate-600 tabular-nums">{formatDateShort(u.created_date)}</td>
                 </tr>
               ))}
-              {items.length === 0 && <tr><td colSpan={4} className="px-5 py-10 text-center text-slate-400">Aucun compte.</td></tr>}
+              {admins.length === 0 && <tr><td colSpan={4} className="px-5 py-10 text-center text-slate-400">Aucun compte.</td></tr>}
             </tbody>
           </table>
         </div>
       </div>
 
       <div className="md:hidden space-y-3">
-        {items.map((u) => (
+        {admins.map((u) => (
           <div key={u.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2">
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -79,7 +82,7 @@ export default function Accounts() {
             <div className="text-sm text-slate-500 border-t border-slate-100 pt-2">Créé le {formatDateShort(u.created_date)}</div>
           </div>
         ))}
-        {items.length === 0 && <div className="text-center text-slate-400 py-10">Aucun compte.</div>}
+        {admins.length === 0 && <div className="text-center text-slate-400 py-10">Aucun compte.</div>}
       </div>
     </div>
   );
