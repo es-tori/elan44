@@ -4,25 +4,21 @@ import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useCollection } from '@/lib/useCollection';
 import { useMyProfile } from '@/hooks/useMyProfile';
-import { Bell, LogOut, User as UserIcon, ChevronDown, FileText, Database, Lock, ShieldOff, LayoutDashboard, CalendarDays } from 'lucide-react';
+import { Bell, LogOut, User as UserIcon, ChevronDown, Database, Lock, ShieldOff, LayoutDashboard, CalendarDays } from 'lucide-react';
 import OrgLogo from '@/components/OrgLogo';
 import MobilePageTransition from '@/components/MobilePageTransition';
 import MobileHeader from '@/components/MobileHeader';
 import { isAdmin } from '@/lib/roles';
 
 // Navigation principale (le module GitHub a été retiré)
-const formulairesSub = [
-  { to: '/formulaire-inscription', label: "Formulaires d'inscription" },
-  { to: '/questionnaires', label: 'Questionnaires' },
-  { to: '/documents', label: 'Documents' },
-];
+// Le formulaire d'inscription vit dans « Inscriptions », les questionnaires dans
+// « Stages » et « Formateurs », les documents dans « Formateurs ».
 const adminNav = [
   { to: '/dashboard', label: 'Tableau de bord' },
   { to: '/inscriptions', label: 'Inscriptions' },
   { to: '/stages', label: 'Stages' },
   { to: '/formateurs', label: 'Formateurs' },
   { to: '/finances', label: 'Finances' },
-  { dropdown: true, label: 'Formulaires', items: formulairesSub },
   { to: '/parametres', label: 'Paramètres' },
 ];
 const memberNav = [
@@ -123,28 +119,9 @@ export default function AppLayout() {
           </NavLink>
           <nav className="hidden md:flex items-center gap-0.5 ml-4">
             {nav.map((item) => (
-              item.dropdown ? (
-                <div key={item.label} className="relative group">
-                  <button className={navClass(false)}>
-                    {item.label} <ChevronDown className="w-3 h-3 inline ml-0.5" />
-                  </button>
-                  <div className="absolute left-0 top-full pt-1 hidden group-hover:block z-50">
-                    <div className="bg-white border border-slate-200 rounded-xl shadow-lg py-1 min-w-[220px]">
-                      {item.items.map((sub) => (
-                        <NavLink key={sub.to} to={sub.to} className={({ isActive }) =>
-                          `flex items-center gap-2 px-3 py-2 text-sm ${isActive ? 'text-amber-700 bg-amber-50' : 'text-slate-700 hover:bg-slate-50'}`
-                        }>
-                          <FileText className="w-3.5 h-3.5 text-slate-400" />{sub.label}
-                        </NavLink>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <NavLink key={item.to} to={item.to} className={({ isActive }) => navClass(isActive)}>
-                  {item.label}
-                </NavLink>
-              )
+              <NavLink key={item.to} to={item.to} className={({ isActive }) => navClass(isActive)}>
+                {item.label}
+              </NavLink>
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">

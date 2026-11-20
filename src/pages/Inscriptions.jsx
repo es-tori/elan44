@@ -8,6 +8,7 @@ import { downloadCSV, downloadPDF } from '@/lib/exports';
 import PullToRefresh from '@/components/PullToRefresh';
 import EncaisserDialog from '@/components/inscriptions/EncaisserDialog';
 import NewInscriptionDialog from '@/components/inscriptions/NewInscriptionDialog';
+import FormBuilder from '@/pages/FormBuilder';
 
 const TABS = [
   { key: 'pending', label: 'En attente' },
@@ -27,6 +28,7 @@ export default function Inscriptions() {
   const [busy, setBusy] = useState(null);
   const [encaisserTarget, setEncaisserTarget] = useState(null);
   const [newOpen, setNewOpen] = useState(false);
+  const [view, setView] = useState('dossiers');
 
   const activeItems = useMemo(() => items.filter((i) => !i.deleted_at), [items]);
 
@@ -145,14 +147,32 @@ export default function Inscriptions() {
           <h1 className="text-2xl font-semibold text-slate-900">Inscriptions</h1>
           <p className="text-slate-500 mt-1">Validez et suivez les dossiers stagiaires.</p>
         </div>
-        <button
-          onClick={() => setNewOpen(true)}
-          className="h-10 px-4 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 inline-flex items-center gap-1.5"
-        >
-          <Plus className="w-4 h-4" />Nouvelle inscription
-        </button>
+        {view === 'dossiers' && (
+          <button
+            onClick={() => setNewOpen(true)}
+            className="h-10 px-4 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 inline-flex items-center gap-1.5"
+          >
+            <Plus className="w-4 h-4" />Nouvelle inscription
+          </button>
+        )}
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        {[['dossiers', 'Dossiers'], ['formulaire', "Formulaire d'inscription"]].map(([k, l]) => (
+          <button
+            key={k}
+            onClick={() => setView(k)}
+            className={`px-3 py-1.5 rounded-lg text-sm font-medium ${
+              view === k ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            {l}
+          </button>
+        ))}
+      </div>
+
+      {view === 'formulaire' ? <FormBuilder /> : (
+      <>
       <div className="flex flex-wrap items-center gap-2">
         {TABS.map((t) => (
           <button
@@ -301,6 +321,8 @@ export default function Inscriptions() {
         stages={stages}
         onCreated={() => { reload(); setTab('all'); }}
       />
+      </>
+      )}
     </div>
     </PullToRefresh>
   );

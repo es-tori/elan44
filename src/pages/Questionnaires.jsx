@@ -16,7 +16,7 @@ import MobileSelect from '@/components/ui/mobile-select';
 const SUBTYPES = ['BAFA Formation Générale', 'BAFA Approfondissement', 'BAFA Qualification', 'BAFD Formation Générale', 'BAFD Perfectionnement', 'F2F'];
 const QTYPES = ['text', 'longtext', 'choice', 'multiple', 'scale'];
 
-export default function Questionnaires() {
+export default function Questionnaires({ embedded = false }) {
   const { user } = useAuth();
   const admin = isAdmin(user);
   const { items, reload } = useCollection('Questionnaire', {}, '-created_date', 100);
@@ -66,15 +66,19 @@ export default function Questionnaires() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div><h1 className="text-2xl font-semibold text-slate-900">Questionnaires</h1><p className="text-slate-500 mt-1">Bibliothèque de questionnaires.</p></div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" />Nouveau</Button></DialogTrigger>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader><DialogTitle>Créer un questionnaire</DialogTitle></DialogHeader>
-            <QForm onCreate={create} />
-          </DialogContent>
-        </Dialog>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {!embedded && (
+          <div><h1 className="text-2xl font-semibold text-slate-900">Questionnaires</h1><p className="text-slate-500 mt-1">Bibliothèque de questionnaires.</p></div>
+        )}
+        <div className="ml-auto">
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" />Nouveau</Button></DialogTrigger>
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader><DialogTitle>Créer un questionnaire</DialogTitle></DialogHeader>
+              <QForm onCreate={create} />
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
       <div className="space-y-3">
         {items.map((q) => (

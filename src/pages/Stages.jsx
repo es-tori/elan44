@@ -19,6 +19,7 @@ import { Plus, ArrowRight, Pencil, Lock, Unlock } from 'lucide-react';
 import LieuForm from '@/components/LieuForm';
 import LieuxManager from '@/components/lieux/LieuxManager';
 import ClasseursManager from '@/components/classeurs/ClasseursManager';
+import Questionnaires from '@/pages/Questionnaires';
 import MobileSelect from '@/components/ui/mobile-select';
 import PullToRefresh from '@/components/PullToRefresh';
 
@@ -109,7 +110,7 @@ export default function Stages() {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {(admin ? [['stages', 'Stages'], ['lieux', 'Lieux'], ['classeurs', 'Classeurs']] : [['stages', 'Stages']]).map(([k, l]) => (
+        {(admin ? [['stages', 'Stages'], ['lieux', 'Lieux'], ['classeurs', 'Classeurs'], ['questionnaires', 'Questionnaires']] : [['stages', 'Stages']]).map(([k, l]) => (
           <button
             key={k}
             onClick={() => setTab(k)}
@@ -120,6 +121,7 @@ export default function Stages() {
         ))}
       </div>
 
+      {admin && tab === 'questionnaires' && <Questionnaires embedded />}
       {admin && tab === 'lieux' && <LieuxManager />}
       {admin && tab === 'classeurs' && (
         <ClasseursManager ownerType="stage" owners={visibleStages.map((s) => ({ id: s.id, label: `${s.code} — ${s.subtype}` }))} />

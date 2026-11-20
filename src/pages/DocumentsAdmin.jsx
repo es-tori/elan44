@@ -11,7 +11,7 @@ import { formatDateShort } from '@/lib/format';
 import { logAction } from '@/lib/audit';
 import { Plus, FileText } from 'lucide-react';
 
-export default function DocumentsAdmin() {
+export default function DocumentsAdmin({ embedded = false }) {
   const { items, reload } = useCollection('SignatureDocument', {}, '-created_date', 100);
   const { items: versions } = useCollection('SignatureDocumentVersion', {}, '-published_date', 100);
   const { items: signatures } = useCollection('DocumentSignature', {}, '-signed_at', 500);
@@ -39,15 +39,19 @@ export default function DocumentsAdmin() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div><h1 className="text-2xl font-semibold text-slate-900">Documents à signer</h1><p className="text-slate-500 mt-1">Créez et suivez les documents signés.</p></div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" />Nouveau document</Button></DialogTrigger>
-          <DialogContent>
-            <DialogHeader><DialogTitle>Nouveau document à signer</DialogTitle></DialogHeader>
-            <DocForm onCreate={create} onFile={onFile} />
-          </DialogContent>
-        </Dialog>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {!embedded && (
+          <div><h1 className="text-2xl font-semibold text-slate-900">Documents à signer</h1><p className="text-slate-500 mt-1">Créez et suivez les documents signés.</p></div>
+        )}
+        <div className="ml-auto">
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" />Nouveau document</Button></DialogTrigger>
+            <DialogContent>
+              <DialogHeader><DialogTitle>Nouveau document à signer</DialogTitle></DialogHeader>
+              <DocForm onCreate={create} onFile={onFile} />
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {items.map((d) => {
