@@ -74,7 +74,7 @@ export default function Notifications() {
         let list = profiles;
         if (target === 'formateurs') list = list.filter((p) => p.business_role === 'formateur');
         if (target === 'directeurs') list = list.filter((p) => p.business_role === 'directeur');
-        recipientIds = list.map((p) => p.created_by_id).filter(Boolean);
+        recipientIds = list.map((p) => p.owner_user_id).filter(Boolean);
       }
       recipientIds = Array.from(new Set(recipientIds));
       if (recipientIds.length === 0) {

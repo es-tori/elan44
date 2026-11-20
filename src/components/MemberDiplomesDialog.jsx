@@ -39,13 +39,13 @@ export default function MemberDiplomesDialog({ profile, onClose }) {
   const add = async (data) => {
     const dup = alreadyThere(data);
     if (dup) { toast({ title: 'Diplôme déjà enregistré', description: 'Modifiez la ligne existante au lieu d\'en ajouter une seconde.', variant: 'destructive' }); return; }
-    try { await base44.entities.ProfileDiplome.create({ ...data, profile_id: profile.id, owner_user_id: profile.created_by_id }); toast({ title: 'Diplôme ajouté' }); setOpen(false); reload(); }
+    try { await base44.entities.ProfileDiplome.create({ ...data, profile_id: profile.id, owner_user_id: profile.owner_user_id }); toast({ title: 'Diplôme ajouté' }); setOpen(false); reload(); }
     catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
   };
   const edit = async (data) => {
     const dup = alreadyThere(data, editDiplome.id);
     if (dup) { toast({ title: 'Diplôme déjà enregistré', description: 'Cette catégorie existe déjà pour ce membre.', variant: 'destructive' }); return; }
-    try { await base44.entities.ProfileDiplome.update(editDiplome.id, { ...data, owner_user_id: editDiplome.owner_user_id || profile.created_by_id }); toast({ title: 'Diplôme modifié' }); setEditDiplome(null); reload(); }
+    try { await base44.entities.ProfileDiplome.update(editDiplome.id, { ...data, owner_user_id: editDiplome.owner_user_id || profile.owner_user_id }); toast({ title: 'Diplôme modifié' }); setEditDiplome(null); reload(); }
     catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
   };
   const del = async (id) => {

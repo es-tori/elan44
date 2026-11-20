@@ -15,7 +15,7 @@ export async function notifyPermanents(svc, { senderId, type, title, body, conte
       listOf(adminsRes.value).forEach((u) => { if (u?.id) ids.add(u.id); });
     }
     if (permsRes.status === 'fulfilled') {
-      listOf(permsRes.value).forEach((p) => { if (p?.created_by_id) ids.add(p.created_by_id); });
+      listOf(permsRes.value).forEach((p) => { if (p?.owner_user_id) ids.add(p.owner_user_id); });
     }
     if (senderId) ids.delete(senderId);
     if (ids.size === 0) return 0;

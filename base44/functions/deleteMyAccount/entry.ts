@@ -7,7 +7,7 @@ export default async function(req) {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const profiles = await base44.entities.Profile.filter({ created_by_id: user.id }, '-created_date', 1);
+    const profiles = await base44.entities.Profile.filter({ owner_user_id: user.id }, '-created_date', 1);
     const profile = profiles[0];
     const profileId = profile?.id;
 

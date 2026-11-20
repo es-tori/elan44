@@ -2,13 +2,13 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { sendGmail } from '../../shared/gmailSend.js';
 import { verifyStoredProof } from '../../shared/fraisProof.js';
 import { errorResponse } from '../../shared/publicError.js';
+import { findOwnProfile } from '../../shared/profileIdentity.js';
 import { notifyPermanents, euro, frenchDate } from '../../shared/fraisNotify.js';
 
 const fail = (status, message) => Response.json({ error: message }, { status });
 
-async function currentProfile(svc, userId) {
-  const rows = await svc.entities.Profile.filter({ created_by_id: userId }, '-created_date', 1);
-  return rows[0] || null;
+async function currentProfile(svc, user) {
+  return findOwnProfile(svc, user);
 }
 
 function displayName(profile, user) {
@@ -40,7 +40,7 @@ export default async function (req) {
     if (!isAdmin && !isOwner) return fail(403, 'Accès refusé');
 
     const now = new Date().toISOString();
-    const adminProfile = isAdmin ? await currentProfile(svc, user.id) : null;
+    const adminProfile = isAdmin ? await currentProfile(svc, user) : null;
     const authorName = displayName(adminProfile, user);
     const history = Array.isArray(frais.history) ? frais.history : [];
 

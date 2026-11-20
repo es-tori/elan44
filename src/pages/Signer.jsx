@@ -25,7 +25,7 @@ export default function Signer() {
 
   useEffect(() => {
     if (!user) return;
-    base44.entities.Profile.filter({ $or: [{ owner_user_id: user.id }, { created_by_id: user.id }] }, '-created_date', 1).then((r) => setProfile(r[0] || null));
+    base44.entities.Profile.filter({ owner_user_id: user.id }, '-created_date', 1).then((r) => setProfile(r[0] || null));
   }, [user]);
 
   const myDocs = docs.filter((d) => {

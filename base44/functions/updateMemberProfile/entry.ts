@@ -16,7 +16,7 @@ export default async function (req) {
 
     const updated = await base44.entities.Profile.update(profile_id, fields);
 
-    const recipientId = updated.created_by_id;
+    const recipientId = updated.owner_user_id || null;
     const shouldNotify = !!notify_title && (!!recipientId || !!updated.email);
     if (shouldNotify) {
       const tasks = [];

@@ -67,7 +67,7 @@ export default async function (req) {
 
       const ownerProfile = await svc.entities.Profile.get(ownerProfileId).catch(notFound);
       if (!ownerProfile || ownerProfile.deleted_at) return fail(404, 'Membre introuvable.');
-      const ownerUserId = ownerProfile.created_by_id || '';
+      const ownerUserId = ownerProfile.owner_user_id || '';
       if (!ownerUserId) return fail(400, "Ce membre n'est pas rattaché à un compte actif.");
 
       const amount = Number(body.amount);

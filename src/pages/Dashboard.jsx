@@ -29,7 +29,7 @@ export default function Dashboard() {
   const { items: inscriptions, reload: reloadIns } = useCollection('Inscription', {}, '-created_date', 200);
   const { items: profiles, reload: reloadProfiles } = useCollection('Profile', {}, '-created_date', 100);
 
-  const myProfile = profiles.find((p) => p.owner_user_id === user?.id || p.created_by_id === user?.id);
+  const myProfile = profiles.find((p) => p.owner_user_id === user?.id);
   const greetingName = [myProfile?.first_name, myProfile?.last_name].filter(Boolean).join(' ');
   const { items: myTeam, reload: reloadTeam } = useCollection('StageTeam', { profile_id: myProfile?.id || '__none__' }, '-assigned_date', 50);
   const { items: questionnaires, reload: reloadQ } = useCollection('Questionnaire', { status: 'published' }, '-created_date', 50);

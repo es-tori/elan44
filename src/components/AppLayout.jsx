@@ -50,16 +50,18 @@ export default function AppLayout() {
   const admin = isAdmin(user);
   const nav = admin ? adminNav : memberNav;
   const mobileNav = [...nav.flatMap((i) => (i.dropdown ? i.items : i)), ...commonNav];
-  const { profile: myProfile, loading: profileLoading } = useMyProfile();
+  const { profile: myProfile, loading: profileLoading, reload: reloadProfile } = useMyProfile();
 
-  // Un compte tout juste créé n'a pas encore de profil : sa demande est créée
-  // automatiquement pour apparaître dans « Formateurs » (en attente).
+  // Tout compte doit posséder sa propre fiche (membre : demande en attente,
+  // bureau : fiche permanente). Elle est créée si elle manque, puis rechargée.
   const requestEnsured = useRef(false);
   useEffect(() => {
-    if (admin || profileLoading || myProfile || requestEnsured.current) return;
+    if (profileLoading || myProfile || requestEnsured.current) return;
     requestEnsured.current = true;
-    base44.functions.invoke('ensureMyProfile', {}).catch(() => {});
-  }, [admin, profileLoading, myProfile]);
+    base44.functions.invoke('ensureMyProfile', {})
+      .then(() => reloadProfile?.())
+      .catch(() => {});
+  }, [profileLoading, myProfile, reloadProfile]);
   const { items: unreadNotifs } = useCollection('Notification', { recipient_id: user?.id || '__none__', is_read: false }, '-created_date', 50);
   const unreadCount = unreadNotifs.length;
   const displayName = (myProfile && (myProfile.first_name || myProfile.last_name))

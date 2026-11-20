@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { errorResponse } from '../../shared/publicError.js';
+import { findOwnProfile } from '../../shared/profileIdentity.js';
 
 export default async function(req) {
   try {
@@ -15,10 +16,10 @@ export default async function(req) {
       // Admin viewing a specific member's F2F history
       if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
     } else {
-      // Member viewing their own history — resolve their profile
-      const myProfiles = await base44.entities.Profile.filter({ created_by_id: user.id }, '-created_date', 1);
-      if (!myProfiles || !myProfiles.length) return Response.json({ items: [] });
-      targetProfileId = myProfiles[0].id;
+      // Member viewing their own history — only a profile they own counts
+      const own = await findOwnProfile(base44.asServiceRole, user);
+      if (!own) return Response.json({ items: [] });
+      targetProfileId = own.id;
     }
 
     // F2fSession / F2fParticipant are admin-only (RLS); read via service role
