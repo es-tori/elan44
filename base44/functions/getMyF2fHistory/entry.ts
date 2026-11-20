@@ -1,15 +1,19 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { errorResponse } from '../../shared/publicError.js';
 import { findOwnProfile } from '../../shared/profileIdentity.js';
+import { requireActiveMember } from '../../shared/authGuard.js';
 
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    // Un compte suspendu ou refusé ne consulte plus son historique, comme pour
+    // les autres fonctions membres.
+    const { user } = await requireActiveMember(base44);
 
     const body = await req.json().catch(() => ({}));
-    const profileId = body.profile_id || null;
+    // Identifiant textuel uniquement : un objet de filtre ne doit pas pouvoir
+    // élargir la requête à tous les participants.
+    const profileId = typeof body.profile_id === 'string' && body.profile_id ? body.profile_id : null;
 
     let targetProfileId = profileId;
     if (profileId) {

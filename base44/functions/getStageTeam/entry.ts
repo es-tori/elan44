@@ -13,12 +13,18 @@ export default async function (req) {
     const base44 = createClientFromRequest(req);
     const { user, profile } = await requireActiveMember(base44);
 
-    let stageId = null;
     const body = await req.json().catch(() => ({}));
-    stageId = body?.stage_id || new URL(req.url).searchParams.get('stage_id');
+    const rawStageId = body?.stage_id || new URL(req.url).searchParams.get('stage_id');
+    // Identifiant strictement textuel : un objet de filtre glissé dans le
+    // paramètre ne doit pas pouvoir élargir la requête à toutes les sessions.
+    const stageId = typeof rawStageId === 'string' ? rawStageId.trim() : '';
     if (!stageId) return Response.json({ error: 'stage_id requis' }, { status: 400 });
 
     const svc = base44.asServiceRole;
+
+    // Une session supprimée (corbeille) n'a plus d'équipe consultable.
+    const stage = await svc.entities.Stage.get(stageId).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+    if (!stage || stage.deleted_at) return Response.json({ error: 'Session introuvable' }, { status: 404 });
 
     // A member may only read the team of a session they belong to (or that they
     // own as a Directeur); the bureau (admin / permanent) may read any session.
