@@ -3,10 +3,11 @@ import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
 import { formatEUR, formatDateShort, statusColor, statusLabel } from '@/lib/format';
 import { useToast } from '@/components/ui/use-toast';
-import { Check, X, Mail, Download, Banknote, Trash2, Megaphone, Receipt } from 'lucide-react';
+import { Check, X, Mail, Download, Banknote, Trash2, Megaphone, Receipt, Plus } from 'lucide-react';
 import { downloadCSV, downloadPDF } from '@/lib/exports';
 import PullToRefresh from '@/components/PullToRefresh';
 import EncaisserDialog from '@/components/inscriptions/EncaisserDialog';
+import NewInscriptionDialog from '@/components/inscriptions/NewInscriptionDialog';
 
 const TABS = [
   { key: 'pending', label: 'En attente' },
@@ -25,6 +26,7 @@ export default function Inscriptions() {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(null);
   const [encaisserTarget, setEncaisserTarget] = useState(null);
+  const [newOpen, setNewOpen] = useState(false);
 
   const activeItems = useMemo(() => items.filter((i) => !i.deleted_at), [items]);
 
@@ -138,9 +140,17 @@ export default function Inscriptions() {
   return (
     <PullToRefresh onRefresh={() => { reload(); reloadRelances(); }}>
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Inscriptions</h1>
-        <p className="text-slate-500 mt-1">Validez et suivez les dossiers stagiaires.</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-900">Inscriptions</h1>
+          <p className="text-slate-500 mt-1">Validez et suivez les dossiers stagiaires.</p>
+        </div>
+        <button
+          onClick={() => setNewOpen(true)}
+          className="h-10 px-4 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 inline-flex items-center gap-1.5"
+        >
+          <Plus className="w-4 h-4" />Nouvelle inscription
+        </button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -283,6 +293,13 @@ export default function Inscriptions() {
         inscription={encaisserTarget}
         onClose={() => setEncaisserTarget(null)}
         onDone={() => reload()}
+      />
+
+      <NewInscriptionDialog
+        open={newOpen}
+        onClose={() => setNewOpen(false)}
+        stages={stages}
+        onCreated={() => { reload(); setTab('all'); }}
       />
     </div>
     </PullToRefresh>
