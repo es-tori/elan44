@@ -123,9 +123,7 @@ export default function Stages() {
 
       {admin && tab === 'questionnaires' && <Questionnaires embedded />}
       {admin && tab === 'lieux' && <LieuxManager />}
-      {admin && tab === 'classeurs' && (
-        <ClasseursManager ownerType="stage" owners={visibleStages.map((s) => ({ id: s.id, label: `${s.code} — ${s.subtype}` }))} />
-      )}
+      {admin && tab === 'classeurs' && <ClasseursManager />}
 
       {tab === 'stages' && (
       <>

@@ -19,7 +19,6 @@ import MemberDiplomesDialog from '@/components/MemberDiplomesDialog';
 import MemberF2fHistory from '@/components/MemberF2fHistory';
 import MemberDetailDialog from '@/components/MemberDetailDialog';
 import F2fManager from '@/components/f2f/F2fManager';
-import ClasseursManager from '@/components/classeurs/ClasseursManager';
 import Questionnaires from '@/pages/Questionnaires';
 import DocumentsAdmin from '@/pages/DocumentsAdmin';
 
@@ -99,7 +98,7 @@ export default function Formateurs() {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {[['membres', 'Membres'], ['f2f', 'Sessions F2F'], ['classeurs', 'Classeurs'], ['questionnaires', 'Questionnaires'], ['documents', 'Documents']].map(([k, l]) => (
+        {[['membres', 'Membres'], ['f2f', 'Sessions F2F'], ['questionnaires', 'Questionnaires'], ['documents', 'Documents']].map(([k, l]) => (
           <button
             key={k}
             onClick={() => setTab(k)}
@@ -113,9 +112,6 @@ export default function Formateurs() {
       {tab === 'f2f' && <F2fManager />}
       {tab === 'questionnaires' && <Questionnaires embedded />}
       {tab === 'documents' && <DocumentsAdmin embedded />}
-      {tab === 'classeurs' && (
-        <ClasseursManager ownerType="profile" owners={members.map((p) => ({ id: p.id, label: `${p.first_name} ${p.last_name}` }))} />
-      )}
 
       <div className={`grid grid-cols-3 gap-3 ${tab === 'membres' ? '' : 'hidden'}`}>
         {[['pending', 'En attente'], ['active', 'Actifs'], ['suspended', 'Suspendus']].map(([k, l]) => (

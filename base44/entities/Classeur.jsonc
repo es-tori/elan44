@@ -20,7 +20,7 @@
     },
     "profile_id": {
       "type": "string",
-      "description": "Formateur / directeur auquel le classeur est rattach\u00e9."
+      "description": "Champ historique (classeur rattach\u00e9 \u00e0 un formateur). Les classeurs sont d\u00e9sormais partag\u00e9s par type de session via `subtype`."
     },
     "deleted_at": {
       "type": "string",
@@ -37,9 +37,18 @@
       }
     },
     "read": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
     },
     "update": {
       "user_condition": {
