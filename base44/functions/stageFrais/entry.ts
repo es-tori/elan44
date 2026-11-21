@@ -4,6 +4,7 @@ import { sendGmail } from '../../shared/gmailSend.js';
 import { errorResponse } from '../../shared/publicError.js';
 import { CATEGORIES, verifyStoredProof } from '../../shared/fraisProof.js';
 import { notifyPermanents, euro } from '../../shared/fraisNotify.js';
+import { loadTemplate, interpolate } from '../../shared/inscriptionEmails.js';
 
 const fail = (status, message) => Response.json({ error: message }, { status });
 const listOf = (res) => (Array.isArray(res) ? res : res?.items || []);
@@ -146,7 +147,19 @@ export default async function (req) {
 
         if (ownerProfile.email) {
           const link = `https://elan-training-hub.base44.app/mes-frais/${stageId}`;
-          const html = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;color:#0f172a;">
+          const tpl = await loadTemplate(svc, 'frais_attribue').catch(() => null);
+          const vars = {
+            first_name: ownerProfile.first_name || '',
+            last_name: ownerProfile.last_name || '',
+            stage_code: stage.code || '',
+            stage_label: stage.public_label || stage.code || '',
+            amount: `${amount} €`,
+            category,
+            designation: designation || 'sans désignation',
+            file_name: fileName,
+            link,
+          };
+          const defaultHtml = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;color:#0f172a;">
             <h2 style="color:#b45309;">Un frais vous a été attribué</h2>
             <p>Bonjour ${escapeHtml(ownerProfile.first_name || '')},</p>
             <p>${escapeHtml(actorName)} a enregistré un frais en votre nom sur le stage <strong>${escapeHtml(stageLabel)}</strong>.</p>
@@ -157,8 +170,10 @@ export default async function (req) {
             <p style="margin:24px 0;"><a href="${link}" style="display:inline-block;background:#0f172a;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;">Consulter le frais</a></p>
             <p style="font-size:13px;color:#64748b;">— L'équipe OFAC</p>
           </div>`;
+          const html = tpl ? interpolate(tpl.html || '', vars) : defaultHtml;
+          const subject = tpl ? interpolate(tpl.subject || '', vars, { escape: false }) : `Frais attribué — ${stageLabel}`;
           try {
-            await sendGmail(base44, { to: ownerProfile.email, subject: `Frais attribué — ${stageLabel}`, html });
+            await sendGmail(base44, { to: ownerProfile.email, subject, html });
             notified.email = true;
           } catch (e) {
             notified.email = false;

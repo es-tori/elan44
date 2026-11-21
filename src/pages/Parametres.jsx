@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
 import SolarBadge from '@/components/SolarBadge';
 import SuperAdmin from '@/pages/SuperAdmin';
+import AutoEmailsSettings from '@/components/settings/AutoEmailsSettings';
 import { CreditCard, FileText, ShieldCheck, ScrollText, Trash2, Users, Wallet, Image as ImageIcon } from 'lucide-react';
 
 const PREFS = [
@@ -57,10 +58,15 @@ export default function Parametres() {
       <TabsList>
         <TabsTrigger value="pilotage">Pilotage</TabsTrigger>
         <TabsTrigger value="organisme">Organisme</TabsTrigger>
+        <TabsTrigger value="emails">Emails automatiques</TabsTrigger>
       </TabsList>
 
       <TabsContent value="pilotage">
         <SuperAdmin />
+      </TabsContent>
+
+      <TabsContent value="emails">
+        <AutoEmailsSettings />
       </TabsContent>
 
       <TabsContent value="organisme">

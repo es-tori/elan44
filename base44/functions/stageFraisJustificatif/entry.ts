@@ -4,6 +4,7 @@ import { verifyStoredProof } from '../../shared/fraisProof.js';
 import { errorResponse } from '../../shared/publicError.js';
 import { findOwnProfile } from '../../shared/profileIdentity.js';
 import { notifyPermanents, euro, frenchDate } from '../../shared/fraisNotify.js';
+import { loadTemplate, interpolate } from '../../shared/inscriptionEmails.js';
 
 const fail = (status, message) => Response.json({ error: message }, { status });
 
@@ -179,7 +180,20 @@ export default async function (req) {
 
       if (profile?.email) {
         // The proof file itself (and any link to it) is never part of this e-mail.
-        const html = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;color:#0f172a;">
+        const tpl = await loadTemplate(svc, 'frais_refuse').catch(() => null);
+        const vars = {
+          first_name: profile.first_name || '',
+          last_name: profile.last_name || '',
+          stage_code: stage?.code || '',
+          stage_label: stageLabel,
+          amount: euro(frais.amount),
+          category: frais.category || '',
+          designation: frais.designation || '',
+          ticket_date: frenchDate(frais.ticket_date),
+          comment,
+          link,
+        };
+        const defaultHtml = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;color:#0f172a;">
           <h2 style="color:#b91c1c;">Frais refusé</h2>
           <p>Bonjour ${(profile.first_name || '').replace(/</g, '&lt;')},</p>
           <p>${authorName.replace(/</g, '&lt;')} a refusé un frais de votre espace sur le stage <strong>${stageLabel.replace(/</g, '&lt;')}</strong>.</p>
@@ -191,8 +205,10 @@ export default async function (req) {
           <p style="margin:24px 0;"><a href="${link}" style="display:inline-block;background:#0f172a;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;">Ouvrir mon espace frais</a></p>
           <p style="font-size:13px;color:#64748b;">— L'équipe OFAC</p>
         </div>`;
+        const html = tpl ? interpolate(tpl.html || '', vars) : defaultHtml;
+        const subject = tpl ? interpolate(tpl.subject || '', vars, { escape: false }) : `Frais refusé — ${stageLabel}`;
         try {
-          await sendGmail(base44, { to: profile.email, subject: `Frais refusé — ${stageLabel}`, html });
+          await sendGmail(base44, { to: profile.email, subject, html });
           notified.email = true;
         } catch (e) {
           notified.email = false;

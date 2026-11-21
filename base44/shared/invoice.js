@@ -4,6 +4,7 @@
 
 import { sendGmail } from './gmailSend.js';
 import { buildInvoicePdf, euro, frDate } from './invoicePdf.js';
+import { loadTemplate, interpolate } from './inscriptionEmails.js';
 
 const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => HTML_ENTITIES[c]);
@@ -154,12 +155,33 @@ export async function sendPaidInvoice({ svc, inscriptionId, trigger = 'auto', fo
   const filename = `facture-${number}.pdf`;
   try {
     const pdfBase64 = bytesToBase64(buildInvoicePdf(data));
+    // Modèle éditable depuis Paramètres > Emails automatiques ; le contenu
+    // d'origine sert de repli tant qu'aucun modèle n'est enregistré.
+    const tpl = await loadTemplate(svc, 'facture').catch(() => null);
+    const vars = {
+      first_name: data.firstName || '',
+      last_name: ins.last_name || '',
+      reference: data.reference || '',
+      invoice_number: number,
+      paid_at: frDate(data.paidAt),
+      stage_code: data.stageCode || '',
+      stage_label: data.stageLabel || '',
+      start_date: frDate(data.stageStart),
+      end_date: frDate(data.stageEnd),
+      amount_total: euro(total),
+      amount_paid: euro(paid),
+      payment_method: methodLabel || '',
+      issuer_name: issuerName,
+      issuer_contact: issuerContact || '',
+    };
     await sendGmail(
       { asServiceRole: svc },
       {
         to: ins.email,
-        subject: `Votre facture acquittée n° ${number} — ${issuerName}`,
-        html: invoiceEmailHtml(data),
+        subject: tpl
+          ? interpolate(tpl.subject || '', vars, { escape: false })
+          : `Votre facture acquittée n° ${number} — ${issuerName}`,
+        html: tpl ? interpolate(tpl.html || '', vars) : invoiceEmailHtml(data),
         attachments: [{ filename, contentType: 'application/pdf', base64: pdfBase64 }],
       }
     );

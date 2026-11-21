@@ -38,7 +38,8 @@ export function buildVars(ins, origin, stage) {
 }
 
 export async function loadTemplate(svc, key) {
-  const items = await svc.entities.EmailTemplate.filter({ key, is_active: { $ne: false } }, '-created_date', 1);
+  const res = await svc.entities.EmailTemplate.filter({ key, is_active: { $ne: false } }, '-created_date', 1);
+  const items = Array.isArray(res) ? res : (res?.items || []);
   return items[0] || null;
 }
 
