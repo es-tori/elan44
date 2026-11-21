@@ -22,6 +22,7 @@ import ClasseursManager from '@/components/classeurs/ClasseursManager';
 import Questionnaires from '@/pages/Questionnaires';
 import MobileSelect from '@/components/ui/mobile-select';
 import PullToRefresh from '@/components/PullToRefresh';
+import { STAGE_SUBTYPES } from '@/lib/stageSubtypes';
 
 const SUBTYPES = {
   BAFA: ['BAFA Formation Générale', 'BAFA Approfondissement', 'BAFA Qualification'],
@@ -40,8 +41,24 @@ export default function Stages() {
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState('stages');
+  const [subtypeFilter, setSubtypeFilter] = useState('all');
 
-  const visibleStages = admin ? stages : stages.filter((s) => team.some((t) => t.stage_id === s.id));
+  const subtypeOptions = [...new Set([...STAGE_SUBTYPES, ...stages.map((s) => s.subtype).filter(Boolean)])];
+
+  const today = new Date().toISOString().slice(0, 10);
+  const visibleStages = (admin ? stages : stages.filter((s) => team.some((t) => t.stage_id === s.id)))
+    .filter((s) => subtypeFilter === 'all' || s.subtype === subtypeFilter)
+    .slice()
+    .sort((a, b) => {
+      // Sessions en cours ou à venir d'abord (la plus proche en tête),
+      // puis les sessions passées, de la plus récente à la plus ancienne.
+      const aUpcoming = (a.end_date || a.start_date || '') >= today;
+      const bUpcoming = (b.end_date || b.start_date || '') >= today;
+      if (aUpcoming !== bUpcoming) return aUpcoming ? -1 : 1;
+      const aStart = a.start_date || '';
+      const bStart = b.start_date || '';
+      return aUpcoming ? aStart.localeCompare(bStart) : bStart.localeCompare(aStart);
+    });
 
   const create = async (data) => {
     setSaving(true);
@@ -127,6 +144,20 @@ export default function Stages() {
 
       {tab === 'stages' && (
       <>
+      <div className="flex flex-wrap items-center gap-2">
+        <MobileSelect
+          value={subtypeFilter}
+          onChange={setSubtypeFilter}
+          className="h-10 w-full sm:w-72"
+          options={[{ value: 'all', label: 'Tous les types de stage' }, ...subtypeOptions.map((s) => ({ value: s, label: s }))]}
+        />
+        {subtypeFilter !== 'all' && (
+          <button onClick={() => setSubtypeFilter('all')} className="text-sm text-slate-500 hover:text-slate-800 underline">
+            Réinitialiser
+          </button>
+        )}
+      </div>
+
       <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden hidden md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -181,7 +212,7 @@ export default function Stages() {
                 );
               })}
               {visibleStages.length === 0 && (
-                <tr><td colSpan={8} className="px-5 py-10 text-center text-slate-400">{admin ? 'Aucun stage.' : 'Vous n\'êtes affecté à aucun stage.'}</td></tr>
+                <tr><td colSpan={8} className="px-5 py-10 text-center text-slate-400">{subtypeFilter !== 'all' ? 'Aucun stage de ce type.' : admin ? 'Aucun stage.' : 'Vous n\'êtes affecté à aucun stage.'}</td></tr>
               )}
             </tbody>
           </table>
@@ -228,7 +259,7 @@ export default function Stages() {
             </div>
           );
         })}
-        {visibleStages.length === 0 && <div className="text-center text-slate-400 py-10">{admin ? 'Aucun stage.' : "Vous n'êtes affecté à aucun stage."}</div>}
+        {visibleStages.length === 0 && <div className="text-center text-slate-400 py-10">{subtypeFilter !== 'all' ? 'Aucun stage de ce type.' : admin ? 'Aucun stage.' : "Vous n'êtes affecté à aucun stage."}</div>}
       </div>
       </>
       )}
