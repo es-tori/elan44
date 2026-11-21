@@ -75,6 +75,7 @@ export default async function (req) {
         phone: body.phone || null,
         birth_date: body.birth_date || null,
         message: body.message || null,
+        answers: body.answers && typeof body.answers === 'object' ? body.answers : {},
         payment_method: body.payment_method || null,
         status: 'pending',
         contract_amount: currentStage.price,
