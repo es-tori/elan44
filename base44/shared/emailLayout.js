@@ -3,7 +3,7 @@
 // Le logo, le nom et les coordonnées viennent de OrganizationSettings
 // (Paramètres > Identité visuelle).
 
-export const FALLBACK_LOGO_URL = 'https://media.base44.com/images/public/6aaac533db1e4f3eeb19f2ef/4eefd4618_Emblemecirculairedelanbleumarine.png';
+export const FALLBACK_LOGO_URL = 'https://base44.app/api/apps/6aaac533db1e4f3eeb19f2ef/files/mp/public/6aaac533db1e4f3eeb19f2ef/5cd90fc7f_logo-ofac.png';
 export const CONTACT_EMAIL = 'contact@ofacfrance.com';
 
 const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };

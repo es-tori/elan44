@@ -145,7 +145,7 @@ export const AUTO_EMAIL_KEYS = AUTO_EMAILS.map((e) => e.key);
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ESCAPES[c]);
 
-const PREVIEW_LOGO = 'https://media.base44.com/images/public/6aaac533db1e4f3eeb19f2ef/4eefd4618_Emblemecirculairedelanbleumarine.png';
+const PREVIEW_LOGO = 'https://base44.app/api/apps/6aaac533db1e4f3eeb19f2ef/files/mp/public/6aaac533db1e4f3eeb19f2ef/5cd90fc7f_logo-ofac.png';
 
 // Rendu d'aperçu : variables remplacées par des valeurs d'exemple, puis
 // insertion dans le bandeau commun (logo + pied de page) réellement envoyé.

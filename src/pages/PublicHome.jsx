@@ -19,7 +19,7 @@ export default function PublicHome() {
         <div className="text-center max-w-2xl mx-auto">
           <Image
             src={ELAN_LOGO_URL}
-            alt="Élan"
+            alt="OFAC"
             className="w-24 h-24 rounded-full mx-auto mb-6"
             fittingType="fit"
           />
