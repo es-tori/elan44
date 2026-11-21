@@ -39,6 +39,10 @@
     "message": {
       "type": "string"
     },
+    "answers": {
+      "type": "object",
+      "description": "R\u00e9ponses aux champs compl\u00e9mentaires du formulaire d'inscription"
+    },
     "payment_method": {
       "type": "string"
     },
