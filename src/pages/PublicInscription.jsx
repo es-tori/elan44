@@ -175,13 +175,14 @@ export default function PublicInscription() {
                 <div className="space-y-1.5"><Label>Prénom *</Label><Input value={form.first_name} onChange={(e) => set('first_name', e.target.value)} required /></div>
                 <div className="space-y-1.5"><Label>Nom *</Label><Input value={form.last_name} onChange={(e) => set('last_name', e.target.value)} required /></div>
                 <div className="space-y-1.5 col-span-2"><Label>Email *</Label><Input type="email" value={form.email} onChange={(e) => set('email', e.target.value)} required /></div>
-                <div className="space-y-1.5"><Label>Téléphone</Label><Input value={form.phone} onChange={(e) => set('phone', e.target.value)} /></div>
-                <div className="space-y-1.5"><Label>Date de naissance</Label><Input type="date" value={form.birth_date} onChange={(e) => set('birth_date', e.target.value)} /></div>
+                <div className="space-y-1.5"><Label>Téléphone *</Label><Input type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} required /></div>
+                <div className="space-y-1.5"><Label>Date de naissance *</Label><Input type="date" value={form.birth_date} onChange={(e) => set('birth_date', e.target.value)} required /></div>
               </div>
             </div>
 
             {(() => {
-              const visFields = extraFields.filter((f) => !f.condition || !f.condition.field_id || dynamic[f.condition.field_id] === f.condition.value);
+              const conditionValues = { ...dynamic, payment_method: form.payment_method };
+              const visFields = extraFields.filter((f) => !f.condition || !f.condition.field_id || conditionValues[f.condition.field_id] === f.condition.value);
               return visFields.length > 0 && (
                 <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
                   <h2 className="font-semibold text-slate-900">{defaultForm.title || 'Informations complémentaires'}</h2>
