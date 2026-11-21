@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatEUR, formatDate, statusColor, statusLabel } from '@/lib/format';
-import { Search, CreditCard, Loader2, AlertCircle, CheckCircle2, Clock } from 'lucide-react';
+import { Search, CreditCard, Loader2, AlertCircle, CheckCircle2, Clock, Download } from 'lucide-react';
 
 export default function InscriptionSuivi() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -20,6 +20,31 @@ export default function InscriptionSuivi() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [paying, setPaying] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+
+  const downloadInvoice = async () => {
+    if (!data) return;
+    setDownloading(true); setError('');
+    try {
+      const res = await base44.functions.invoke('invoiceDownload', {
+        reference: data.dossier.reference,
+        access_token: data.access_token,
+      });
+      const base64 = res.data?.base64;
+      if (!base64) throw new Error('Facture indisponible');
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = res.data.filename || 'facture.pdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError('Facture indisponible pour le moment.');
+    } finally { setDownloading(false); }
+  };
 
   const pay = async () => {
     setPaying(true);
@@ -60,6 +85,7 @@ export default function InscriptionSuivi() {
 
   const plan = payStatus?.installment_plan;
   const remaining = data ? (data.dossier.contract_amount || 0) - (data.dossier.amount_paid || 0) : 0;
+  const isPaid = data ? (data.dossier.contract_amount || 0) > 0 && remaining <= 0.005 : false;
 
   return (
     <div className="palette-light min-h-screen bg-slate-50">
@@ -124,6 +150,12 @@ export default function InscriptionSuivi() {
               <Button onClick={pay} disabled={paying} className="w-full">
                 {paying ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CreditCard className="w-4 h-4 mr-2" />}
                 {paying ? 'Redirection…' : `Payer la 1ère échéance (${formatEUR(plan.installment_amounts?.[0] || 0)})`}
+              </Button>
+            )}
+            {isPaid && (
+              <Button variant="outline" onClick={downloadInvoice} disabled={downloading} className="w-full">
+                {downloading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+                {downloading ? 'Préparation…' : 'Télécharger ma facture acquittée'}
               </Button>
             )}
           </div>

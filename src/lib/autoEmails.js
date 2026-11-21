@@ -14,13 +14,13 @@ export const SAMPLE_VARS = {
   stage_label: 'Formation générale BAFA',
   start_date: '12/01/2026',
   end_date: '19/01/2026',
-  invoice_number: 'FA-2026-0007',
+  invoice_number: '20261121-B1',
   paid_at: '21/11/2026',
   amount_total: '450,00 €',
   amount_paid: '450,00 €',
   payment_method: 'Carte bancaire',
   issuer_name: 'OFAC',
-  issuer_contact: 'contact@elan-ofac.org',
+  issuer_contact: 'contact@ofacfrance.com',
   amount: '38,50 €',
   category: 'Transport',
   designation: 'Billets de train',
@@ -89,15 +89,10 @@ export const AUTO_EMAILS = [
     variables: [
       'first_name', 'last_name', 'reference', 'invoice_number', 'paid_at',
       'stage_code', 'stage_label', 'start_date', 'end_date',
-      'amount_total', 'amount_paid', 'payment_method', 'issuer_name', 'issuer_contact',
+      'amount_total', 'amount_paid', 'payment_method', 'issuer_name', 'issuer_contact', 'link',
     ],
     defaultSubject: 'Votre facture acquittée n° {{invoice_number}} — {{issuer_name}}',
-    defaultHtml: `<div style="max-width:600px;margin:0 auto;font-family:'Inter',Arial,sans-serif;color:#0f172a;">
-  <div style="background:#0f172a;color:#ffffff;padding:24px 32px;">
-    <div style="font-size:18px;font-weight:700;letter-spacing:0.02em;">{{issuer_name}}</div>
-    <div style="font-size:12px;color:#cbd5e1;margin-top:4px;">{{issuer_contact}}</div>
-  </div>
-  <div style="padding:32px;">
+    defaultHtml: `<div style="font-family:'Inter',Arial,sans-serif;color:#0f172a;">
     <h1 style="margin:0 0 6px;font-size:22px;line-height:1.25;">Votre facture acquittée</h1>
     <p style="margin:0 0 24px;color:#64748b;font-size:14px;">Bonjour {{first_name}}, votre paiement est enregistré. Vous trouverez votre facture en pièce jointe de cet e-mail.</p>
     <div style="border:1px solid #e5e7eb;border-radius:6px;background:#f8fafc;padding:16px 20px;margin-bottom:20px;">
@@ -112,9 +107,8 @@ export const AUTO_EMAILS = [
       <tr><td style="padding:8px 0;color:#64748b;font-size:14px;">Montant réglé</td><td style="padding:8px 0;text-align:right;color:#0f172a;font-size:14px;font-weight:700;">{{amount_paid}}</td></tr>
     </table>
     <div style="margin-top:24px;padding:12px 16px;border-left:3px solid #15803d;background:#f8fafc;color:#15803d;font-size:14px;font-weight:600;">Facture acquittée — aucun montant restant dû.</div>
-    <p style="margin:24px 0 0;font-size:13px;color:#64748b;">Une question sur ce document ? Répondez simplement à cet e-mail.</p>
-  </div>
-  <div style="padding:20px 32px;border-top:1px solid #e5e7eb;color:#64748b;font-size:12px;">{{issuer_name}} — dossier {{reference}}</div>
+    <p style="margin:24px 0 0;font-size:13px;color:#64748b;">La facture est jointe à cet e-mail au format PDF. Vous pouvez aussi la télécharger à tout moment depuis votre espace de suivi : <a href="{{link}}" style="color:#0f172a;font-weight:600;">ouvrir mon dossier</a>.</p>
+    <p style="margin:8px 0 0;font-size:13px;color:#64748b;">Une question sur ce document ? Répondez simplement à cet e-mail.</p>
 </div>`,
   },
   {
@@ -151,7 +145,26 @@ export const AUTO_EMAIL_KEYS = AUTO_EMAILS.map((e) => e.key);
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ESCAPES[c]);
 
-// Rendu d'aperçu : variables remplacées par des valeurs d'exemple.
+const PREVIEW_LOGO = 'https://media.base44.com/images/public/6aaac533db1e4f3eeb19f2ef/4eefd4618_Emblemecirculairedelanbleumarine.png';
+
+// Rendu d'aperçu : variables remplacées par des valeurs d'exemple, puis
+// insertion dans le bandeau commun (logo + pied de page) réellement envoyé.
 export function renderPreview(html) {
-  return (html || '').replace(/\{\{(\w+)\}\}/g, (_, k) => (SAMPLE_VARS[k] == null ? '' : esc(SAMPLE_VARS[k])));
+  const body = (html || '').replace(/\{\{(\w+)\}\}/g, (_, k) => (SAMPLE_VARS[k] == null ? '' : esc(SAMPLE_VARS[k])));
+  return `<!DOCTYPE html>
+<html lang="fr"><body style="margin:0;padding:0;background:#ffffff;">
+  <div style="max-width:600px;margin:0 auto;background:#ffffff;font-family:'Inter',Arial,sans-serif;color:#0f172a;">
+    <div style="background:#0f172a;padding:22px 32px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td style="padding-right:12px;"><img src="${PREVIEW_LOGO}" alt="OFAC" width="46" height="46" style="display:block;width:46px;height:46px;border:0;border-radius:8px;background:#ffffff;object-fit:contain;" /></td>
+        <td style="color:#ffffff;font-size:17px;font-weight:700;letter-spacing:0.02em;vertical-align:middle;">OFAC</td>
+      </tr></table>
+    </div>
+    <div style="padding:28px 32px;">${body}</div>
+    <div style="padding:18px 32px 26px;border-top:1px solid #e5e7eb;color:#64748b;font-size:12px;line-height:1.6;">
+      OFAC — Organisme de formation BAFA / BAFD
+      <div style="margin-top:6px;"><a href="mailto:contact@ofacfrance.com" style="color:#0f172a;text-decoration:none;font-weight:600;">contact@ofacfrance.com</a></div>
+    </div>
+  </div>
+</body></html>`;
 }

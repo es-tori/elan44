@@ -21,6 +21,60 @@
     },
     "public_phone": {
       "type": "string"
+    },
+    "legal_name": {
+      "type": "string",
+      "description": "D\u00e9nomination sociale imprim\u00e9e sur les factures."
+    },
+    "legal_form": {
+      "type": "string",
+      "description": "Forme juridique (association loi 1901, SAS, SARL\u2026)."
+    },
+    "capital": {
+      "type": "string",
+      "description": "Capital social, le cas \u00e9ch\u00e9ant."
+    },
+    "address": {
+      "type": "string",
+      "description": "Adresse du si\u00e8ge (num\u00e9ro et rue)."
+    },
+    "postal_code": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "country": {
+      "type": "string",
+      "default": "France"
+    },
+    "siret": {
+      "type": "string"
+    },
+    "vat_number": {
+      "type": "string",
+      "description": "Num\u00e9ro de TVA intracommunautaire, vide si non assujetti."
+    },
+    "rcs": {
+      "type": "string",
+      "description": "Ville et num\u00e9ro d'immatriculation RCS / RNA."
+    },
+    "naf_code": {
+      "type": "string"
+    },
+    "iban": {
+      "type": "string"
+    },
+    "bic": {
+      "type": "string"
+    },
+    "vat_mention": {
+      "type": "string",
+      "default": "TVA non applicable, article 293 B du CGI."
+    },
+    "invoice_terms": {
+      "type": "string",
+      "description": "Conditions de r\u00e8glement et p\u00e9nalit\u00e9s imprim\u00e9es sur la facture."
     }
   },
   "required": [

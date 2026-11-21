@@ -3,8 +3,16 @@
 // dès qu'un dossier est entièrement réglé (paiement en ligne ou encaissement bureau).
 
 import { sendGmail } from './gmailSend.js';
-import { buildInvoicePdf, euro, frDate } from './invoicePdf.js';
+import {
+  buildInvoicePdf,
+  euro,
+  frDate,
+  issuerLegalLines,
+  DEFAULT_VAT_MENTION,
+  DEFAULT_INVOICE_TERMS,
+} from './invoicePdf.js';
 import { loadTemplate, interpolate } from './inscriptionEmails.js';
+import { DEFAULT_APP_ORIGIN } from './appOrigin.js';
 
 const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => HTML_ENTITIES[c]);
@@ -20,13 +28,7 @@ function invoiceEmailHtml(d) {
     <td style="padding:8px 0;color:#64748b;font-size:14px;">${esc(label)}</td>
     <td style="padding:8px 0;text-align:right;color:#0f172a;font-size:14px;${strong ? 'font-weight:700;' : ''}">${esc(value)}</td>
   </tr>`;
-  return `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#ffffff;">
-  <div style="max-width:600px;margin:0 auto;font-family:'Inter',Arial,sans-serif;color:#0f172a;">
-    <div style="background:#0f172a;color:#ffffff;padding:24px 32px;">
-      <div style="font-size:18px;font-weight:700;letter-spacing:0.02em;">${esc(d.issuerName || 'OFAC')}</div>
-      ${d.issuerContact ? `<div style="font-size:12px;color:#cbd5e1;margin-top:4px;">${esc(d.issuerContact)}</div>` : ''}
-    </div>
-    <div style="padding:32px;">
+  return `<div style="font-family:'Inter',Arial,sans-serif;color:#0f172a;">
       <h1 style="margin:0 0 6px;font-size:22px;line-height:1.25;">Votre facture acquittée</h1>
       <p style="margin:0 0 24px;color:#64748b;font-size:14px;">Bonjour ${esc(d.firstName || '')}, votre paiement est enregistré. Vous trouverez votre facture en pièce jointe de cet e-mail.</p>
       <div style="border:1px solid #e5e7eb;border-radius:6px;background:#f8fafc;padding:16px 20px;margin-bottom:20px;">
@@ -42,25 +44,30 @@ function invoiceEmailHtml(d) {
         ${row('Solde dû', euro(0), true)}
       </table>
       <div style="margin-top:24px;padding:12px 16px;border-left:3px solid #15803d;background:#f8fafc;color:#15803d;font-size:14px;font-weight:600;">Facture acquittée — aucun montant restant dû.</div>
-      <p style="margin:24px 0 0;font-size:13px;color:#64748b;">Une question sur ce document ? Répondez simplement à cet e-mail.</p>
-    </div>
-    <div style="padding:20px 32px;border-top:1px solid #e5e7eb;color:#64748b;font-size:12px;">
-      ${esc(d.issuerName || 'OFAC')} — dossier ${esc(d.reference || '')}
-    </div>
-  </div></body></html>`;
+      <p style="margin:24px 0 0;font-size:13px;color:#64748b;">La facture est jointe à cet e-mail au format PDF. Vous pouvez aussi la télécharger à tout moment depuis votre espace de suivi : <a href="${esc(d.link || DEFAULT_APP_ORIGIN)}" style="color:#0f172a;font-weight:600;">ouvrir mon dossier</a>.</p>
+      <p style="margin:8px 0 0;font-size:13px;color:#64748b;">Une question sur ce document ? Répondez simplement à cet e-mail.</p>
+    </div>`;
 }
 
-async function nextInvoiceNumber(svc, year) {
+// Numérotation demandée par l'organisme : AAAAMMJJ-B<n>, n étant le rang de la
+// facture dans la journée (20261121-B1, 20261121-B2…).
+const pad2 = (n) => String(n).padStart(2, '0');
+
+export function invoiceDayKey(date) {
+  return `${date.getFullYear()}${pad2(date.getMonth() + 1)}${pad2(date.getDate())}`;
+}
+
+async function nextInvoiceNumber(svc, date) {
+  const prefix = `${invoiceDayKey(date)}-B`;
   const recent = await svc.entities.Invoice.filter({}, '-created_date', 500);
   const list = Array.isArray(recent) ? recent : (recent?.items || []);
-  const prefix = `FA-${year}-`;
   const max = list.reduce((acc, inv) => {
     const n = String(inv.number || '');
     if (!n.startsWith(prefix)) return acc;
     const seq = Number(n.slice(prefix.length));
     return Number.isFinite(seq) ? Math.max(acc, seq) : acc;
   }, 0);
-  return `${prefix}${String(max + 1).padStart(4, '0')}`;
+  return `${prefix}${max + 1}`;
 }
 
 // Envoie (ou renvoie) la facture acquittée d'un dossier.
@@ -98,8 +105,7 @@ export async function sendPaidInvoice({ svc, inscriptionId, trigger = 'auto', fo
   }
 
   const now = new Date();
-  const year = now.getFullYear();
-  const number = existing?.number || (await nextInvoiceNumber(svc, year));
+  const number = existing?.number || (await nextInvoiceNumber(svc, now));
 
   const data = {
     number,
@@ -119,6 +125,10 @@ export async function sendPaidInvoice({ svc, inscriptionId, trigger = 'auto', fo
     methodLabel,
     issuerName,
     issuerContact,
+    issuerLegal: issuerLegalLines(org, issuerName),
+    vatMention: org.vat_mention || DEFAULT_VAT_MENTION,
+    terms: org.invoice_terms || DEFAULT_INVOICE_TERMS,
+    link: `${DEFAULT_APP_ORIGIN}/inscription/suivi?ref=${encodeURIComponent(ins.reference || '')}${ins.access_token ? `&t=${encodeURIComponent(ins.access_token)}` : ''}`,
     lineLabel: `Inscription au stage ${stage?.code || ''}${stage?.public_label ? ' — ' + stage.public_label : ''}`.trim(),
     lineSub: stage?.start_date ? `Du ${frDate(stage.start_date)} au ${frDate(stage.end_date)}` : '',
   };
@@ -173,6 +183,7 @@ export async function sendPaidInvoice({ svc, inscriptionId, trigger = 'auto', fo
       payment_method: methodLabel || '',
       issuer_name: issuerName,
       issuer_contact: issuerContact || '',
+      link: data.link,
     };
     await sendGmail(
       { asServiceRole: svc },

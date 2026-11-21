@@ -1,10 +1,16 @@
 // Shared helper to send an email via the Gmail connector (SHARED mode).
-// Sends from the builder's connected Gmail account. Requires the gmail.send scope.
-// Builds a proper RFC 2822 MIME message (RFC 2047 encoded subject, base64 body),
+// Builds a proper RFC 2822 MIME message (RFC 2047 encoded headers, base64 body),
 // with optional base64 attachments (multipart/mixed).
+//
+// Every message goes out with the organisation's contact address as sender and
+// reply-to, and is wrapped in the shared layout (logo + footer), so the reply
+// lands in the same mailbox the email was sent from.
 
-export async function sendGmail(base44, { to, subject, html, attachments = [] }) {
-  const { accessToken } = await base44.asServiceRole.connectors.getConnection('gmail');
+import { loadOrg, renderEmailLayout, contactEmailOf } from './emailLayout.js';
+
+export async function sendGmail(base44, { to, subject, html, attachments = [], from, replyTo, layout = true }) {
+  const svc = base44.asServiceRole;
+  const { accessToken } = await svc.connectors.getConnection('gmail');
 
   const utf8ToBase64 = (str) => {
     const bytes = new TextEncoder().encode(str);
@@ -15,26 +21,37 @@ export async function sendGmail(base44, { to, subject, html, attachments = [] })
   const toBase64Url = (str) =>
     utf8ToBase64(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const wrap = (b64) => b64.replace(/(.{76})/g, '$1\r\n');
+  const encodeWord = (str) => `=?UTF-8?B?${utf8ToBase64(str)}?=`;
 
-  const subjectEncoded = `=?UTF-8?B?${utf8ToBase64(subject)}?=`;
-  const bodyB64 = wrap(utf8ToBase64(html));
+  const org = layout ? await loadOrg(svc) : null;
+  const fromAddress = String(from || contactEmailOf(org)).trim();
+  const replyAddress = String(replyTo || fromAddress).trim();
+  const displayName = (org && org.display_name) || 'OFAC';
+  const body = layout ? renderEmailLayout({ html, org }) : String(html || '');
 
-  const headers = [
-    `To: ${to}`,
-    `Subject: ${subjectEncoded}`,
-    `MIME-Version: 1.0`,
-  ];
+  const subjectEncoded = encodeWord(subject);
+  const bodyB64 = wrap(utf8ToBase64(body));
 
-  let mime;
-  if (!attachments.length) {
-    mime = [
-      ...headers,
-      `Content-Type: text/html; charset=UTF-8`,
-      `Content-Transfer-Encoding: base64`,
-      ``,
-      bodyB64,
-    ].join('\r\n');
-  } else {
+  const buildRaw = (withFrom) => {
+    const headers = [];
+    // L'en-tête From n'est accepté par Gmail que si l'adresse est une adresse
+    // d'envoi autorisée sur la boîte connectée ; sinon on l'omet (voir plus bas).
+    if (withFrom) headers.push(`From: ${encodeWord(displayName)} <${fromAddress}>`);
+    headers.push(`Reply-To: ${encodeWord(displayName)} <${replyAddress}>`);
+    headers.push(`To: ${to}`);
+    headers.push(`Subject: ${subjectEncoded}`);
+    headers.push(`MIME-Version: 1.0`);
+
+    if (!attachments.length) {
+      return [
+        ...headers,
+        `Content-Type: text/html; charset=UTF-8`,
+        `Content-Transfer-Encoding: base64`,
+        ``,
+        bodyB64,
+      ].join('\r\n');
+    }
+
     const boundary = `elan_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
     const parts = [
       `--${boundary}`,
@@ -52,26 +69,36 @@ export async function sendGmail(base44, { to, subject, html, attachments = [] })
       parts.push(wrap(att.base64));
     }
     parts.push(`--${boundary}--`);
-    mime = [
+    return [
       ...headers,
       `Content-Type: multipart/mixed; boundary="${boundary}"`,
       ``,
       parts.join('\r\n'),
     ].join('\r\n');
-  }
+  };
 
-  const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+  const post = (raw) => fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ raw: toBase64Url(mime) }),
+    body: JSON.stringify({ raw: toBase64Url(raw) }),
   });
 
+  let res = await post(buildRaw(true));
+  let errorText = '';
   if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`Gmail send failed (${res.status}): ${err}`);
+    errorText = await res.text();
+    // Adresse d'expédition non autorisée sur la boîte Gmail : le message part
+    // quand même, avec le compte connecté comme expéditeur (réponse identique).
+    console.warn(`[gmailSend] envoi depuis ${fromAddress} refusé (${res.status}), nouvel essai sans From: ${errorText}`);
+    res = await post(buildRaw(false));
+    if (!res.ok) errorText = await res.text();
+  }
+
+  if (!res.ok) {
+    throw new Error(`Gmail send failed (${res.status}): ${errorText}`);
   }
   return res.json();
 }

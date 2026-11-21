@@ -59,6 +59,30 @@ export default function Identite() {
         </div>
         <Button onClick={save} disabled={saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</Button>
       </div>
+
+      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+        <div>
+          <h2 className="font-semibold text-slate-900">Mentions légales des factures</h2>
+          <p className="text-xs text-slate-500 mt-1">Ces informations apparaissent en en-tête et en pied de chaque facture PDF envoyée aux stagiaires.</p>
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1.5"><Label>Dénomination sociale</Label><Input value={s.legal_name || ''} onChange={(e) => set('legal_name', e.target.value)} placeholder="OFAC" /></div>
+          <div className="space-y-1.5"><Label>Forme juridique</Label><Input value={s.legal_form || ''} onChange={(e) => set('legal_form', e.target.value)} placeholder="Association loi 1901" /></div>
+          <div className="space-y-1.5"><Label>Capital social</Label><Input value={s.capital || ''} onChange={(e) => set('capital', e.target.value)} placeholder="Laisser vide si sans objet" /></div>
+          <div className="space-y-1.5"><Label>SIRET</Label><Input value={s.siret || ''} onChange={(e) => set('siret', e.target.value)} /></div>
+          <div className="space-y-1.5 col-span-2"><Label>Adresse du siège</Label><Input value={s.address || ''} onChange={(e) => set('address', e.target.value)} placeholder="Numéro et rue" /></div>
+          <div className="space-y-1.5"><Label>Code postal</Label><Input value={s.postal_code || ''} onChange={(e) => set('postal_code', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label>Ville</Label><Input value={s.city || ''} onChange={(e) => set('city', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label>RCS / RNA</Label><Input value={s.rcs || ''} onChange={(e) => set('rcs', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label>Code NAF / APE</Label><Input value={s.naf_code || ''} onChange={(e) => set('naf_code', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label>TVA intracommunautaire</Label><Input value={s.vat_number || ''} onChange={(e) => set('vat_number', e.target.value)} placeholder="Vide si non assujetti" /></div>
+          <div className="space-y-1.5"><Label>Mention TVA</Label><Input value={s.vat_mention || ''} onChange={(e) => set('vat_mention', e.target.value)} placeholder="TVA non applicable, article 293 B du CGI." /></div>
+          <div className="space-y-1.5"><Label>IBAN</Label><Input value={s.iban || ''} onChange={(e) => set('iban', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label>BIC</Label><Input value={s.bic || ''} onChange={(e) => set('bic', e.target.value)} /></div>
+          <div className="space-y-1.5 col-span-2"><Label>Conditions de règlement et pénalités</Label><Textarea value={s.invoice_terms || ''} onChange={(e) => set('invoice_terms', e.target.value)} rows={3} placeholder="Paiement comptant… pénalités de retard…" /></div>
+        </div>
+        <Button onClick={save} disabled={saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</Button>
+      </div>
     </div>
   );
 }
