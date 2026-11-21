@@ -20,7 +20,7 @@ const ACCEPT_OPTIONS = [
 ];
 
 export default function FormBuilder() {
-  const { items, reload } = useCollection('InscriptionForm', {}, '-created_date', 100);
+  const { items, loading, error, reload } = useCollection('InscriptionForm', {}, '-created_date', 100);
   const { toast } = useToast();
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -34,7 +34,7 @@ export default function FormBuilder() {
   }, [items.length]);
 
   useEffect(() => {
-    if (items.length === 0 && !form) {
+    if (!loading && !error && items.length === 0 && !form) {
       (async () => {
         try {
           const f = await base44.entities.InscriptionForm.create({ title: "Formulaire d'inscription", is_active: true, is_default: true, fields: [] });
@@ -43,7 +43,7 @@ export default function FormBuilder() {
         } catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
       })();
     }
-  }, [items.length]);
+  }, [items.length, loading, error]);
 
   const set = (k, v) => setForm((s) => ({ ...s, [k]: v }));
   const save = async () => {
