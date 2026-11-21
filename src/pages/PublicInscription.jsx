@@ -188,7 +188,7 @@ export default function PublicInscription() {
     });
     if (f.type === 'agreement') return (
       <label className="flex items-start gap-2 text-sm text-slate-700">
-        <input type="checkbox" checked={consents[f.id] || false} onChange={(e) => setConsents((c) => ({ ...c, [f.label]: e.target.checked }))} required={f.required} className="mt-0.5" />
+        <input type="checkbox" checked={consents[f.label] || false} onChange={(e) => setConsents((c) => ({ ...c, [f.label]: e.target.checked }))} required={f.required} className="mt-0.5" />
         <span>{f.label}{f.agreement_url && <> — <a href={f.agreement_url} target="_blank" rel="noreferrer" className="text-amber-600 hover:underline">consulter</a></>}</span>
       </label>
     );
