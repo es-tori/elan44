@@ -12,6 +12,8 @@ import { formatEUR, formatDate } from '@/lib/format';
 import { CheckCircle2, ArrowLeft, Lock } from 'lucide-react';
 import InstallmentConsent from '@/components/InstallmentConsent';
 import MobileSelect from '@/components/ui/mobile-select';
+import FormFileField from '@/components/inscriptions/FormFileField';
+import SignaturePad from '@/components/inscriptions/SignaturePad';
 import { CONSENT_VERSION } from '@/lib/installments';
 
 export default function PublicInscription() {
@@ -35,13 +37,32 @@ export default function PublicInscription() {
   const [dynamic, setDynamic] = useState({});
   const [consents, setConsents] = useState({});
   const [installmentConsent, setInstallmentConsent] = useState(false);
+  const [uploads, setUploads] = useState({});
+  const [signatures, setSignatures] = useState({});
+  const sessionRef = useRef('');
+  const sigUploadsRef = useRef({});
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  // Session temporaire de dépôt : chaque pièce y est rattachée côté serveur,
+  // ce qui permet de refuser une pièce venue d'un autre dossier.
+  const ensureSession = async () => {
+    if (sessionRef.current) return sessionRef.current;
+    const res = await base44.functions.invoke('publicInscription', { action: 'upload_session' });
+    if (res.data?.error) throw new Error(res.data.error);
+    sessionRef.current = res.data.session_id;
+    return sessionRef.current;
+  };
 
   useEffect(() => {
     if (!form.payment_method && payMethods.length) set('payment_method', payMethods[0].key);
   }, [payMethods.length]);
 
   const lieu = (id) => lieux.find((l) => l.id === id);
+
+  // Champs réellement affichés : les champs masqués par une condition ne
+  // bloquent pas l'envoi et ne transmettent jamais leur pièce.
+  const conditionValues = { ...dynamic, payment_method: form.payment_method };
+  const visibleExtras = extraFields.filter((f) => !f.condition || !f.condition.field_id || conditionValues[f.condition.field_id] === f.condition.value);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -51,9 +72,56 @@ export default function PublicInscription() {
       toast({ title: 'Consentement requis', description: 'Veuillez accepter les prélèvements automatiques pour le paiement en 3 fois.', variant: 'destructive' });
       return;
     }
+    const missing = visibleExtras.find((f) => {
+      if (!f.required) return false;
+      if (f.type === 'file') return !(uploads[f.id] || []).length;
+      if (f.type === 'signature') return !signatures[f.id];
+      return false;
+    });
+    if (missing) {
+      toast({ title: 'Pièce manquante', description: `« ${missing.label} » est obligatoire.`, variant: 'destructive' });
+      return;
+    }
+
     setSaving(true);
     try {
       const consentList = Object.entries(consents).filter(([, v]) => v).map(([k]) => ({ purpose: k, version: '1' }));
+      const hasPieces = visibleExtras.some((f) => f.type === 'file' || f.type === 'signature');
+      const sessionId = hasPieces ? await ensureSession() : '';
+
+      const files = {};
+      visibleExtras.forEach((f) => {
+        if (f.type === 'file' && (uploads[f.id] || []).length) files[f.id] = uploads[f.id].map((u) => u.id);
+      });
+
+      // Signature manuscrite : image PNG stockée en privé et rattachée au dossier.
+      for (const f of visibleExtras.filter((x) => x.type === 'signature' && signatures[x.id])) {
+        if (sigUploadsRef.current[f.id]) {
+          files[f.id] = [sigUploadsRef.current[f.id]];
+          continue;
+        }
+        const blob = await (await fetch(signatures[f.id])).blob();
+        const file = new File([blob], `signature-${f.id}.png`, { type: 'image/png' });
+        const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+        const reg = await base44.functions.invoke('publicInscription', {
+          action: 'register_upload',
+          session_id: sessionId,
+          field_id: f.id,
+          file_uri,
+          file_name: file.name,
+          mime: 'image/png',
+          size: file.size,
+        });
+        if (reg.data?.error) throw new Error(reg.data.error);
+        sigUploadsRef.current[f.id] = reg.data.id;
+        files[f.id] = [reg.data.id];
+      }
+
+      const answers = {};
+      visibleExtras.forEach((f) => {
+        if (dynamic[f.id] !== undefined) answers[f.id] = dynamic[f.id];
+      });
+
       const res = await base44.functions.invoke('publicInscription', {
         action: 'create',
         stage_id: stage.id,
@@ -63,7 +131,9 @@ export default function PublicInscription() {
         phone: form.phone,
         birth_date: form.birth_date,
         payment_method: form.payment_method,
-        answers: dynamic,
+        answers,
+        files,
+        session_id: sessionId || undefined,
         consents: consentList,
         started_at: startedAt.current,
         hp: honeypot,
@@ -89,6 +159,22 @@ export default function PublicInscription() {
   const renderField = (f) => {
     const val = dynamic[f.id] || '';
     const setD = (v) => setDynamic((d) => ({ ...d, [f.id]: v }));
+    if (f.type === 'file') return (
+      <FormFileField
+        field={f}
+        value={uploads[f.id] || []}
+        onChange={(next) => setUploads((u) => ({ ...u, [f.id]: next }))}
+        ensureSession={ensureSession}
+        disabled={saving}
+      />
+    );
+    if (f.type === 'signature') return (
+      <SignaturePad
+        value={signatures[f.id] || null}
+        onChange={(v) => setSignatures((s) => ({ ...s, [f.id]: v }))}
+        disabled={saving}
+      />
+    );
     if (f.type === 'longtext') return <Textarea value={val} onChange={(e) => setD(e.target.value)} required={f.required} rows={3} />;
     if (f.type === 'select') return (
       <MobileSelect value={val} onChange={setD} placeholder="—" className="h-10" options={[{ value: '', label: '—' }, ...(f.options || []).map((o) => ({ value: o, label: o }))]} />
@@ -180,23 +266,19 @@ export default function PublicInscription() {
               </div>
             </div>
 
-            {(() => {
-              const conditionValues = { ...dynamic, payment_method: form.payment_method };
-              const visFields = extraFields.filter((f) => !f.condition || !f.condition.field_id || conditionValues[f.condition.field_id] === f.condition.value);
-              return visFields.length > 0 && (
-                <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
-                  <h2 className="font-semibold text-slate-900">{defaultForm.title || 'Informations complémentaires'}</h2>
-                  <div className="grid grid-cols-2 gap-4">
-                    {visFields.map((f) => (
-                      <div key={f.id} className={`space-y-1.5 ${f.full_width ? 'col-span-2' : ''}`}>
-                        <Label>{f.label} {f.required && <span className="text-red-500">*</span>}</Label>
-                        {renderField(f)}
-                      </div>
-                    ))}
-                  </div>
+            {visibleExtras.length > 0 && (
+              <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+                <h2 className="font-semibold text-slate-900">{defaultForm.title || 'Informations complémentaires'}</h2>
+                <div className="grid grid-cols-2 gap-4">
+                  {visibleExtras.map((f) => (
+                    <div key={f.id} className={`space-y-1.5 ${f.full_width || f.type === 'file' || f.type === 'signature' ? 'col-span-2' : ''}`}>
+                      <Label>{f.label} {f.required && <span className="text-red-500">*</span>}</Label>
+                      {renderField(f)}
+                    </div>
+                  ))}
                 </div>
-              );
-            })()}
+              </div>
+            )}
 
             <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-3">
               <h2 className="font-semibold text-slate-900">Mode de règlement</h2>

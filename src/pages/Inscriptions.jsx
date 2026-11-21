@@ -3,11 +3,12 @@ import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
 import { formatEUR, formatDateShort, statusColor, statusLabel } from '@/lib/format';
 import { useToast } from '@/components/ui/use-toast';
-import { Check, X, Mail, Download, Banknote, Trash2, Megaphone, Receipt, Plus } from 'lucide-react';
+import { Check, X, Mail, Download, Banknote, Trash2, Megaphone, Receipt, Plus, FileCheck } from 'lucide-react';
 import { downloadCSV, downloadPDF } from '@/lib/exports';
 import PullToRefresh from '@/components/PullToRefresh';
 import EncaisserDialog from '@/components/inscriptions/EncaisserDialog';
 import NewInscriptionDialog from '@/components/inscriptions/NewInscriptionDialog';
+import DossierPiecesDialog from '@/components/inscriptions/DossierPiecesDialog';
 import FormBuilder from '@/pages/FormBuilder';
 
 const TABS = [
@@ -28,6 +29,7 @@ export default function Inscriptions() {
   const [busy, setBusy] = useState(null);
   const [encaisserTarget, setEncaisserTarget] = useState(null);
   const [newOpen, setNewOpen] = useState(false);
+  const [piecesTarget, setPiecesTarget] = useState(null);
   const [view, setView] = useState('dossiers');
 
   const activeItems = useMemo(() => items.filter((i) => !i.deleted_at), [items]);
@@ -251,6 +253,7 @@ export default function Inscriptions() {
                         {(i.contract_amount || 0) > 0 && (i.contract_amount || 0) - (i.amount_paid || 0) <= 0 && (
                           <button onClick={() => envoyerFacture(i)} disabled={isBusy} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-50" title="Renvoyer la facture acquittée" aria-label="Renvoyer la facture acquittée"><Receipt className="w-4 h-4" /></button>
                         )}
+                        <button onClick={() => setPiecesTarget(i)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-500 hover:bg-slate-100" title="Pièces jointes et signature" aria-label="Pièces jointes et signature"><FileCheck className="w-4 h-4" /></button>
                         <button onClick={() => softDelete(i)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600" title="Supprimer (corbeille 30 j)" aria-label="Supprimer"><Trash2 className="w-4 h-4" /></button>
                       </div>
                     </td>
@@ -301,6 +304,7 @@ export default function Inscriptions() {
                 {(i.contract_amount || 0) > 0 && (i.contract_amount || 0) - (i.amount_paid || 0) <= 0 && (
                   <button onClick={() => envoyerFacture(i)} disabled={isBusy} className="min-h-[44px] px-3 rounded-lg text-slate-600 bg-slate-50 inline-flex items-center gap-1.5 text-sm disabled:opacity-50"><Receipt className="w-4 h-4" />Facture</button>
                 )}
+                <button onClick={() => setPiecesTarget(i)} className="min-h-[44px] px-3 rounded-lg text-slate-600 bg-slate-50 inline-flex items-center gap-1.5 text-sm"><FileCheck className="w-4 h-4" />Pièces</button>
                 <button onClick={() => softDelete(i)} className="min-h-[44px] px-3 rounded-lg text-slate-500 bg-slate-50 inline-flex items-center gap-1.5 text-sm"><Trash2 className="w-4 h-4" />Supprimer</button>
               </div>
             </div>
@@ -320,6 +324,12 @@ export default function Inscriptions() {
         onClose={() => setNewOpen(false)}
         stages={stages}
         onCreated={() => { reload(); setTab('all'); }}
+      />
+
+      <DossierPiecesDialog
+        inscription={piecesTarget}
+        open={Boolean(piecesTarget)}
+        onClose={() => setPiecesTarget(null)}
       />
       </>
       )}

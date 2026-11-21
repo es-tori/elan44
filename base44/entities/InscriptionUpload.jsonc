@@ -1,0 +1,85 @@
+{
+  "name": "InscriptionUpload",
+  "type": "object",
+  "properties": {
+    "session_id": {
+      "type": "string",
+      "description": "Session temporaire d'inscription (identifiant al\u00e9atoire) \u00e0 laquelle le d\u00e9p\u00f4t est rattach\u00e9."
+    },
+    "field_id": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "file",
+        "signature"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "default": "file"
+    },
+    "name": {
+      "type": "string"
+    },
+    "mime": {
+      "type": "string"
+    },
+    "size": {
+      "type": "number",
+      "default": 0
+    },
+    "file_uri": {
+      "type": "string",
+      "description": "Stockage priv\u00e9 uniquement. Aucun lien public n'est conserv\u00e9 ici."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "attached"
+      ],
+      "enumColors": [
+        "yellow",
+        "green"
+      ],
+      "default": "pending"
+    },
+    "inscription_id": {
+      "type": "string"
+    },
+    "attached_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "session_id",
+    "field_id",
+    "file_uri"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -40,6 +40,7 @@
               "radio",
               "checkbox",
               "file",
+              "signature",
               "agreement"
             ]
           },
@@ -59,6 +60,28 @@
           },
           "agreement_url": {
             "type": "string"
+          },
+          "file_multiple": {
+            "type": "boolean",
+            "default": false,
+            "description": "D\u00e9p\u00f4t de plusieurs fichiers autoris\u00e9 (sinon un seul)."
+          },
+          "file_max_files": {
+            "type": "number",
+            "default": 1,
+            "description": "Nombre maximal de fichiers (1 \u00e0 10)."
+          },
+          "file_max_size_mb": {
+            "type": "number",
+            "default": 5,
+            "description": "Taille maximale par fichier, en Mo (1 \u00e0 20)."
+          },
+          "file_accept": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Types MIME accept\u00e9s : PDF, JPEG et PNG par d\u00e9faut."
           },
           "condition": {
             "type": "object",

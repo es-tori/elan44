@@ -2,6 +2,82 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.57';
 import { createStageInscription } from '../../shared/stageRegistration.js';
 import { checkRateLimit, getClientIp } from '../../shared/rateLimit.js';
 import { errorResponse } from '../../shared/publicError.js';
+import {
+  FILE_TYPES,
+  MAX_TOTAL_FILES,
+  SESSION_TTL_MS,
+  fileLimits,
+  isSessionId,
+  verifyUpload,
+} from '../../shared/inscriptionUploads.js';
+
+const listOf = (res) => (Array.isArray(res) ? res : res?.items || []);
+
+async function loadForm(svc) {
+  const forms = listOf(await svc.entities.InscriptionForm.filter({ is_active: true, is_default: true }, '-created_date', 1));
+  return forms[0] || null;
+}
+
+// Même règle d'affichage que le formulaire public : seule une valeur texte
+// égale à la valeur attendue rend le champ visible.
+function isVisible(field, values) {
+  const condition = field?.condition;
+  if (!condition || !condition.field_id) return true;
+  const value = values[condition.field_id];
+  return typeof value === 'string' && value === String(condition.value ?? '');
+}
+
+/**
+ * Relie les dépôts de la session au dossier en cours de création. Les
+ * identifiants envoyés par le navigateur sont résolus côté serveur : une pièce
+ * d'une autre session, déjà utilisée ou masquée n'est jamais reprise.
+ */
+async function collectPieces(svc, { form, answers, files, sessionId, paymentMethod }) {
+  const fields = Array.isArray(form?.fields) ? form.fields : [];
+  const values = { ...answers, payment_method: paymentMethod || '' };
+  const pieces = {};
+  const acceptedIds = [];
+  let total = 0;
+
+  for (const field of fields) {
+    if (!FILE_TYPES.includes(field.type)) continue;
+    const requested = Array.isArray(files?.[field.id])
+      ? files[field.id].filter((id) => typeof id === 'string' && id.length > 0 && id.length <= 64).slice(0, 10)
+      : [];
+    const label = String(field.label || 'ce champ').slice(0, 120);
+    const visible = isVisible(field, values);
+    const limits = fileLimits(field);
+
+    if (!visible || requested.length === 0) {
+      if (visible && field.required) {
+        return { error: field.type === 'signature' ? `La signature « ${label} » est obligatoire.` : `La pièce « ${label} » est obligatoire.` };
+      }
+      continue;
+    }
+    if (requested.length > limits.maxFiles) {
+      return { error: `Trop de fichiers pour « ${label} » (${limits.maxFiles} maximum).` };
+    }
+
+    const rows = listOf(await svc.entities.InscriptionUpload.filter({ id: { $in: requested } }, '-created_date', 10));
+    const valid = rows.filter((row) => row.session_id === sessionId && row.status === 'pending' && row.field_id === field.id);
+    if (valid.length !== requested.length) {
+      return { error: 'Pièce invalide ou déjà utilisée. Rechargez la page et réessayez.' };
+    }
+    total += valid.length;
+    if (total > MAX_TOTAL_FILES) return { error: 'Trop de pièces jointes dans ce dossier.' };
+
+    const entries = valid.map((row) => ({
+      name: String(row.name || 'pièce').slice(0, 180),
+      uri: row.file_uri,
+      mime: String(row.mime || ''),
+      size: Number(row.size || 0),
+    }));
+    pieces[field.id] = field.type === 'signature' ? entries[0] : entries;
+    acceptedIds.push(...valid.map((row) => row.id));
+  }
+
+  return { pieces, acceptedIds };
+}
 
 export default async function (req) {
   try {
@@ -9,6 +85,80 @@ export default async function (req) {
     const base44 = createClientFromRequest(req);
     const svc = base44.asServiceRole;
     const ip = getClientIp(req);
+
+    // --- Session temporaire de dépôt : identifiant aléatoire, courte durée de
+    // vie, nettoyage des dépôts abandonnés à chaque ouverture ---
+    if (body.action === 'upload_session') {
+      const ipOk = await checkRateLimit(svc, ip, 'ins_upload_session', 30, 60 * 60 * 1000);
+      if (!ipOk.allowed) return Response.json({ error: 'Trop de demandes depuis cette adresse. Réessayez plus tard.' }, { status: 429 });
+      const cutoff = new Date(Date.now() - SESSION_TTL_MS).toISOString();
+      await svc.entities.InscriptionUpload.deleteMany({ status: 'pending', created_date: { $lt: cutoff } }).catch(() => null);
+      return Response.json({ session_id: crypto.randomUUID() });
+    }
+
+    // --- Enregistrement d'une pièce : format réel, taille et nombre vérifiés
+    // côté serveur, rattachement à la session de dépôt ---
+    if (body.action === 'register_upload') {
+      const ipOk = await checkRateLimit(svc, ip, 'ins_upload', 60, 60 * 60 * 1000);
+      if (!ipOk.allowed) return Response.json({ error: 'Trop de dépôts. Réessayez plus tard.' }, { status: 429 });
+      if (!isSessionId(body.session_id)) {
+        return Response.json({ error: 'Session de dépôt invalide.' }, { status: 400 });
+      }
+
+      const form = await loadForm(svc);
+      const field = (form?.fields || []).find((f) => f.id === body.field_id);
+      if (!field || !FILE_TYPES.includes(field.type)) {
+        return Response.json({ error: 'Champ inconnu.' }, { status: 400 });
+      }
+      const limits = fileLimits(field);
+
+      const pendingForField = listOf(await svc.entities.InscriptionUpload.filter(
+        { session_id: body.session_id, field_id: field.id, status: 'pending' }, '-created_date', 12,
+      ));
+      if (pendingForField.length >= limits.maxFiles) {
+        return Response.json({ error: `Maximum ${limits.maxFiles} fichier(s) pour ce champ.` }, { status: 400 });
+      }
+      const pendingTotal = await svc.entities.InscriptionUpload.count({ session_id: body.session_id, status: 'pending' });
+      if (Number(pendingTotal || 0) >= MAX_TOTAL_FILES) {
+        return Response.json({ error: 'Trop de pièces pour ce dossier.' }, { status: 400 });
+      }
+
+      // Une pièce déjà rattachée à un dossier ne peut jamais resservir.
+      const reused = listOf(await svc.entities.InscriptionUpload.filter({ file_uri: body.file_uri, status: 'attached' }, '-created_date', 1));
+      if (reused.length) return Response.json({ error: 'Cette pièce appartient déjà à un dossier.' }, { status: 409 });
+
+      const checked = await verifyUpload(svc, {
+        file_uri: body.file_uri,
+        file_name: body.file_name,
+        accept: limits.accept,
+        maxBytes: limits.maxBytes,
+      });
+      if (checked.error) return Response.json({ error: checked.error }, { status: 400 });
+
+      const row = await svc.entities.InscriptionUpload.create({
+        session_id: body.session_id,
+        field_id: field.id,
+        kind: field.type === 'signature' ? 'signature' : 'file',
+        name: checked.name,
+        mime: checked.mime,
+        size: checked.size,
+        file_uri: body.file_uri,
+        status: 'pending',
+      });
+      return Response.json({ id: row.id, name: row.name, size: row.size, mime: row.mime });
+    }
+
+    // --- Retrait / remplacement d'une pièce avant validation ---
+    if (body.action === 'discard_upload') {
+      if (!isSessionId(body.session_id) || !body.upload_id) {
+        return Response.json({ error: 'Paramètres manquants' }, { status: 400 });
+      }
+      const rows = listOf(await svc.entities.InscriptionUpload.filter(
+        { id: String(body.upload_id).slice(0, 64), session_id: body.session_id, status: 'pending' }, '-created_date', 1,
+      ));
+      if (rows.length) await svc.entities.InscriptionUpload.delete(rows[0].id).catch(() => null);
+      return Response.json({ ok: true });
+    }
 
     if (body.action === 'create') {
       const ipOk = await checkRateLimit(svc, ip, 'ins_create', 15, 24 * 60 * 60 * 1000);
@@ -40,10 +190,13 @@ export default async function (req) {
           return Response.json({ error: `Champ ${k} trop long` }, { status: 400 });
         }
       }
-      if (body.answers && typeof body.answers === 'object') {
+      const cleanAnswers = {};
+      if (body.answers && typeof body.answers === 'object' && !Array.isArray(body.answers)) {
         for (const [k, v] of Object.entries(body.answers)) {
           if (typeof k !== 'string' || k.length > 100) return Response.json({ error: 'Champ invalide' }, { status: 400 });
+          if (v != null && typeof v === 'object' && !Array.isArray(v)) return Response.json({ error: 'Réponse invalide' }, { status: 400 });
           if (v != null && String(v).length > 5000) return Response.json({ error: 'Réponse trop longue' }, { status: 400 });
+          cleanAnswers[k] = v;
         }
       }
       const stage = await svc.entities.Stage.get(body.stage_id);
@@ -61,6 +214,21 @@ export default async function (req) {
         return Response.json({ error: 'Trop d\'inscriptions en cours pour cet email — contactez l\'organisme.' }, { status: 429 });
       }
 
+      // Pièces et signatures : résolues depuis la session de dépôt, jamais
+      // depuis un identifiant fourni librement par le navigateur.
+      const form = await loadForm(svc);
+      const sessionId = isSessionId(body.session_id) ? body.session_id : null;
+      const collected = sessionId
+        ? await collectPieces(svc, {
+          form,
+          answers: cleanAnswers,
+          files: body.files,
+          sessionId,
+          paymentMethod: body.payment_method,
+        })
+        : { pieces: {}, acceptedIds: [] };
+      if (collected.error) return Response.json({ error: collected.error }, { status: 400 });
+
       // Reference gets a random suffix so it can never be guessed from an
       // earlier dossier of the same day.
       const randomSuffix = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 6).toUpperCase();
@@ -75,13 +243,26 @@ export default async function (req) {
         phone: body.phone || null,
         birth_date: body.birth_date || null,
         message: body.message || null,
-        answers: body.answers && typeof body.answers === 'object' ? body.answers : {},
+        answers: { ...cleanAnswers, ...collected.pieces },
         payment_method: body.payment_method || null,
         status: 'pending',
         contract_amount: currentStage.price,
         amount_paid: 0,
         source_ip: ip,
       }));
+
+      // Rattachement des pièces retenues, puis nettoyage des dépôts abandonnés
+      // ou remplacés de cette session.
+      const now = new Date().toISOString();
+      for (const id of collected.acceptedIds) {
+        await svc.entities.InscriptionUpload.updateMany(
+          { id, status: 'pending' },
+          { $set: { status: 'attached', inscription_id: ins.id, attached_at: now } },
+        ).catch(() => null);
+      }
+      if (sessionId) {
+        await svc.entities.InscriptionUpload.deleteMany({ session_id: sessionId, status: 'pending' }).catch(() => null);
+      }
 
       if (Array.isArray(body.consents)) {
         for (const c of body.consents) {

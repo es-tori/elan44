@@ -1,6 +1,9 @@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Paperclip, PenLine } from 'lucide-react';
+
+const MIME_LABEL = { 'application/pdf': 'PDF', 'image/jpeg': 'JPEG', 'image/png': 'PNG' };
 
 const STATIC = ['first_name', 'last_name', 'email', 'phone', 'birth_date', 'message'];
 
@@ -29,7 +32,29 @@ export default function FormPreview({ form }) {
     if (f.type === 'agreement') return (
       <label className="flex items-start gap-2 text-sm text-slate-400"><input type="checkbox" disabled className="mt-0.5" /> {f.label}{f.agreement_url && <span className="text-amber-500"> — consulter</span>}</label>
     );
-    if (f.type === 'file') return <Input type="file" disabled />;
+    if (f.type === 'file') {
+      const multiple = f.file_multiple === true;
+      const maxMb = Math.min(Math.max(Number(f.file_max_size_mb) || 5, 1), 20);
+      const maxFiles = Math.min(Math.max(Number(f.file_max_files) || 3, 1), 10);
+      const accept = Array.isArray(f.file_accept) && f.file_accept.length ? f.file_accept : ['application/pdf', 'image/jpeg', 'image/png'];
+      return (
+        <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-3 text-xs text-slate-500">
+          <span className="inline-flex items-center gap-1.5 font-medium text-slate-600">
+            <Paperclip className="w-3.5 h-3.5" />
+            {multiple ? 'Choisir des fichiers' : 'Choisir un fichier'}
+          </span>
+          <div className="mt-1">
+            {accept.map((m) => MIME_LABEL[m] || m).join(', ')} · {maxMb} Mo max{multiple ? ` · ${maxFiles} fichiers max` : ''}
+          </div>
+        </div>
+      );
+    }
+    if (f.type === 'signature') return (
+      <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-6 text-center text-xs text-slate-500">
+        <PenLine className="w-4 h-4 mx-auto mb-1 text-slate-400" />
+        Signez ici (doigt, stylet ou souris)
+      </div>
+    );
     return <Input disabled placeholder="—" />;
   };
 

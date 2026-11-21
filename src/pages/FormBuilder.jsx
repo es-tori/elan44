@@ -10,8 +10,14 @@ import FormPreview from '@/components/FormPreview';
 import EmailTemplates from '@/components/EmailTemplates';
 import MobileSelect from '@/components/ui/mobile-select';
 
-const FTYPES = ['text', 'longtext', 'email', 'tel', 'number', 'date', 'select', 'radio', 'checkbox', 'file', 'agreement'];
-const TYPE_LABELS = { text: 'Texte court', longtext: 'Texte long', email: 'Email', tel: 'Téléphone', number: 'Nombre', date: 'Date', select: 'Liste déroulante', radio: 'Choix unique', checkbox: 'Choix multiple', file: 'Fichier', agreement: 'Acceptation (case à cocher)' };
+const FTYPES = ['text', 'longtext', 'email', 'tel', 'number', 'date', 'select', 'radio', 'checkbox', 'file', 'signature', 'agreement'];
+const TYPE_LABELS = { text: 'Texte court', longtext: 'Texte long', email: 'Email', tel: 'Téléphone', number: 'Nombre', date: 'Date', select: 'Liste déroulante', radio: 'Choix unique', checkbox: 'Choix multiple', file: 'Fichier', signature: 'Signature manuscrite', agreement: 'Acceptation (case à cocher)' };
+const DEFAULT_ACCEPT = ['application/pdf', 'image/jpeg', 'image/png'];
+const ACCEPT_OPTIONS = [
+  { mime: 'application/pdf', label: 'PDF' },
+  { mime: 'image/jpeg', label: 'JPEG' },
+  { mime: 'image/png', label: 'PNG' },
+];
 
 export default function FormBuilder() {
   const { items, reload } = useCollection('InscriptionForm', {}, '-created_date', 100);
@@ -59,6 +65,19 @@ export default function FormBuilder() {
 
   const addField = () => set('fields', [...(form.fields || []), { id: `f${Date.now()}`, label: '', type: 'text', required: false, full_width: false, options: [] }]);
   const upd = (i, k, v) => set('fields', (form.fields || []).map((x, j) => (j === i ? { ...x, [k]: v } : x)));
+  // Le passage au type « Fichier » pose des limites explicites par défaut :
+  // dépôt simple, 1 fichier, 5 Mo, PDF / JPEG / PNG.
+  const setType = (i, type) => set('fields', (form.fields || []).map((x, j) => {
+    if (j !== i) return x;
+    const next = { ...x, type };
+    if (type === 'file') {
+      next.file_multiple = x.file_multiple ?? false;
+      next.file_max_files = x.file_max_files ?? 1;
+      next.file_max_size_mb = x.file_max_size_mb ?? 5;
+      next.file_accept = Array.isArray(x.file_accept) && x.file_accept.length ? x.file_accept : [...DEFAULT_ACCEPT];
+    }
+    return next;
+  }));
   const del = (i) => set('fields', (form.fields || []).filter((_, j) => j !== i));
   const move = (i, dir) => {
     const arr = [...(form.fields || [])];
@@ -134,7 +153,7 @@ export default function FormBuilder() {
           <div key={field.id} className="border border-slate-200 rounded-lg p-3 space-y-2">
             <div className="flex gap-2">
               <Input placeholder="Libellé du champ" value={field.label} onChange={(e) => upd(i, 'label', e.target.value)} />
-              <MobileSelect value={field.type} onChange={(v) => upd(i, 'type', v)} className="w-40 h-9"
+              <MobileSelect value={field.type} onChange={(v) => setType(i, v)} className="w-40 h-9"
                 options={FTYPES.map((t) => ({ value: t, label: TYPE_LABELS[t] }))} />
               <div className="flex flex-col">
                 <button type="button" onClick={() => move(i, -1)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1 text-slate-400 hover:text-slate-700" aria-label="Monter"><ArrowUp className="w-3 h-3" /></button>
@@ -151,6 +170,54 @@ export default function FormBuilder() {
             )}
             {field.type === 'agreement' && (
               <Input placeholder="URL du document lié (CG, règlement…)" value={field.agreement_url || ''} onChange={(e) => upd(i, 'agreement_url', e.target.value)} />
+            )}
+            {field.type === 'file' && (
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Dépôt</Label>
+                    <MobileSelect value={field.file_multiple ? 'multiple' : 'single'} onChange={(v) => upd(i, 'file_multiple', v === 'multiple')} className="h-9"
+                      options={[{ value: 'single', label: 'Fichier unique' }, { value: 'multiple', label: 'Fichiers multiples' }]} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Taille max par fichier (Mo)</Label>
+                    <Input type="number" min={1} max={20} className="h-9" value={field.file_max_size_mb ?? 5}
+                      onChange={(e) => upd(i, 'file_max_size_mb', Math.min(Math.max(Number(e.target.value) || 1, 1), 20))} />
+                  </div>
+                  {field.file_multiple && (
+                    <div className="space-y-1">
+                      <Label className="text-xs">Nombre max de fichiers</Label>
+                      <Input type="number" min={1} max={10} className="h-9" value={field.file_max_files ?? 3}
+                        onChange={(e) => upd(i, 'file_max_files', Math.min(Math.max(Number(e.target.value) || 1, 1), 10))} />
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                  <span>Formats acceptés</span>
+                  {ACCEPT_OPTIONS.map((opt) => {
+                    const list = Array.isArray(field.file_accept) && field.file_accept.length ? field.file_accept : DEFAULT_ACCEPT;
+                    return (
+                      <label key={opt.mime} className="flex items-center gap-1">
+                        <input
+                          type="checkbox"
+                          checked={list.includes(opt.mime)}
+                          onChange={(e) => {
+                            const next = new Set(list);
+                            if (e.target.checked) next.add(opt.mime);
+                            else next.delete(opt.mime);
+                            upd(i, 'file_accept', [...next]);
+                          }}
+                        />
+                        {opt.label}
+                      </label>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-slate-500">Le format réel, la taille et le nombre de fichiers sont vérifiés sur le serveur avant acceptation.</p>
+              </div>
+            )}
+            {field.type === 'signature' && (
+              <p className="text-xs text-slate-500">Signature au doigt, au stylet ou à la souris, avec effacement possible. Enregistrée comme image privée (PNG, 1 Mo max) dans le dossier.</p>
             )}
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
               <span>Afficher si</span>
