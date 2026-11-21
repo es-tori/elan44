@@ -155,7 +155,7 @@ export default function FormBuilder() {
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
               <span>Afficher si</span>
               <MobileSelect value={field.condition?.field_id || ''} onChange={(v) => upd(i, 'condition', { ...field.condition, field_id: v, value: field.condition?.value || '' })} className="h-8 text-xs"
-                options={[{ value: '', label: 'toujours' }, ...fields.filter((x, j) => j < i && ['select', 'radio', 'checkbox'].includes(x.type)).map((x) => ({ value: x.id, label: x.label || 'Champ' }))]} />
+                options={[{ value: '', label: 'toujours' }, { value: 'payment_method', label: 'Mode de règlement' }, ...fields.filter((x, j) => j < i && ['select', 'radio', 'checkbox'].includes(x.type)).map((x) => ({ value: x.id, label: x.label || 'Champ' }))]} />
               {field.condition?.field_id && (
                 <Input className="h-8 w-44 text-xs" placeholder="réponse attendue" value={field.condition?.value || ''} onChange={(e) => upd(i, 'condition', { ...field.condition, value: e.target.value })} />
               )}
