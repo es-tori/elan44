@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { isAdmin } from '@/lib/roles';
+import { isAdmin, businessRoleLabel } from '@/lib/roles';
 import { formatEUR, formatDate, statusColor, statusLabel } from '@/lib/format';
 import { useCollection } from '@/lib/useCollection';
 import { Button } from '@/components/ui/button';
@@ -59,6 +59,7 @@ export default function StageDetail() {
   const lieu = lieux.find((l) => l.id === stage.lieu_id);
   const nameMap = new Map(roster.map((r) => [r.profile_id, `${r.first_name} ${r.last_name}`.trim()]));
   const memberName = (pid) => nameMap.get(pid) || '—';
+  const civilityMap = new Map(roster.map((r) => [r.profile_id, r.civility || '']));
 
   return (
     <div className="space-y-6">
@@ -119,7 +120,7 @@ export default function StageDetail() {
           <div className="space-y-2">
             {team.map((t) => (
               <div key={t.id} className="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
-                <div><div className="font-medium text-slate-900">{memberName(t.profile_id)}</div><div className="text-xs text-slate-500 capitalize">{t.role}</div></div>
+                <div><div className="font-medium text-slate-900">{memberName(t.profile_id)}</div><div className="text-xs text-slate-500">{businessRoleLabel(t.role, civilityMap.get(t.profile_id))}</div></div>
                 {admin && <button onClick={() => removeMember(t.id)} className="min-w-[44px] min-h-[44px] p-1.5 rounded-lg text-red-600 hover:bg-red-50 inline-flex items-center justify-center" aria-label="Retirer le membre"><UserMinus className="w-4 h-4" /></button>}
               </div>
             ))}

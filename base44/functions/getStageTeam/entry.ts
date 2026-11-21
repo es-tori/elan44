@@ -57,6 +57,7 @@ export default async function (req) {
           role: t.role,
           first_name: p?.first_name || '',
           last_name: p?.last_name || '',
+          civility: p?.civility || '',
         };
       }),
     });

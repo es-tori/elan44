@@ -117,7 +117,7 @@ export default function MyProfile() {
                 <span className={`text-xs px-2 py-0.5 rounded-full ${statusColor(profile.status)}`}>{statusLabel(profile.status)}</span>
               )}
               {profile?.business_role && (
-                <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{businessRoleLabel(profile.business_role)}</span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{businessRoleLabel(profile.business_role, profile.civility)}</span>
               )}
             </div>
           </div>
@@ -181,15 +181,17 @@ export default function MyProfile() {
 }
 
 function ProfileForm({ initial, onSubmit, saving, admin }) {
-  const roleOptions = rolesForUser({ role: admin ? 'admin' : 'user' });
   const [form, setForm] = useState({
     first_name: initial?.first_name || '',
     last_name: initial?.last_name || '',
+    civility: initial?.civility || '',
     phone: initial?.phone || '',
-    business_role: initial?.business_role || roleOptions[0].value,
+    business_role: initial?.business_role || 'formateur',
     parcours: initial?.parcours || '',
   });
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  // Le libellé du rôle suit la civilité choisie (Formatrice / Directrice).
+  const roleOptions = rolesForUser({ role: admin ? 'admin' : 'user' }, form.civility);
 
   const submit = (e) => {
     e.preventDefault();
@@ -203,6 +205,21 @@ function ProfileForm({ initial, onSubmit, saving, admin }) {
         <div className="space-y-1.5"><Label>Prénom *</Label><Input value={form.first_name} onChange={(e) => set('first_name', e.target.value)} required /></div>
         <div className="space-y-1.5"><Label>Nom *</Label><Input value={form.last_name} onChange={(e) => set('last_name', e.target.value)} required /></div>
         <div className="space-y-1.5"><Label>Téléphone</Label><Input value={form.phone} onChange={(e) => set('phone', e.target.value)} /></div>
+        <div className="space-y-1.5">
+          <Label>Civilité</Label>
+          <MobileSelect
+            value={form.civility}
+            onChange={(v) => set('civility', v)}
+            className="h-10"
+            placeholder="—"
+            options={[
+              { value: '', label: '—' },
+              { value: 'M.', label: 'M.' },
+              { value: 'Mme', label: 'Mme' },
+              { value: 'Autre', label: 'Autre' },
+            ]}
+          />
+        </div>
         <div className="space-y-1.5">
           <Label>Rôle</Label>
           <MobileSelect

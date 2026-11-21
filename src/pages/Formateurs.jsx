@@ -156,7 +156,7 @@ export default function Formateurs() {
                     <button onClick={() => setDetailFor(p)} className="text-left hover:text-amber-600 hover:underline">{p.first_name} {p.last_name}</button>
                   </td>
                   <td className="px-5 py-3 text-slate-600">{p.email}</td>
-                  <td className="px-5 py-3 text-slate-600">{businessRoleLabel(p.business_role)}</td>
+                  <td className="px-5 py-3 text-slate-600">{businessRoleLabel(p.business_role, p.civility)}</td>
                   <td className="px-5 py-3 text-slate-600 tabular-nums">{formatDateShort(p.created_date)}</td>
                   <td className="px-5 py-3">
                     <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColor(p.status)}`}>

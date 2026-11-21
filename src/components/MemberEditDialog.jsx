@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import MobileSelect from '@/components/ui/mobile-select';
 import { useToast } from '@/components/ui/use-toast';
+import { businessRoleLabel } from '@/lib/roles';
 
 const FIELDS = [
   { key: 'civility', label: 'Civilité' },
@@ -100,8 +101,8 @@ export default function MemberEditDialog({ profile, onClose, onSaved }) {
           <div className="space-y-1.5">
             <Label>Rôle</Label>
             <MobileSelect value={form.business_role} onChange={(v) => set('business_role', v)} options={[
-              { value: 'formateur', label: 'Formateur' },
-              { value: 'directeur', label: 'Directeur' },
+              { value: 'formateur', label: businessRoleLabel('formateur', form.civility) },
+              { value: 'directeur', label: businessRoleLabel('directeur', form.civility) },
               { value: 'permanent', label: 'Bureau / Permanent' },
             ]} />
           </div>
