@@ -23,7 +23,8 @@ const TITLES = {
   '/moyens-paiement': 'Moyens de paiement',
   '/pages-legales': 'Pages légales',
   '/formulaire-inscription': 'Formulaires',
-  '/identite': 'Identité',
+  '/identite': 'Organisme',
+  '/emails-automatiques': 'Emails automatiques',
   '/taches': 'Tâches',
 };
 
@@ -37,7 +38,8 @@ const SUB_ROUTES = [
   { pattern: /^\/comptes$/, title: 'Comptes', back: '/parametres' },
   { pattern: /^\/journal$/, title: 'Journal', back: '/parametres' },
   { pattern: /^\/corbeille$/, title: 'Corbeille', back: '/parametres' },
-  { pattern: /^\/identite$/, title: 'Identité', back: '/parametres' },
+  { pattern: /^\/identite$/, title: 'Organisme', back: '/parametres' },
+  { pattern: /^\/emails-automatiques$/, title: 'Emails automatiques', back: '/parametres' },
   { pattern: /^\/taches$/, title: 'Tâches', back: '/parametres' },
   { pattern: /^\/mes-diplomes$/, title: 'Mes diplômes', back: '/profil' },
   { pattern: /^\/mes-donnees$/, title: 'Mes données', back: '/profil' },

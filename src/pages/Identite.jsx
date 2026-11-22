@@ -41,7 +41,7 @@ export default function Identite() {
 
   return (
     <div className="space-y-6 max-w-2xl">
-      <div><h1 className="text-2xl font-semibold text-slate-900">Identité visuelle</h1><p className="text-slate-500 mt-1">Paramètres publics de l'organisme.</p></div>
+      <div><h1 className="text-2xl font-semibold text-slate-900">Organisme</h1><p className="text-slate-500 mt-1">Identité visuelle et mentions légales de l'organisme.</p></div>
       <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
         <div className="flex items-center gap-4">
           {s.logo_url ? <img src={s.logo_url} alt="logo" className="w-24 h-24 rounded-2xl object-cover border border-slate-200" /> : <SolarBadge className="w-24 h-24" />}

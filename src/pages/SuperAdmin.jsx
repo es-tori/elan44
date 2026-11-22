@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useCollection } from '@/lib/useCollection';
-import { CreditCard, FileText, ScrollText, Trash2, ShieldCheck, Users, Wallet, Receipt } from 'lucide-react';
+import { FileText, ScrollText, Trash2, ShieldCheck, Users, Wallet, Mail } from 'lucide-react';
 import { usePaymentLedger } from '@/hooks/usePaymentLedger';
 
 export default function SuperAdmin() {
@@ -15,9 +15,8 @@ export default function SuperAdmin() {
 
   const cards = [
     { to: '/comptes', icon: Users, label: 'Comptes & droits' },
-    { to: '/identite', icon: FileText, label: 'Identité visuelle' },
-    { to: '/moyens-paiement', icon: CreditCard, label: 'Moyens de paiement' },
-    { to: '/finances', icon: Receipt, label: 'Paiements & justificatifs' },
+    { to: '/identite', icon: FileText, label: 'Organisme' },
+    { to: '/emails-automatiques', icon: Mail, label: 'Emails automatiques' },
     { to: '/pages-legales', icon: FileText, label: 'Pages légales' },
     { to: '/rgpd', icon: ShieldCheck, label: 'Conformité & RGPD' },
     { to: '/journal', icon: ScrollText, label: 'Journal de sécurité' },

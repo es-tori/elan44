@@ -67,7 +67,7 @@ export default function AppLayout() {
 
   const location = useLocation();
   const path = location.pathname;
-  const ADMIN_PATHS = ['/inscriptions','/formateurs','/finances','/documents','/moyens-paiement','/pages-legales','/journal','/corbeille','/rgpd','/comptes','/formulaire-inscription','/identite','/taches','/parametres'];
+  const ADMIN_PATHS = ['/inscriptions','/formateurs','/finances','/documents','/moyens-paiement','/pages-legales','/journal','/corbeille','/rgpd','/comptes','/formulaire-inscription','/identite','/taches','/parametres','/emails-automatiques'];
   const adminOnly = !admin && ADMIN_PATHS.some((p) => path === p || path.startsWith(p + '/'));
   const memberStatus = myProfile?.status;
   const blocked = !admin && (memberStatus === 'suspended' || memberStatus === 'rejected');
