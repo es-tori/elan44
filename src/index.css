@@ -91,6 +91,12 @@
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
   }
+
+  /* Les grands titres de page descendent légèrement : l'espace laissé
+     au-dessus correspond à l'écart entre deux cartes (gap-4). */
+  h1.text-2xl {
+    margin-top: 1rem;
+  }
   button,
   [role="button"],
   nav a,
