@@ -35,24 +35,23 @@ function calculateInstallmentDates(startDate, count) {
 }
 
 async function verifyStripeEvent(rawBody, sig, secret, cryptoSubtle) {
-  const parts = sig.split(',').reduce((acc, p) => {
-    const idx = p.indexOf('=');
-    if (idx > 0) acc[p.slice(0, idx)] = p.slice(idx + 1);
-    return acc;
-  }, {});
-  const t = parts.t;
-  const v1 = parts.v1;
-  if (!t || !v1) return null;
-  const signed = `${t}.${rawBody}`;
-  const enc = new TextEncoder();
-  const cs = cryptoSubtle || (typeof crypto !== 'undefined' ? crypto.subtle : null);
-  if (!cs) return null;
-  const cryptoKey = await cs.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const sigBytes = await cs.sign('HMAC', cryptoKey, enc.encode(signed));
-  const computed = [...new Uint8Array(sigBytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
-  if (computed !== v1) return null;
-  if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return null;
-  try { return JSON.parse(rawBody); } catch { return null; }
+  if (typeof sig !== 'string' || sig.length > 2048 || typeof secret !== 'string' || !secret) return null;
+  const parts = sig.split(',').map(p => p.trim().split('='));
+  const timestamp = parts.find(([key]) => key === 't')?.[1];
+  if (!/^\d{1,12}$/.test(timestamp || '')) return null;
+  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return null;
+  const signatures = parts.filter(([key, value]) => key === 'v1' && /^[0-9a-f]{64}$/i.test(value || '')).map(([, value]) => value);
+  if (!signatures.length) return null;
+  const cs = cryptoSubtle || crypto.subtle;
+  const encoder = new TextEncoder();
+  const key = await cs.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+  for (const signature of signatures) {
+    const bytes = Uint8Array.from(signature.match(/../g), hex => parseInt(hex, 16));
+    if (await cs.verify('HMAC', key, bytes, encoder.encode(`${timestamp}.${rawBody}`))) {
+      try { return JSON.parse(rawBody); } catch { return null; }
+    }
+  }
+  return null;
 }
 
 async function stripeFetch(fetchFn, key, path, params, idempKey) {
