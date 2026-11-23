@@ -21,6 +21,17 @@ export default function InscriptionSuivi() {
   const [error, setError] = useState('');
   const [paying, setPaying] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [linkSent, setLinkSent] = useState(false);
+
+  const requestLink = async () => {
+    setLoading(true); setError(''); setLinkSent(false);
+    try {
+      await base44.functions.invoke('publicInscription', { action: 'request_access_link', reference, email });
+      setLinkSent(true);
+    } catch (err) {
+      setError(err.response?.data?.error || 'Envoi indisponible. Réessayez plus tard.');
+    } finally { setLoading(false); }
+  };
 
   const downloadInvoice = async () => {
     if (!data) return;
@@ -94,12 +105,14 @@ export default function InscriptionSuivi() {
       </header>
       <main className="max-w-xl mx-auto px-4 sm:px-6 py-10">
         <h1 className="text-2xl font-semibold text-slate-900">Suivi de mon dossier</h1>
-        <p className="text-slate-500 mt-1">Retrouvez votre inscription avec votre référence et votre email.</p>
+        <p className="text-slate-500 mt-1">Consultez votre inscription avec votre lien personnel, votre référence et votre email.</p>
         <form onSubmit={search} className="mt-6 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
           <div className="space-y-1.5"><Label>Référence</Label><Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="INS-..." required /></div>
           <div className="space-y-1.5"><Label>Email</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
           <Button type="submit" disabled={loading} className="w-full"><Search className="w-4 h-4 mr-2" />{loading ? 'Recherche…' : 'Consulter mon dossier'}</Button>
+          <Button type="button" variant="outline" disabled={loading || !reference || !email} onClick={requestLink} className="w-full">Recevoir mon lien de suivi par email</Button>
         </form>
+        {linkSent && <div role="status" className="mt-4 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">Si ces informations correspondent à un dossier, un lien personnel sera envoyé à l'adresse enregistrée.</div>}
         {error && <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
         {data && (
           <div className="mt-6 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
