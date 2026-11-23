@@ -1,7 +1,7 @@
 // Shared rate-limiting helper for public backend functions.
 // Uses a dedicated RateLimit entity, keyed by ip:action:bucketStart.
-// Fails open (allows the request) if the counter store is unavailable,
-// so a transient DB issue never blocks a legitimate user.
+// Fail closed if the counter store is unavailable; public callers must not
+// bypass abuse protection during a datastore failure.
 
 // Caller-controlled headers (x-forwarded-for) are never trusted first: only the
 // platform/proxy headers are used, and a forwarded chain is reduced to its last
@@ -37,12 +37,14 @@ export async function checkRateLimit(svc, ip, action, max, windowMs) {
     // Incrément atomique ($inc) : la base applique +1 sans lecture préalable,
     // donc des requêtes simultanées ne peuvent plus lire la même valeur puis
     // s'écraser mutuellement.
-    await svc.entities.RateLimit.updateMany({ key }, { $inc: { count: 1 } });
+    const updated = await svc.entities.RateLimit.updateMany({ key }, { $inc: { count: 1 } });
+    if (updated?.success !== true || updated.updated < 1) return { allowed: false, count: 0, unavailable: true };
 
     const records = listOf(await svc.entities.RateLimit.filter({ key }, '-created_date', 10));
+    if (!records.length) return { allowed: false, count: 0, unavailable: true };
     const count = records.reduce((m, r) => Math.max(m, Number(r.count || 0)), 0);
     return { allowed: count <= max, count };
   } catch (e) {
-    return { allowed: true, count: 0 };
+    return { allowed: false, count: 0, unavailable: true };
   }
 }
