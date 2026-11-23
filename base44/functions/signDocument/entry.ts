@@ -6,6 +6,7 @@ import { errorResponse } from '../../shared/publicError.js';
 const AGREEMENT = "J'ai lu et j'accepte le contenu de ce document, et je le signe électroniquement en mon nom.";
 
 export default async function (req) {
+  if (req.method !== 'POST') return Response.json({ error: 'Méthode non autorisée' }, { status: 405, headers: { Allow: 'POST' } });
   try {
     const base44 = createClientFromRequest(req);
     const { user, profile } = await requireActiveMember(base44);
