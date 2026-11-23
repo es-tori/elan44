@@ -9,6 +9,7 @@ import { errorResponse } from '../../shared/publicError.js';
  * previous broad Profile load that exposed all members' PII.
  */
 export default async function (req) {
+  if (req.method !== 'POST') return Response.json({ error: 'Méthode non autorisée' }, { status: 405, headers: { Allow: 'POST' } });
   try {
     const base44 = createClientFromRequest(req);
     const { user, profile } = await requireActiveMember(base44);
