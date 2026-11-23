@@ -1,3 +1,8 @@
+import { requireDossierAccess, textField } from '../../shared/dossierAccess.js';
+import { createUploadSession, requireUploadSession } from '../../shared/uploadSession.js';
+import { sendGmail } from '../../shared/gmailSend.js';
+import { DEFAULT_APP_ORIGIN } from '../../shared/appOrigin.js';
+import { buildVars, escapeHtml } from '../../shared/inscriptionEmails.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.57';
 import { createStageInscription } from '../../shared/stageRegistration.js';
 import { checkRateLimit, getClientIp } from '../../shared/rateLimit.js';
@@ -80,6 +85,7 @@ async function collectPieces(svc, { form, answers, files, sessionId, paymentMeth
 }
 
 export default async function (req) {
+  if (req.method !== 'POST') return Response.json({ error: 'Méthode non autorisée' }, { status: 405, headers: { Allow: 'POST' } });
   try {
     const body = await req.json().catch(() => ({}));
     const base44 = createClientFromRequest(req);
@@ -93,7 +99,7 @@ export default async function (req) {
       if (!ipOk.allowed) return Response.json({ error: 'Trop de demandes depuis cette adresse. Réessayez plus tard.' }, { status: 429 });
       const cutoff = new Date(Date.now() - SESSION_TTL_MS).toISOString();
       await svc.entities.InscriptionUpload.deleteMany({ status: 'pending', created_date: { $lt: cutoff } }).catch(() => null);
-      return Response.json({ session_id: crypto.randomUUID() });
+      return Response.json({ session_id: await createUploadSession(svc) });
     }
 
     // --- Enregistrement d'une pièce : format réel, taille et nombre vérifiés
@@ -105,6 +111,7 @@ export default async function (req) {
         return Response.json({ error: 'Session de dépôt invalide.' }, { status: 400 });
       }
 
+      await requireUploadSession(svc, body.session_id);
       const form = await loadForm(svc);
       const field = (form?.fields || []).find((f) => f.id === body.field_id);
       if (!field || !FILE_TYPES.includes(field.type)) {
@@ -153,6 +160,9 @@ export default async function (req) {
       if (!isSessionId(body.session_id) || !body.upload_id) {
         return Response.json({ error: 'Paramètres manquants' }, { status: 400 });
       }
+      await requireUploadSession(svc, body.session_id);
+      const discardOk = await checkRateLimit(svc, ip, 'ins_discard', 60, 60 * 60 * 1000);
+      if (!discardOk.allowed) return Response.json({ error: 'Trop de demandes' }, { status: 429 });
       const rows = listOf(await svc.entities.InscriptionUpload.filter(
         { id: String(body.upload_id).slice(0, 64), session_id: body.session_id, status: 'pending' }, '-created_date', 1,
       ));
@@ -161,6 +171,7 @@ export default async function (req) {
     }
 
     if (body.action === 'create') {
+      for (const field of ['stage_id', 'first_name', 'last_name', 'email']) textField(body[field], field === 'email' ? 254 : 200, field);
       const ipOk = await checkRateLimit(svc, ip, 'ins_create', 15, 24 * 60 * 60 * 1000);
       if (!ipOk.allowed) return Response.json({ error: 'Trop de demandes depuis cette adresse. Réessayez plus tard.' }, { status: 429 });
 
@@ -217,7 +228,8 @@ export default async function (req) {
       // Pièces et signatures : résolues depuis la session de dépôt, jamais
       // depuis un identifiant fourni librement par le navigateur.
       const form = await loadForm(svc);
-      const sessionId = isSessionId(body.session_id) ? body.session_id : null;
+      const sessionId = body.session_id || null;
+      const uploadSession = sessionId ? await requireUploadSession(svc, sessionId) : null;
       const collected = sessionId
         ? await collectPieces(svc, {
           form,
@@ -260,6 +272,9 @@ export default async function (req) {
           { $set: { status: 'attached', inscription_id: ins.id, attached_at: now } },
         ).catch(() => null);
       }
+      if (uploadSession) {
+        await svc.entities.InscriptionUploadSession.update(uploadSession.id, { status: 'used' });
+      }
       if (sessionId) {
         await svc.entities.InscriptionUpload.deleteMany({ session_id: sessionId, status: 'pending' }).catch(() => null);
       }
@@ -285,27 +300,42 @@ export default async function (req) {
       });
     }
 
+    // Reference/email alone never grant access. Recovery sends only to the
+    // address already stored on the dossier and never returns its token.
+    if (body.action === 'request_access_link') {
+      const reference = textField(body.reference, 64, 'référence');
+      const email = textField(body.email, 254, 'email');
+      const ipOk = await checkRateLimit(svc, ip, 'ins_recovery_ip', 5, 60 * 60 * 1000);
+      const dossierOk = await checkRateLimit(svc, `ref:${reference}`, 'ins_recovery_ref', 3, 60 * 60 * 1000);
+      if (!ipOk.allowed || !dossierOk.allowed) return Response.json({ error: 'Trop de demandes. Réessayez plus tard.' }, { status: 429 });
+      const rows = await svc.entities.Inscription.filter({ reference, email }, '-created_date', 1);
+      let ins = listOf(rows)[0];
+      if (ins && !ins.deleted_at) {
+        try {
+          if (!ins.access_token) {
+            await svc.entities.Inscription.updateMany(
+              { id: ins.id, $or: [{ access_token: { $exists: false } }, { access_token: null }, { access_token: '' }] },
+              { $set: { access_token: crypto.randomUUID() } },
+            );
+            ins = await svc.entities.Inscription.get(ins.id);
+          }
+          if (ins.access_token) {
+            const vars = buildVars(ins, DEFAULT_APP_ORIGIN, null);
+            await sendGmail(base44, {
+              to: ins.email, subject: 'Votre lien de suivi OFAC',
+              html: `<p>Voici votre lien personnel pour consulter votre dossier.</p><p><a href="${escapeHtml(vars.link)}">Suivre mon dossier</a></p><p>Si vous n'avez pas demandé ce lien, ignorez ce message.</p>`,
+            });
+          }
+        } catch (error) { console.error('[request_access_link] envoi impossible'); }
+      }
+      return Response.json({ accepted: true });
+    }
+
     if (body.action === 'lookup') {
       const ipOk = await checkRateLimit(svc, ip, 'ins_lookup', 30, 60 * 60 * 1000);
       if (!ipOk.allowed) return Response.json({ error: 'Trop de recherches. Réessayez plus tard.' }, { status: 429 });
-      if (!body.reference || !body.email) return Response.json({ error: 'Référence et email requis' }, { status: 400 });
-      const refOk = await checkRateLimit(svc, `ref:${String(body.reference).slice(0, 64)}`, 'ins_lookup_ref', 20, 60 * 60 * 1000);
-      if (!refOk.allowed) return Response.json({ error: 'Trop de recherches sur ce dossier. Réessayez plus tard.' }, { status: 429 });
-      const list = await svc.entities.Inscription.filter({ reference: body.reference, email: body.email }, '-created_date', 1);
-      const ins = list[0];
-      if (!ins) return Response.json({ error: 'Dossier introuvable' }, { status: 404 });
-
-      // The dossier is only readable with the random token handed to the
-      // applicant (emailed link). Older dossiers without one get theirs now.
-      let accessToken = ins.access_token || '';
-      if (!accessToken) {
-        // Dossier déposé avant la mise en place du jeton : il est créé ici et
-        // renvoyé une fois, puis exigé pour les consultations suivantes.
-        accessToken = crypto.randomUUID();
-        await svc.entities.Inscription.update(ins.id, { access_token: accessToken });
-      } else if (String(body.access_token || '') !== accessToken) {
-        return Response.json({ error: 'Lien de suivi requis : ouvrez le lien reçu par email.' }, { status: 403 });
-      }
+      const ins = await requireDossierAccess(svc, body);
+      const accessToken = body.access_token;
 
       const stage = await svc.entities.Stage.get(ins.stage_id).catch(() => null);
       const attempts = await svc.entities.PaymentAttempt.filter({ inscription_id: ins.id }, '-created_date', 10);
