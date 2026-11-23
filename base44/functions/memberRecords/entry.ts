@@ -15,6 +15,7 @@ const sameDiplome = (d, categoryId, otherName) =>
  * never from the payload, so a member cannot attribute a record to a colleague.
  */
 export default async function (req) {
+  if (req.method !== 'POST') return Response.json({ error: 'Méthode non autorisée' }, { status: 405, headers: { Allow: 'POST' } });
   try {
     const base44 = createClientFromRequest(req);
     const { user, profile } = await requireActiveMember(base44);
