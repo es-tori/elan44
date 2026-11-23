@@ -144,7 +144,7 @@ export default function Inscriptions() {
   return (
     <PullToRefresh onRefresh={() => { reload(); reloadRelances(); }}>
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">Inscriptions</h1>
           <p className="text-slate-500 mt-1">Validez et suivez les dossiers stagiaires.</p>
