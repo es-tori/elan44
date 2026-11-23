@@ -1,3 +1,5 @@
+import { requireUser, requireAdmin } from '../../shared/authGuard.js';
+import { requireDossierAccess, textField } from '../../shared/dossierAccess.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { secrets } from 'base44:runtime';
 import { resolveAppOrigin } from '../../shared/appOrigin.js';
@@ -12,6 +14,7 @@ import { checkRateLimit, getClientIp } from '../../shared/rateLimit.js';
 import { sendPaidInvoice } from '../../shared/invoice.js';
 
 export default async function (req) {
+  if (req.method !== 'POST') return Response.json({ error: 'Méthode non autorisée' }, { status: 405, headers: { Allow: 'POST' } });
   try {
     const sig = req.headers.get('stripe-signature');
     const rawBody = await req.text();
@@ -53,23 +56,11 @@ export default async function (req) {
       if (action === 'public_create_session') {
         const ipOk = await checkRateLimit(svc, getClientIp(req), 'pay_session', 10, 60 * 60 * 1000);
         if (!ipOk.allowed) return Response.json({ error: 'Trop de demandes de paiement. Réessayez plus tard.' }, { status: 429 });
-        if (!body.reference || !body.email) {
-          return Response.json({ error: 'Référence et email requis' }, { status: 400 });
-        }
-        const list = await svc.entities.Inscription.filter(
-          { reference: body.reference, email: body.email }, '-created_date', 1
-        );
-        ins = list[0];
-        if (!ins) return Response.json({ error: 'Dossier introuvable' }, { status: 404 });
-        // La référence + l'e-mail ne suffisent pas : il faut le jeton du lien de suivi.
-        if (!ins.access_token || String(body.access_token || '') !== ins.access_token) {
-          return Response.json({ error: 'Lien de suivi requis : ouvrez le lien reçu par email.' }, { status: 403 });
-        }
+        ins = await requireDossierAccess(svc, body);
       } else {
-        const user = await base44.auth.me();
-        if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-        if (!body.inscriptionId) return Response.json({ error: 'inscriptionId requis' }, { status: 400 });
-        ins = await svc.entities.Inscription.get(body.inscriptionId);
+        const user = await requireUser(base44);
+          if (!body.inscriptionId) return Response.json({ error: 'inscriptionId requis' }, { status: 400 });
+        ins = await svc.entities.Inscription.get(textField(body.inscriptionId, 64, 'dossier'));
         // Un membre ne peut payer que son propre dossier (le bureau peut tout)
         const ownsDossier = user.role === 'admin'
           || String(ins?.email || '').toLowerCase() === String(user.email || '').toLowerCase();
@@ -282,11 +273,10 @@ export default async function (req) {
 
     if (action === 'status') {
       const base44 = createClientFromRequest(req);
-      const user = await base44.auth.me();
-      if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      const user = await requireUser(base44);
       if (!body.inscriptionId) return Response.json({ error: 'inscriptionId requis' }, { status: 400 });
       // Un membre ne voit que les paiements de son propre dossier
-      const dossier = await base44.asServiceRole.entities.Inscription.get(body.inscriptionId).catch(() => null);
+      const dossier = await base44.asServiceRole.entities.Inscription.get(textField(body.inscriptionId, 64, 'dossier')).catch(() => null);
       if (!dossier) return Response.json({ error: 'Dossier introuvable' }, { status: 404 });
       const ownsDossier = user.role === 'admin'
         || String(dossier.email || '').toLowerCase() === String(user.email || '').toLowerCase();
@@ -301,16 +291,7 @@ export default async function (req) {
       const base44 = createClientFromRequest(req);
       const ipOk = await checkRateLimit(base44.asServiceRole, getClientIp(req), 'pay_status', 30, 60 * 60 * 1000);
       if (!ipOk.allowed) return Response.json({ error: 'Trop de recherches. Réessayez plus tard.' }, { status: 429 });
-      if (!body.reference || !body.email) return Response.json({ error: 'Référence et email requis' }, { status: 400 });
-      const list = await base44.asServiceRole.entities.Inscription.filter(
-        { reference: body.reference, email: body.email }, '-created_date', 1
-      );
-      const ins = list[0];
-      if (!ins) return Response.json({ error: 'Dossier introuvable' }, { status: 404 });
-      // Le jeton du lien de suivi est exigé, comme pour la consultation du dossier.
-      if (!ins.access_token || String(body.access_token || '') !== ins.access_token) {
-        return Response.json({ error: 'Lien de suivi requis : ouvrez le lien reçu par email.' }, { status: 403 });
-      }
+      const ins = await requireDossierAccess(base44.asServiceRole, body);
       const attempts = await base44.asServiceRole.entities.PaymentAttempt.filter(
         { inscription_id: ins.id }, '-created_date', 10
       );
@@ -350,7 +331,7 @@ export default async function (req) {
       if (!ipOk.allowed) return Response.json({ error: 'Trop de recherches. Réessayez plus tard.' }, { status: 429 });
       if (!body.session_id) return Response.json({ error: 'session_id requis' }, { status: 400 });
       // Format strict : empêche toute injection de chemin dans l'URL de l'API Stripe.
-      if (!/^cs_(test|live)_[A-Za-z0-9_]{8,200}$/.test(String(body.session_id))) {
+      if (typeof body.session_id !== 'string' || !/^cs_(test|live)_[A-Za-z0-9_]{8,200}$/.test(body.session_id)) {
         return Response.json({ error: 'session_id invalide' }, { status: 400 });
       }
       if (!key) return Response.json({ error: 'Stripe non configuré' }, { status: 503 });
@@ -382,8 +363,7 @@ export default async function (req) {
 
     if (action === 'retry_schedule') {
       const base44 = createClientFromRequest(req);
-      const user = await base44.auth.me();
-      if (!user || user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
+      const user = await requireAdmin(base44);
       if (!body.plan_id) return Response.json({ error: 'plan_id requis' }, { status: 400 });
       const plan = await base44.asServiceRole.entities.InstallmentPlan.get(body.plan_id);
       if (!plan) return Response.json({ error: 'Échéancier introuvable' }, { status: 404 });
