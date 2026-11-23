@@ -176,18 +176,21 @@ test('release failure preserves successful response and leaves the stage locked'
 
 test('public endpoint uses protected creation and returns persisted reference and amount', async () => {
   const db = database();
+  const client = db.client();
+  client.entities.InscriptionForm = { filter: async () => [] };
+  const { errorResponse } = await import('../base44/shared/publicError.js');
   const source = (await readFile(new URL('../base44/functions/publicInscription/entry.ts', import.meta.url), 'utf8'))
-    .replace(/^import .*;\n/gm, '').replace('export default async function', 'return async function');
-  const handler = new Function('createClientFromRequest', 'createStageInscription', 'checkRateLimit', 'getClientIp', source)(
-    () => ({ asServiceRole: db.client() }), createStageInscription, async () => ({ allowed: true }), () => 'test-ip'
+    .replace(/^import[\s\S]*?;\s*/gm, '').replace('export default async function', 'return async function');
+  const handler = new Function('createClientFromRequest', 'createStageInscription', 'checkRateLimit', 'getClientIp', 'textField', 'errorResponse', source)(
+    () => ({ asServiceRole: client }), createStageInscription, async () => ({ allowed: true }), () => 'test-ip', value => value, errorResponse
   );
   const request = () => new Request('https://example.test/api', {
-    method: 'POST', body: JSON.stringify({ action: 'create', stage_id: 's1', first_name: 'Test', last_name: 'Member', email: 'test@example.test' }),
+    method: 'POST', body: JSON.stringify({ action: 'create', stage_id: 's1', first_name: 'Test', last_name: 'Member', email: 'test@example.test', started_at: Date.now() - 10000 }),
   });
   const response = await handler(request());
   assert.equal(response.status, 200);
   const data = await response.json();
-  assert.match(data.reference, /^INS-[0-9A-Z]+$/);
+  assert.match(data.reference, /^INS-[0-9A-Z]+-[0-9A-Z]+$/);
   assert.equal(data.reference, db.records[0].reference);
   assert.equal(data.contract_amount, 100);
   const full = await handler(request());
