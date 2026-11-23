@@ -10,6 +10,28 @@ export class HttpError extends Error {
   }
 }
 
+/** Authentication failures are always denied before service-role access. */
+export async function optionalUser(base44) {
+  try {
+    return await base44.auth.me();
+  } catch (error) {
+    if (error?.status === 401 || error?.status === 403 || error?.response?.status === 401 || error?.response?.status === 403) return null;
+    throw error;
+  }
+}
+
+export async function requireUser(base44) {
+  const user = await optionalUser(base44);
+  if (!user?.id) throw new HttpError(401, 'Authentification requise');
+  return user;
+}
+
+export async function requireAdmin(base44) {
+  const user = await requireUser(base44);
+  if (user.role !== 'admin') throw new HttpError(403, 'Accès réservé au bureau');
+  return user;
+}
+
 /**
  * Verifies the caller is authenticated and, for non-admins, that their Profile
  * is not suspended or rejected. Always loads the caller's own Profile (or null).
@@ -19,8 +41,7 @@ export class HttpError extends Error {
  * Suspension takes effect server-side even if a stale tab remains open.
  */
 export async function requireActiveMember(base44) {
-  const user = await base44.auth.me();
-  if (!user) throw new HttpError(401, 'Unauthorized');
+  const user = await requireUser(base44);
 
   const profile = await findOwnProfile(base44.asServiceRole, user);
 
