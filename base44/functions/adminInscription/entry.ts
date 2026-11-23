@@ -1,3 +1,5 @@
+import { errorResponse } from '../../shared/publicError.js';
+import { requireAdmin } from '../../shared/authGuard.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.57';
 
 const str = (value, max) => (value == null || value === '' ? null : String(value).slice(0, max));
@@ -5,11 +7,10 @@ const str = (value, max) => (value == null || value === '' ? null : String(value
 // Création manuelle d'un dossier d'inscription par le bureau, sur n'importe
 // quel stage (y compris fermé ou complet), avec tous les champs du dossier.
 export default async function (req) {
+  if (req.method !== 'POST') return Response.json({ error: 'Méthode non autorisée' }, { status: 405, headers: { Allow: 'POST' } });
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
+    const user = await requireAdmin(base44);
 
     const body = await req.json().catch(() => ({}));
     if (body.action !== 'create') return Response.json({ error: 'action inconnue' }, { status: 400 });
@@ -50,6 +51,6 @@ export default async function (req) {
 
     return Response.json({ inscription });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return errorResponse(error, 'adminInscription');
   }
 }
