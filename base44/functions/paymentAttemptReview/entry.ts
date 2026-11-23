@@ -1,15 +1,14 @@
+import { requireAdmin } from '../../shared/authGuard.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { errorResponse } from '../../shared/publicError.js';
 
 const ACTIONS = ['associate', 'ignore'];
 
 export default async function (req) {
+  if (req.method !== 'POST') return Response.json({ error: 'Méthode non autorisée' }, { status: 405, headers: { Allow: 'POST' } });
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
-    if (!user || user.role !== 'admin') {
-      return Response.json({ error: 'Forbidden' }, { status: 403 });
-    }
+    const user = await requireAdmin(base44);
 
     const body = await req.json().catch(() => ({}));
     const { action, attempt_id, inscription_id, note } = body;
