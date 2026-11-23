@@ -1,3 +1,5 @@
+import { optionalUser } from '../../shared/authGuard.js';
+import { requireDossierAccess, textField } from '../../shared/dossierAccess.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.57';
 import { checkRateLimit, getClientIp } from '../../shared/rateLimit.js';
 import { errorResponse } from '../../shared/publicError.js';
@@ -11,30 +13,22 @@ const listOf = (res) => (Array.isArray(res) ? res : res?.items || []);
  * Bureau : administrateur connecté, par identifiant de dossier.
  */
 export default async function (req) {
+  if (req.method !== 'POST') return Response.json({ error: 'Méthode non autorisée' }, { status: 405, headers: { Allow: 'POST' } });
   try {
     const base44 = createClientFromRequest(req);
     const body = await req.json().catch(() => ({}));
     const svc = base44.asServiceRole;
 
-    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
+    const user = await optionalUser(base44);
 
     let ins = null;
     if (user?.role === 'admin' && body.inscription_id) {
-      ins = await svc.entities.Inscription.get(String(body.inscription_id).slice(0, 64))
+      ins = await svc.entities.Inscription.get(textField(body.inscription_id, 64, 'dossier'))
         .catch((e) => (e.status === 404 ? null : Promise.reject(e)));
     } else {
       const ipOk = await checkRateLimit(svc, getClientIp(req), 'invoice_pdf', 30, 60 * 60 * 1000);
       if (!ipOk.allowed) return Response.json({ error: 'Trop de demandes. Réessayez plus tard.' }, { status: 429 });
-      if (!body.reference || !body.access_token) {
-        return Response.json({ error: 'Accès refusé' }, { status: 403 });
-      }
-      const found = listOf(await svc.entities.Inscription.filter(
-        { reference: String(body.reference).slice(0, 64) }, '-created_date', 1,
-      ));
-      ins = found[0] || null;
-      if (!ins || !ins.access_token || String(body.access_token) !== ins.access_token) {
-        return Response.json({ error: 'Accès refusé' }, { status: 403 });
-      }
+      ins = await requireDossierAccess(svc, body, { emailRequired: false });
     }
 
     if (!ins || ins.deleted_at) return Response.json({ error: 'Dossier introuvable' }, { status: 404 });
