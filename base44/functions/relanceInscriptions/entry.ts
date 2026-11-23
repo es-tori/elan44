@@ -1,3 +1,4 @@
+import { requireAdmin } from '../../shared/authGuard.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { sendGmail } from '../../shared/gmailSend.js';
 import { errorResponse } from '../../shared/publicError.js';
@@ -7,14 +8,13 @@ import { resolveAppOrigin } from '../../shared/appOrigin.js';
 const THRESHOLD_HOURS = 48;
 
 export default async function (req) {
+  if (req.method !== 'POST') return Response.json({ error: 'Méthode non autorisée' }, { status: 405, headers: { Allow: 'POST' } });
   try {
     // Maintenance job (sends reminders + retention purge): reserved to an admin
     // caller. The scheduled workflow runs it as an app admin, so an anonymous
     // HTTP call can no longer trigger mass emails or the purge.
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me().catch(() => null);
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
+    const user = await requireAdmin(base44);
 
     const svc = base44.asServiceRole;
 
