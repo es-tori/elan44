@@ -1,3 +1,4 @@
+import { requireAdmin } from '../../shared/authGuard.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { errorResponse } from '../../shared/publicError.js';
 import { sendGmail } from '../../shared/gmailSend.js';
@@ -16,12 +17,10 @@ async function sendTemplateEmail(base44, svc, key, ins, origin, stage) {
 const KIND_BY_ACTION = { validate: 'validation', relance: 'relance', convocation: 'convocation' };
 
 export default async function (req) {
+  if (req.method !== 'POST') return Response.json({ error: 'Méthode non autorisée' }, { status: 405, headers: { Allow: 'POST' } });
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user || user.role !== 'admin') {
-      return Response.json({ error: 'Forbidden' }, { status: 403 });
-    }
+    const user = await requireAdmin(base44);
     const body = await req.json();
     const { action, inscription_id } = body;
     if (!inscription_id || !action) {
