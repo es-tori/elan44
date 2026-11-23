@@ -1,3 +1,4 @@
+import { requireAdmin } from '../../shared/authGuard.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { errorResponse } from '../../shared/publicError.js';
 
@@ -10,11 +11,10 @@ const FREQ_MS = {
 const REPO_PATTERN = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
 
 export default async function (req) {
+  if (req.method !== 'POST') return Response.json({ error: 'Méthode non autorisée' }, { status: 405, headers: { Allow: 'POST' } });
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
+    const user = await requireAdmin(base44);
 
     const body = await req.json().catch(() => ({}));
     const scheduled = body.scheduled === true;
