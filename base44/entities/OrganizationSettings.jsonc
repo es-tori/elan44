@@ -36,7 +36,21 @@
     },
     "address": {
       "type": "string",
-      "description": "Adresse du si\u00e8ge (num\u00e9ro et rue)."
+      "description": "Adresse du si\u00e8ge (num\u00e9ro et rue).",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "postal_code": {
       "type": "string"
@@ -49,7 +63,21 @@
       "default": "France"
     },
     "siret": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "vat_number": {
       "type": "string",
@@ -63,10 +91,38 @@
       "type": "string"
     },
     "iban": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "bic": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "vat_mention": {
       "type": "string",
