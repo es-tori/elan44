@@ -1,11 +1,12 @@
+import { requireUser } from '../../shared/authGuard.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { errorResponse } from '../../shared/publicError.js';
 
 export default async function(req) {
+  if (req.method !== 'POST') return Response.json({ error: 'Méthode non autorisée' }, { status: 405, headers: { Allow: 'POST' } });
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const user = await requireUser(base44);
 
     const profiles = await base44.entities.Profile.filter({ owner_user_id: user.id }, '-created_date', 1);
     const profile = profiles[0];
