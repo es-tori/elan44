@@ -7,6 +7,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.57';
 import { createStageInscription } from '../../shared/stageRegistration.js';
 import { checkRateLimit, getClientIp } from '../../shared/rateLimit.js';
 import { errorResponse } from '../../shared/publicError.js';
+import { resolveForm } from '../../shared/formConditions.js';
 import {
   FILE_TYPES,
   MAX_TOTAL_FILES,
@@ -23,23 +24,15 @@ async function loadForm(svc) {
   return forms[0] || null;
 }
 
-// Même règle d'affichage que le formulaire public : seule une valeur texte
-// égale à la valeur attendue rend le champ visible.
-function isVisible(field, values) {
-  const condition = field?.condition;
-  if (!condition || !condition.field_id) return true;
-  const value = values[condition.field_id];
-  return typeof value === 'string' && value === String(condition.value ?? '');
-}
-
 /**
  * Relie les dépôts de la session au dossier en cours de création. Les
  * identifiants envoyés par le navigateur sont résolus côté serveur : une pièce
  * d'une autre session, déjà utilisée ou masquée n'est jamais reprise.
+ * `resolved` vient du moteur de conditions : la configuration officielle du
+ * formulaire décide de la visibilité et du caractère obligatoire.
  */
-async function collectPieces(svc, { form, answers, files, sessionId, paymentMethod }) {
+async function collectPieces(svc, { form, resolved, files, sessionId }) {
   const fields = Array.isArray(form?.fields) ? form.fields : [];
-  const values = { ...answers, payment_method: paymentMethod || '' };
   const pieces = {};
   const acceptedIds = [];
   let total = 0;
@@ -50,11 +43,12 @@ async function collectPieces(svc, { form, answers, files, sessionId, paymentMeth
       ? files[field.id].filter((id) => typeof id === 'string' && id.length > 0 && id.length <= 64).slice(0, 10)
       : [];
     const label = String(field.label || 'ce champ').slice(0, 120);
-    const visible = isVisible(field, values);
+    const visible = resolved?.visible?.[field.id] !== false;
+    const required = resolved?.required?.[field.id] === true;
     const limits = fileLimits(field);
 
     if (!visible || requested.length === 0) {
-      if (visible && field.required) {
+      if (visible && required) {
         return { error: field.type === 'signature' ? `La signature « ${label} » est obligatoire.` : `La pièce « ${label} » est obligatoire.` };
       }
       continue;
@@ -230,14 +224,46 @@ export default async function (req) {
       const form = await loadForm(svc);
       const sessionId = body.session_id || null;
       const uploadSession = sessionId ? await requireUploadSession(svc, sessionId) : null;
+
+      // Le serveur recalcule lui-même les questions visibles, les options
+      // autorisées et les champs obligatoires depuis la configuration
+      // officielle : les valeurs d'une question masquée ou d'une option
+      // devenue indisponible ne sont jamais enregistrées.
+      const resolved = resolveForm(form, {
+        values: cleanAnswers,
+        payment_method: body.payment_method,
+        stage: { id: stage.id, type: stage.type, subtype: stage.subtype, start_date: stage.start_date },
+        birth_date: body.birth_date,
+      });
+      const activeAnswers = {};
+      for (const [key, value] of Object.entries(cleanAnswers)) {
+        if (resolved.visible[key] === false) continue;
+        const allowed = resolved.allowedOptions[key];
+        if (allowed) {
+          if (Array.isArray(value)) {
+            const kept = value.filter((v) => allowed.includes(v));
+            if (!kept.length) continue;
+            activeAnswers[key] = kept;
+            continue;
+          }
+          if (!allowed.includes(value)) continue;
+        }
+        activeAnswers[key] = value;
+      }
+      for (const field of Array.isArray(form?.fields) ? form.fields : []) {
+        if (resolved.visible[field.id] === false) continue;
+        if (resolved.required[field.id] !== true) continue;
+        // Pièces, signatures et acceptations ont leur propre contrôle.
+        if (FILE_TYPES.includes(field.type) || field.type === 'agreement') continue;
+        const value = activeAnswers[field.id];
+        const empty = value == null || (Array.isArray(value) ? value.length === 0 : String(value).trim() === '');
+        if (empty) {
+          return Response.json({ error: `Le champ « ${String(field.label || 'obligatoire').slice(0, 120)} » est obligatoire.` }, { status: 400 });
+        }
+      }
+
       const collected = sessionId
-        ? await collectPieces(svc, {
-          form,
-          answers: cleanAnswers,
-          files: body.files,
-          sessionId,
-          paymentMethod: body.payment_method,
-        })
+        ? await collectPieces(svc, { form, resolved, files: body.files, sessionId })
         : { pieces: {}, acceptedIds: [] };
       if (collected.error) return Response.json({ error: collected.error }, { status: 400 });
 
@@ -255,7 +281,7 @@ export default async function (req) {
         phone: body.phone || null,
         birth_date: body.birth_date || null,
         message: body.message || null,
-        answers: { ...cleanAnswers, ...collected.pieces },
+        answers: { ...activeAnswers, ...collected.pieces },
         payment_method: body.payment_method || null,
         status: 'pending',
         contract_amount: currentStage.price,

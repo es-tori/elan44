@@ -9,6 +9,8 @@ import { Plus, Trash2, ArrowUp, ArrowDown, Copy, ExternalLink, Save } from 'luci
 import FormPreview from '@/components/FormPreview';
 import EmailTemplates from '@/components/EmailTemplates';
 import MobileSelect from '@/components/ui/mobile-select';
+import ConditionRulesEditor from '@/components/forms/ConditionRulesEditor';
+import { findConditionCycle, newRuleId } from '@/lib/formConditions';
 
 const FTYPES = ['text', 'longtext', 'email', 'tel', 'number', 'date', 'select', 'radio', 'checkbox', 'file', 'signature', 'agreement'];
 const TYPE_LABELS = { text: 'Texte court', longtext: 'Texte long', email: 'Email', tel: 'Téléphone', number: 'Nombre', date: 'Date', select: 'Liste déroulante', radio: 'Choix unique', checkbox: 'Choix multiple', file: 'Fichier', signature: 'Signature manuscrite', agreement: 'Acceptation (case à cocher)' };
@@ -21,6 +23,8 @@ const ACCEPT_OPTIONS = [
 
 export default function FormBuilder() {
   const { items, loading, error, reload } = useCollection('InscriptionForm', {}, '-created_date', 100);
+  const { items: payMethods } = useCollection('PaymentMethod', {}, 'order', 50);
+  const { items: allStages } = useCollection('Stage', {}, '-start_date', 100);
   const { toast } = useToast();
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -29,7 +33,31 @@ export default function FormBuilder() {
   useEffect(() => {
     if (items.length > 0 && !form) {
       const def = items.find((f) => f.is_default) || items[0];
-      setForm({ ...def, fields: [...(def.fields || [])] });
+      const fields = (def.fields || []).map((f) => ({ ...f }));
+      const rules = (Array.isArray(def.rules) ? def.rules : []).map((r) => ({ ...r }));
+      // Les conditions historiques (une question, une valeur) sont reprises
+      // comme règles : mêmes effets, un seul moteur ensuite.
+      for (const field of fields) {
+        const condition = field.condition;
+        if (!condition?.field_id) continue;
+        const covered = rules.some((r) => (r.actions || []).some((a) => a.target_id === field.id && a.type === 'visibility'));
+        if (!covered) {
+          const byPayment = condition.field_id === 'payment_method';
+          rules.push({
+            id: newRuleId(),
+            logic: 'all',
+            conditions: [{
+              source: byPayment ? 'payment_method' : 'field',
+              field_id: byPayment ? undefined : condition.field_id,
+              operator: 'eq',
+              value: condition.value || '',
+            }],
+            actions: [{ type: 'visibility', mode: 'show', target_id: field.id }],
+          });
+        }
+        delete field.condition;
+      }
+      setForm({ ...def, fields, rules });
     }
   }, [items.length]);
 
@@ -48,6 +76,10 @@ export default function FormBuilder() {
   const set = (k, v) => setForm((s) => ({ ...s, [k]: v }));
   const save = async () => {
     if (!form?.id) return;
+    if (findConditionCycle(form)) {
+      toast({ title: 'Conditions circulaires', description: "Deux questions dépendent l'une de l'autre. Corrigez les règles avant d'enregistrer.", variant: 'destructive' });
+      return;
+    }
     setSaving(true);
     try {
       await base44.entities.InscriptionForm.update(form.id, form);
@@ -63,7 +95,8 @@ export default function FormBuilder() {
     catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
   };
 
-  const addField = () => set('fields', [...(form.fields || []), { id: `f${Date.now()}`, label: '', type: 'text', required: false, full_width: false, options: [] }]);
+  // Identifiant stable : généré une seule fois à la création du champ.
+  const addField = () => set('fields', [...(form.fields || []), { id: `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, label: '', type: 'text', required: false, full_width: false, options: [] }]);
   const upd = (i, k, v) => set('fields', (form.fields || []).map((x, j) => (j === i ? { ...x, [k]: v } : x)));
   // Le passage au type « Fichier » pose des limites explicites par défaut :
   // dépôt simple, 1 fichier, 5 Mo, PDF / JPEG / PNG.
@@ -219,21 +252,24 @@ export default function FormBuilder() {
             {field.type === 'signature' && (
               <p className="text-xs text-slate-500">Signature au doigt, au stylet ou à la souris, avec effacement possible. Enregistrée comme image privée (PNG, 1 Mo max) dans le dossier.</p>
             )}
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-              <span>Afficher si</span>
-              <MobileSelect value={field.condition?.field_id || ''} onChange={(v) => upd(i, 'condition', { ...field.condition, field_id: v, value: field.condition?.value || '' })} className="h-8 text-xs"
-                options={[{ value: '', label: 'toujours' }, { value: 'payment_method', label: 'Mode de règlement' }, ...fields.filter((x, j) => j < i && ['select', 'radio', 'checkbox'].includes(x.type)).map((x) => ({ value: x.id, label: x.label || 'Champ' }))]} />
-              {field.condition?.field_id && (
-                <Input className="h-8 w-44 text-xs" placeholder="réponse attendue" value={field.condition?.value || ''} onChange={(e) => upd(i, 'condition', { ...field.condition, value: e.target.value })} />
-              )}
-            </div>
+            <p className="text-xs text-slate-500">Visibilité, caractère obligatoire et options affichées se règlent dans « Règles conditionnelles » ci-dessous.</p>
           </div>
         ))}
         {fields.length === 0 && <div className="text-center text-slate-400 py-6 text-sm">Aucun champ supplémentaire. Cliquez sur « + Ajouter un champ » pour commencer.</div>}
       </div>
 
+      <div className={`bg-white border border-slate-200 rounded-xl p-6 shadow-sm ${view === 'edit' ? '' : 'hidden'}`}>
+        <ConditionRulesEditor
+          fields={fields}
+          rules={form.rules || []}
+          paymentMethods={payMethods}
+          stages={allStages}
+          onChange={(rules) => set('rules', rules)}
+        />
+      </div>
+
       <div className={view === 'preview' ? '' : 'hidden'}>
-        <FormPreview form={form} />
+        <FormPreview form={form} paymentMethods={payMethods} stages={allStages} />
       </div>
 
       <div className={view === 'emails' ? '' : 'hidden'}>

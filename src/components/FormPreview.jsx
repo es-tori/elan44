@@ -1,90 +1,121 @@
+import { useEffect, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Paperclip, PenLine } from 'lucide-react';
-
-const MIME_LABEL = { 'application/pdf': 'PDF', 'image/jpeg': 'JPEG', 'image/png': 'PNG' };
+import MobileSelect from '@/components/ui/mobile-select';
+import PreviewField from '@/components/forms/PreviewField';
+import { resolveForm } from '@/lib/formConditions';
 
 const STATIC = ['first_name', 'last_name', 'email', 'phone', 'birth_date', 'message'];
 
-export default function FormPreview({ form }) {
-  const fields = form.fields || [];
-  const extra = fields.filter((f) => !STATIC.includes(f.id));
-  const labelOf = (id) => fields.find((f) => f.id === id)?.label || 'Champ';
+export default function FormPreview({ form, paymentMethods = [], stages = [] }) {
+  const extra = (form.fields || []).filter((f) => !STATIC.includes(f.id));
+  const [values, setValues] = useState({});
+  const [stageId, setStageId] = useState(stages[0]?.id || '');
+  const [paymentMethod, setPaymentMethod] = useState(paymentMethods[0]?.key || '');
+  const [birthDate, setBirthDate] = useState('');
+  const [consents, setConsents] = useState({});
 
-  const renderStatic = (f) => {
-    if (f.type === 'longtext') return <Textarea disabled rows={2} placeholder="—" />;
-    if (f.type === 'select') return (
-      <select disabled className="w-full h-10 rounded-md border border-slate-200 bg-slate-50 px-3 text-sm text-slate-400">
-        <option>—</option>{(f.options || []).map((o) => <option key={o}>{o}</option>)}
-      </select>
-    );
-    if (f.type === 'radio') return (
-      <div className="space-y-1">{(f.options || []).map((o) => (
-        <label key={o} className="flex items-center gap-2 text-sm text-slate-400"><input type="radio" disabled /> {o}</label>
-      ))}</div>
-    );
-    if (f.type === 'checkbox') return (
-      <div className="space-y-1">{(f.options || []).map((o) => (
-        <label key={o} className="flex items-center gap-2 text-sm text-slate-400"><input type="checkbox" disabled /> {o}</label>
-      ))}</div>
-    );
-    if (f.type === 'agreement') return (
-      <label className="flex items-start gap-2 text-sm text-slate-400"><input type="checkbox" disabled className="mt-0.5" /> {f.label}{f.agreement_url && <span className="text-amber-500"> — consulter</span>}</label>
-    );
-    if (f.type === 'file') {
-      const multiple = f.file_multiple === true;
-      const maxMb = Math.min(Math.max(Number(f.file_max_size_mb) || 5, 1), 20);
-      const maxFiles = Math.min(Math.max(Number(f.file_max_files) || 3, 1), 10);
-      const accept = Array.isArray(f.file_accept) && f.file_accept.length ? f.file_accept : ['application/pdf', 'image/jpeg', 'image/png'];
-      return (
-        <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-3 text-xs text-slate-500">
-          <span className="inline-flex items-center gap-1.5 font-medium text-slate-600">
-            <Paperclip className="w-3.5 h-3.5" />
-            {multiple ? 'Choisir des fichiers' : 'Choisir un fichier'}
-          </span>
-          <div className="mt-1">
-            {accept.map((m) => MIME_LABEL[m] || m).join(', ')} · {maxMb} Mo max{multiple ? ` · ${maxFiles} fichiers max` : ''}
-          </div>
-        </div>
-      );
-    }
-    if (f.type === 'signature') return (
-      <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-6 text-center text-xs text-slate-500">
-        <PenLine className="w-4 h-4 mx-auto mb-1 text-slate-400" />
-        Signez ici (doigt, stylet ou souris)
-      </div>
-    );
-    return <Input disabled placeholder="—" />;
-  };
+  const stage = stages.find((s) => s.id === stageId) || null;
+  // Exactement le même moteur que le formulaire public et la validation serveur.
+  const resolved = resolveForm(form, {
+    values,
+    payment_method: paymentMethod,
+    stage,
+    birth_date: birthDate,
+  });
+  const visible = extra.filter((f) => resolved.visible[f.id] !== false);
+  const stateKey = JSON.stringify({ v: resolved.visible, o: resolved.allowedOptions });
+
+  // Une question masquée perd sa réponse, une option indisponible est
+  // désélectionnée : l'aperçu se comporte comme le formulaire réel.
+  useEffect(() => {
+    setValues((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      for (const field of extra) {
+        if (resolved.visible[field.id] === false) {
+          if (field.id in next) { delete next[field.id]; changed = true; }
+          continue;
+        }
+        const allowed = resolved.allowedOptions[field.id];
+        if (!allowed) continue;
+        if (Array.isArray(next[field.id])) {
+          const kept = next[field.id].filter((v) => allowed.includes(v));
+          if (kept.length !== next[field.id].length) { next[field.id] = kept; changed = true; }
+        } else if (typeof next[field.id] === 'string' && next[field.id] && !allowed.includes(next[field.id])) {
+          next[field.id] = '';
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [stateKey]);
+
+  const setValue = (id, v) => setValues((prev) => ({ ...prev, [id]: v }));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
+      <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+        Aperçu interactif : répondez aux questions pour tester les règles. Aucune donnée n'est enregistrée.
+      </div>
+
+      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+        <h2 className="font-semibold text-slate-900">Contexte de test</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <Label>Session</Label>
+            <MobileSelect
+              value={stageId}
+              onChange={setStageId}
+              className="h-10"
+              options={[{ value: '', label: '— Aucune —' }, ...stages.map((s) => ({ value: s.id, label: `${s.code || s.id} — ${s.subtype || ''}` }))]}
+            />
+            <p className="text-xs text-slate-400">{stage ? `${stage.type || '—'} · ${stage.subtype || '—'}` : 'Détermine la formation et le sous-type.'}</p>
+          </div>
+          <div className="space-y-1.5">
+            <Label>Mode de règlement</Label>
+            <MobileSelect
+              value={paymentMethod}
+              onChange={setPaymentMethod}
+              className="h-10"
+              options={[{ value: '', label: '— Aucun —' }, ...paymentMethods.map((m) => ({ value: m.key, label: m.label }))]}
+            />
+          </div>
+        </div>
+      </div>
+
       <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
         <div>
           <h2 className="font-semibold text-slate-900">{form.title || "Formulaire d'inscription"}</h2>
           {form.description && <p className="text-sm text-slate-500 mt-1">{form.description}</p>}
         </div>
         <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-1.5"><Label>Prénom *</Label><Input disabled placeholder="—" /></div>
-          <div className="space-y-1.5"><Label>Nom *</Label><Input disabled placeholder="—" /></div>
-          <div className="space-y-1.5 col-span-2"><Label>Email *</Label><Input disabled placeholder="—" /></div>
-          <div className="space-y-1.5"><Label>Téléphone</Label><Input disabled placeholder="—" /></div>
-          <div className="space-y-1.5"><Label>Date de naissance</Label><Input disabled placeholder="—" /></div>
+          <div className="space-y-1.5"><Label>Prénom *</Label><Input value={values.first_name || ''} onChange={(e) => setValue('first_name', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label>Nom *</Label><Input value={values.last_name || ''} onChange={(e) => setValue('last_name', e.target.value)} /></div>
+          <div className="space-y-1.5 col-span-2"><Label>Email *</Label><Input type="email" value={values.email || ''} onChange={(e) => setValue('email', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label>Téléphone *</Label><Input type="tel" value={values.phone || ''} onChange={(e) => setValue('phone', e.target.value)} /></div>
+          <div className="space-y-1.5"><Label>Date de naissance *</Label><Input type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} /></div>
         </div>
       </div>
 
-      {extra.length > 0 && (
+      {visible.length > 0 && (
         <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
           <h2 className="font-semibold text-slate-900">Informations complémentaires</h2>
           <div className="grid grid-cols-2 gap-4">
-            {extra.map((f) => (
-              <div key={f.id} className={`space-y-1.5 ${f.full_width ? 'col-span-2' : ''}`}>
-                <Label>{f.label || 'Champ sans libellé'} {f.required && <span className="text-red-500">*</span>}</Label>
-                {renderStatic(f)}
-                {f.condition?.field_id && (
-                  <div className="text-xs text-slate-400">Affiché si « {labelOf(f.condition.field_id)} » = {f.condition.value || '…'}</div>
+            {visible.map((f) => (
+              <div key={f.id} className={`space-y-1.5 ${f.full_width || f.type === 'file' || f.type === 'signature' || f.type === 'agreement' ? 'col-span-2' : ''}`}>
+                {f.type !== 'agreement' && (
+                  <Label>{f.label || 'Champ sans libellé'} {resolved.required[f.id] && <span className="text-red-500">*</span>}</Label>
                 )}
+                <PreviewField
+                  field={f}
+                  value={values[f.id]}
+                  required={resolved.required[f.id] === true}
+                  allowedOptions={resolved.allowedOptions[f.id]}
+                  onChange={(v) => setValue(f.id, v)}
+                  consent={consents[f.id]}
+                  onConsent={(v) => setConsents((c) => ({ ...c, [f.id]: v }))}
+                />
               </div>
             ))}
           </div>
@@ -93,16 +124,20 @@ export default function FormPreview({ form }) {
 
       <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-2">
         <h2 className="font-semibold text-slate-900">Mode de règlement</h2>
-        <p className="text-sm text-slate-500">Les moyens de paiement activés apparaîtront ici (carte, 3× sans frais, espèces…).</p>
-      </div>
-
-      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-2">
-        <h2 className="font-semibold text-slate-900">Consentement RGPD</h2>
-        <label className="flex items-start gap-2 text-sm text-slate-400"><input type="checkbox" disabled className="mt-0.5" /> J'accepte que mes données soient traitées pour la gestion de mon inscription.</label>
+        <div className="space-y-2">
+          {paymentMethods.map((m) => (
+            <label key={m.key} className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer ${paymentMethod === m.key ? 'border-amber-300 bg-amber-50' : 'border-slate-200'}`}>
+              <input type="radio" name="preview_pm" checked={paymentMethod === m.key} onChange={() => setPaymentMethod(m.key)} />
+              <span className="text-sm text-slate-700">{m.label}</span>
+            </label>
+          ))}
+          {paymentMethods.length === 0 && <div className="text-sm text-slate-400">Aucun moyen de paiement configuré.</div>}
+        </div>
       </div>
 
       <div className="text-center">
-        <div className="inline-block px-6 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-medium">Valider mon inscription</div>
+        <div className="inline-block px-6 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-medium opacity-60">Valider mon inscription</div>
+        <p className="text-xs text-slate-400 mt-2">Aperçu : le bouton est inactif.</p>
       </div>
     </div>
   );

@@ -85,6 +85,7 @@
           },
           "condition": {
             "type": "object",
+            "description": "Condition historique (une question, une valeur). Reprise automatiquement en r\u00e8gle par l'\u00e9diteur.",
             "properties": {
               "field_id": {
                 "type": "string"
@@ -92,6 +93,123 @@
               "value": {
                 "type": "string"
               }
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "description": "R\u00e8gles conditionnelles : conditions r\u00e9unies en ET ou OU, et actions sur les questions et leurs options.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "logic": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any"
+            ],
+            "enumColors": [
+              "blue",
+              "purple"
+            ],
+            "default": "all"
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "field",
+                    "payment_method",
+                    "formation",
+                    "subtype",
+                    "stage",
+                    "birth_date",
+                    "age"
+                  ],
+                  "default": "field"
+                },
+                "field_id": {
+                  "type": "string"
+                },
+                "operator": {
+                  "type": "string",
+                  "enum": [
+                    "eq",
+                    "neq",
+                    "filled",
+                    "empty",
+                    "in",
+                    "all",
+                    "gt",
+                    "gte",
+                    "lt",
+                    "lte"
+                  ],
+                  "default": "eq"
+                },
+                "value": {
+                  "type": "string"
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "ref": {
+                  "type": "string",
+                  "description": "Date de r\u00e9f\u00e9rence pour l'\u00e2ge : today, stage_start ou AAAA-MM-JJ."
+                }
+              }
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "visibility",
+                    "required",
+                    "options"
+                  ]
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "show",
+                    "hide",
+                    "require",
+                    "optional",
+                    "only"
+                  ]
+                },
+                "target_id": {
+                  "type": "string"
+                },
+                "option_keys": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "type",
+                "mode",
+                "target_id"
+              ]
             }
           }
         }

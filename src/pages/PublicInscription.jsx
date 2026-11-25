@@ -15,6 +15,7 @@ import MobileSelect from '@/components/ui/mobile-select';
 import FormFileField from '@/components/inscriptions/FormFileField';
 import SignaturePad from '@/components/inscriptions/SignaturePad';
 import { CONSENT_VERSION } from '@/lib/installments';
+import { resolveForm } from '@/lib/formConditions';
 
 export default function PublicInscription() {
   const { items: stages } = useCollection('Stage', { is_open: true }, 'start_date', 100);
@@ -59,10 +60,58 @@ export default function PublicInscription() {
 
   const lieu = (id) => lieux.find((l) => l.id === id);
 
-  // Champs réellement affichés : les champs masqués par une condition ne
-  // bloquent pas l'envoi et ne transmettent jamais leur pièce.
-  const conditionValues = { ...dynamic, payment_method: form.payment_method };
-  const visibleExtras = extraFields.filter((f) => !f.condition || !f.condition.field_id || conditionValues[f.condition.field_id] === f.condition.value);
+  // Moteur unique de conditions : mêmes règles que l'aperçu et la validation
+  // serveur. Une question masquée ne bloque pas l'envoi et ne transmet rien.
+  const resolved = resolveForm(defaultForm, {
+    values: dynamic,
+    payment_method: form.payment_method,
+    stage: stage ? { id: stage.id, type: stage.type, subtype: stage.subtype, start_date: stage.start_date } : null,
+    birth_date: form.birth_date,
+  });
+  const visibleExtras = extraFields.filter((f) => resolved.visible[f.id] !== false);
+  const isRequired = (f) => resolved.required[f.id] === true;
+
+  // Une question masquée perd sa réponse et ses pièces ; une option devenue
+  // indisponible est désélectionnée. Rien d'inactif n'est transmis.
+  const resolvedKey = JSON.stringify({ v: resolved.visible, o: resolved.allowedOptions });
+  useEffect(() => {
+    setDynamic((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      for (const field of extraFields) {
+        if (resolved.visible[field.id] === false) {
+          if (field.id in next) { delete next[field.id]; changed = true; }
+          continue;
+        }
+        const allowed = resolved.allowedOptions[field.id];
+        if (!allowed) continue;
+        if (Array.isArray(next[field.id])) {
+          const kept = next[field.id].filter((v) => allowed.includes(v));
+          if (kept.length !== next[field.id].length) { next[field.id] = kept; changed = true; }
+        } else if (typeof next[field.id] === 'string' && next[field.id] && !allowed.includes(next[field.id])) {
+          next[field.id] = '';
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+    setUploads((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      for (const field of extraFields) {
+        if (resolved.visible[field.id] === false && field.id in next) { delete next[field.id]; changed = true; }
+      }
+      return changed ? next : prev;
+    });
+    setSignatures((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      for (const field of extraFields) {
+        if (resolved.visible[field.id] === false && field.id in next) { delete next[field.id]; changed = true; }
+      }
+      return changed ? next : prev;
+    });
+  }, [resolvedKey]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -73,7 +122,7 @@ export default function PublicInscription() {
       return;
     }
     const missing = visibleExtras.find((f) => {
-      if (!f.required) return false;
+      if (!isRequired(f)) return false;
       if (f.type === 'file') return !(uploads[f.id] || []).length;
       if (f.type === 'signature') return !signatures[f.id];
       return false;
@@ -117,9 +166,12 @@ export default function PublicInscription() {
         files[f.id] = [reg.data.id];
       }
 
+      // Seules les réponses actives partent : questions visibles et options
+      // encore disponibles (calculées par le moteur de conditions).
       const answers = {};
       visibleExtras.forEach((f) => {
-        if (dynamic[f.id] !== undefined) answers[f.id] = dynamic[f.id];
+        const value = resolved.values[f.id];
+        if (value !== undefined) answers[f.id] = value;
       });
 
       const res = await base44.functions.invoke('publicInscription', {
@@ -158,6 +210,7 @@ export default function PublicInscription() {
 
   const renderField = (f) => {
     const val = dynamic[f.id] || '';
+    const options = resolved.allowedOptions[f.id] ?? f.options ?? [];
     const setD = (v) => setDynamic((d) => ({ ...d, [f.id]: v }));
     if (f.type === 'file') return (
       <FormFileField
@@ -175,24 +228,24 @@ export default function PublicInscription() {
         disabled={saving}
       />
     );
-    if (f.type === 'longtext') return <Textarea value={val} onChange={(e) => setD(e.target.value)} required={f.required} rows={3} />;
+    if (f.type === 'longtext') return <Textarea value={val} onChange={(e) => setD(e.target.value)} required={isRequired(f)} rows={3} />;
     if (f.type === 'select') return (
-      <MobileSelect value={val} onChange={setD} placeholder="—" className="h-10" options={[{ value: '', label: '—' }, ...(f.options || []).map((o) => ({ value: o, label: o }))]} />
+      <MobileSelect value={val} onChange={setD} placeholder="—" className="h-10" options={[{ value: '', label: '—' }, ...options.map((o) => ({ value: o, label: o }))]} />
     );
-    if (f.type === 'radio') return (f.options || []).map((o) => (
-      <label key={o} className="flex items-center gap-2 text-sm text-slate-700"><input type="radio" name={f.id} value={o} checked={val === o} onChange={() => setD(o)} required={f.required} /> {o}</label>
+    if (f.type === 'radio') return options.map((o) => (
+      <label key={o} className="flex items-center gap-2 text-sm text-slate-700"><input type="radio" name={f.id} value={o} checked={val === o} onChange={() => setD(o)} required={isRequired(f)} /> {o}</label>
     ));
-    if (f.type === 'checkbox') return (f.options || []).map((o) => {
+    if (f.type === 'checkbox') return options.map((o) => {
       const arr = val || [];
       return <label key={o} className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={arr.includes(o)} onChange={(e) => setD(e.target.checked ? [...arr, o] : arr.filter((x) => x !== o))} /> {o}</label>;
     });
     if (f.type === 'agreement') return (
       <label className="flex items-start gap-2 text-sm text-slate-700">
-        <input type="checkbox" checked={consents[f.label] || false} onChange={(e) => setConsents((c) => ({ ...c, [f.label]: e.target.checked }))} required={f.required} className="mt-0.5" />
+        <input type="checkbox" checked={consents[f.label] || false} onChange={(e) => setConsents((c) => ({ ...c, [f.label]: e.target.checked }))} required={isRequired(f)} className="mt-0.5" />
         <span>{f.label}{f.agreement_url && <> — <a href={f.agreement_url} target="_blank" rel="noreferrer" className="text-amber-600 hover:underline">consulter</a></>}</span>
       </label>
     );
-    return <Input type={f.type === 'tel' ? 'tel' : f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'} value={val} onChange={(e) => setD(e.target.value)} required={f.required} />;
+    return <Input type={f.type === 'tel' ? 'tel' : f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'} value={val} onChange={(e) => setD(e.target.value)} required={isRequired(f)} />;
   };
 
   return (
@@ -272,7 +325,7 @@ export default function PublicInscription() {
                 <div className="grid grid-cols-2 gap-4">
                   {visibleExtras.map((f) => (
                     <div key={f.id} className={`space-y-1.5 ${f.full_width || f.type === 'file' || f.type === 'signature' ? 'col-span-2' : ''}`}>
-                      <Label>{f.label} {f.required && <span className="text-red-500">*</span>}</Label>
+                      <Label>{f.label} {isRequired(f) && <span className="text-red-500">*</span>}</Label>
                       {renderField(f)}
                     </div>
                   ))}
