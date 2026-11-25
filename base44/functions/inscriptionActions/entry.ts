@@ -5,13 +5,25 @@ import { sendGmail } from '../../shared/gmailSend.js';
 import { loadTemplate, renderTemplate, buildVars, DEFAULT_TEMPLATES } from '../../shared/inscriptionEmails.js';
 import { resolveAppOrigin } from '../../shared/appOrigin.js';
 import { sendPaidInvoice } from '../../shared/invoice.js';
+import { buildFichePdfBase64 } from '../../shared/fichePdf.js';
 
 async function sendTemplateEmail(base44, svc, key, ins, origin, stage) {
   const vars = buildVars(ins, origin, stage);
   const tpl = await loadTemplate(svc, key) || DEFAULT_TEMPLATES[key];
   if (!tpl) throw new Error(`Modèle d'email introuvable: ${key}`);
   const { subject, html } = renderTemplate(tpl, vars);
-  await sendGmail(base44, { to: ins.email, subject, html });
+  // L'email de confirmation d'inscription porte la fiche d'inscription en PDF.
+  // Un échec de génération n'empêche jamais l'envoi du message.
+  const attachments = [];
+  if (key === 'validation') {
+    try {
+      const base64 = await buildFichePdfBase64(svc, ins, stage);
+      attachments.push({ filename: `fiche-inscription-${ins.reference}.pdf`, contentType: 'application/pdf', base64 });
+    } catch (e) {
+      console.error('[inscriptionActions] fiche PDF non générée');
+    }
+  }
+  await sendGmail(base44, { to: ins.email, subject, html, attachments });
 }
 
 const KIND_BY_ACTION = { validate: 'validation', relance: 'relance', convocation: 'convocation' };
