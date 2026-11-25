@@ -1,41 +1,48 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { FileText, Printer, Loader2 } from 'lucide-react';
+import { FileText, Printer, Loader2, Pencil, Mail } from 'lucide-react';
 import { formatDate, statusColor, statusLabel } from '@/lib/format';
 import { toast } from '@/components/ui/use-toast';
+import { openFichePdf } from '@/lib/fichePdf';
+import InscriptionFicheDialog from '@/components/inscriptions/InscriptionFicheDialog';
+import InscriptionEmailsDialog from '@/components/inscriptions/InscriptionEmailsDialog';
 
-function pdfBlobUrl(base64) {
-  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  return URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-}
-
-export default function StageFiches({ stageId }) {
+export default function StageFiches({ stageId, stageCode }) {
   const [items, setItems] = useState([]);
   const [canBulk, setCanBulk] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(new Set());
   const [busy, setBusy] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [emailsId, setEmailsId] = useState(null);
 
-  useEffect(() => {
+  const load = useCallback(async () => {
     setLoading(true);
-    base44.functions.invoke('stageFiches', { action: 'list', stage_id: stageId })
-      .then((r) => { setItems(r?.data?.items || []); setCanBulk(!!r?.data?.can_bulk); })
-      .catch(() => setItems([]))
-      .finally(() => setLoading(false));
+    try {
+      const [res, me] = await Promise.all([
+        base44.functions.invoke('stageFiches', { action: 'list', stage_id: stageId }),
+        base44.auth.me().catch(() => null),
+      ]);
+      setItems(res?.data?.items || []);
+      setCanBulk(!!res?.data?.can_bulk);
+      setIsAdmin(me?.role === 'admin');
+    } catch (e) {
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
   }, [stageId]);
 
+  useEffect(() => { load(); }, [load]);
+
   const open = async (ids) => {
-    // Fenêtre ouverte tout de suite : sinon le navigateur bloque la fenêtre après l'attente.
-    const win = window.open('', '_blank');
     setBusy(true);
     try {
-      const r = await base44.functions.invoke('stageFiches', { action: 'pdf', stage_id: stageId, inscription_ids: ids });
-      const url = pdfBlobUrl(r.data.base64);
-      if (win) win.location.href = url; else window.location.href = url;
+      await openFichePdf(stageId, ids);
     } catch (e) {
-      if (win) win.close();
       toast({ title: 'Impression impossible', description: e?.response?.data?.error || 'Réessayez dans un instant.', variant: 'destructive' });
     } finally {
       setBusy(false);
@@ -54,7 +61,9 @@ export default function StageFiches({ stageId }) {
   return (
     <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-slate-100">
-        <div className="font-semibold text-slate-900">Fiches d'inscription ({items.length})</div>
+        <div className="font-semibold text-slate-900">
+          Fiches d'inscription{stageCode ? ` — ${stageCode}` : ''} ({items.length})
+        </div>
         {canBulk && items.length > 0 && (
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" disabled={busy || selected.size === 0} onClick={() => open([...selected])}>
@@ -82,6 +91,14 @@ export default function StageFiches({ stageId }) {
               <div className="text-xs text-slate-500">{i.reference} · inscrit le {formatDate(i.created_date)}</div>
             </div>
             <span className={`hidden sm:inline px-2 py-0.5 rounded-full text-xs font-medium ${statusColor(i.status)}`}>{statusLabel(i.status)}</span>
+            <Button size="sm" variant="ghost" onClick={() => setEmailsId(i.id)} className="min-h-[44px]" title="Aperçu des emails">
+              <Mail className="w-4 h-4" />
+            </Button>
+            {isAdmin && (
+              <Button size="sm" variant="ghost" onClick={() => setEditId(i.id)} className="min-h-[44px]" title="Modifier la fiche">
+                <Pencil className="w-4 h-4" />
+              </Button>
+            )}
             <Button size="sm" variant="ghost" disabled={busy} onClick={() => open([i.id])} className="min-h-[44px]">
               <Printer className="w-4 h-4" /> {canBulk ? 'Imprimer' : 'Voir la fiche'}
             </Button>
@@ -89,6 +106,16 @@ export default function StageFiches({ stageId }) {
         ))}
         {items.length === 0 && <div className="px-5 py-8 text-center text-slate-400 text-sm">Aucune fiche pour ce stage.</div>}
       </div>
+
+      <InscriptionFicheDialog
+        inscriptionId={editId}
+        onClose={() => setEditId(null)}
+        onSaved={load}
+      />
+      <InscriptionEmailsDialog
+        inscriptionId={emailsId}
+        onClose={() => setEmailsId(null)}
+      />
     </div>
   );
 }

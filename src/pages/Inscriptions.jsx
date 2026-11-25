@@ -1,14 +1,17 @@
 import { useState, useMemo } from 'react';
+import { useAuth } from '@/lib/AuthContext';
 import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
 import { formatEUR, formatDateShort, statusColor, statusLabel } from '@/lib/format';
 import { useToast } from '@/components/ui/use-toast';
-import { Check, X, Mail, Download, Banknote, Trash2, Megaphone, Receipt, Plus, FileCheck } from 'lucide-react';
+import { Check, X, Mail, Download, Banknote, Trash2, Megaphone, Receipt, Plus, FileCheck, Inbox } from 'lucide-react';
 import { downloadCSV, downloadPDF } from '@/lib/exports';
 import PullToRefresh from '@/components/PullToRefresh';
 import EncaisserDialog from '@/components/inscriptions/EncaisserDialog';
 import NewInscriptionDialog from '@/components/inscriptions/NewInscriptionDialog';
 import DossierPiecesDialog from '@/components/inscriptions/DossierPiecesDialog';
+import InscriptionEmailsDialog from '@/components/inscriptions/InscriptionEmailsDialog';
+import StageFiches from '@/components/stages/StageFiches';
 import FormBuilder from '@/pages/FormBuilder';
 
 const TABS = [
@@ -20,6 +23,8 @@ const TABS = [
 ];
 
 export default function Inscriptions() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const { items, reload, setItems } = useCollection('Inscription', {}, '-created_date', 200);
   const { items: stages } = useCollection('Stage', {}, '-created_date', 200);
   const { items: relances, reload: reloadRelances } = useCollection('Relance', {}, '-sent_date', 500);
@@ -30,9 +35,15 @@ export default function Inscriptions() {
   const [encaisserTarget, setEncaisserTarget] = useState(null);
   const [newOpen, setNewOpen] = useState(false);
   const [piecesTarget, setPiecesTarget] = useState(null);
+  const [emailsTarget, setEmailsTarget] = useState(null);
   const [view, setView] = useState('dossiers');
 
   const activeItems = useMemo(() => items.filter((i) => !i.deleted_at), [items]);
+
+  // Gestion des fiches : un bloc par stage qui compte au moins un dossier.
+  const fichesStages = useMemo(() => stages
+    .filter((s) => !s.deleted_at && activeItems.some((i) => i.stage_id === s.id && i.status !== 'cancelled'))
+    .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || ''))), [stages, activeItems]);
 
   const lastRelance = useMemo(() => {
     const map = {};
@@ -160,7 +171,7 @@ export default function Inscriptions() {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {[['dossiers', 'Dossiers'], ['formulaire', "Formulaire d'inscription"]].map(([k, l]) => (
+        {[['dossiers', 'Dossiers'], ...(isAdmin ? [['fiches', 'Fiches']] : []), ['formulaire', "Formulaire d'inscription"]].map(([k, l]) => (
           <button
             key={k}
             onClick={() => setView(k)}
@@ -173,7 +184,16 @@ export default function Inscriptions() {
         ))}
       </div>
 
-      {view === 'formulaire' ? <FormBuilder /> : (
+      {view === 'formulaire' ? <FormBuilder /> : view === 'fiches' ? (
+        <div className="space-y-6">
+          {fichesStages.map((s) => (
+            <StageFiches key={s.id} stageId={s.id} stageCode={s.code} />
+          ))}
+          {fichesStages.length === 0 && (
+            <div className="text-center text-slate-400 py-10">Aucune fiche : aucun dossier actif pour le moment.</div>
+          )}
+        </div>
+      ) : (
       <>
       <div className="flex flex-wrap items-center gap-2">
         {TABS.map((t) => (
@@ -254,6 +274,7 @@ export default function Inscriptions() {
                           <button onClick={() => envoyerFacture(i)} disabled={isBusy} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-50" title="Renvoyer la facture acquittée" aria-label="Renvoyer la facture acquittée"><Receipt className="w-4 h-4" /></button>
                         )}
                         <button onClick={() => setPiecesTarget(i)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-500 hover:bg-slate-100" title="Pièces jointes et signature" aria-label="Pièces jointes et signature"><FileCheck className="w-4 h-4" /></button>
+                        <button onClick={() => setEmailsTarget(i.id)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-500 hover:bg-slate-100" title="Aperçu des emails du dossier" aria-label="Aperçu des emails du dossier"><Inbox className="w-4 h-4" /></button>
                         <button onClick={() => softDelete(i)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600" title="Supprimer (corbeille 30 j)" aria-label="Supprimer"><Trash2 className="w-4 h-4" /></button>
                       </div>
                     </td>
@@ -305,6 +326,7 @@ export default function Inscriptions() {
                   <button onClick={() => envoyerFacture(i)} disabled={isBusy} className="min-h-[44px] px-3 rounded-lg text-slate-600 bg-slate-50 inline-flex items-center gap-1.5 text-sm disabled:opacity-50"><Receipt className="w-4 h-4" />Facture</button>
                 )}
                 <button onClick={() => setPiecesTarget(i)} className="min-h-[44px] px-3 rounded-lg text-slate-600 bg-slate-50 inline-flex items-center gap-1.5 text-sm"><FileCheck className="w-4 h-4" />Pièces</button>
+                <button onClick={() => setEmailsTarget(i.id)} className="min-h-[44px] px-3 rounded-lg text-slate-600 bg-slate-50 inline-flex items-center gap-1.5 text-sm"><Inbox className="w-4 h-4" />Emails</button>
                 <button onClick={() => softDelete(i)} className="min-h-[44px] px-3 rounded-lg text-slate-500 bg-slate-50 inline-flex items-center gap-1.5 text-sm"><Trash2 className="w-4 h-4" />Supprimer</button>
               </div>
             </div>
@@ -330,6 +352,11 @@ export default function Inscriptions() {
         inscription={piecesTarget}
         open={Boolean(piecesTarget)}
         onClose={() => setPiecesTarget(null)}
+      />
+
+      <InscriptionEmailsDialog
+        inscriptionId={emailsTarget}
+        onClose={() => setEmailsTarget(null)}
       />
       </>
       )}

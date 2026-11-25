@@ -10,7 +10,6 @@ import { ArrowLeft, MapPin, UserPlus, UserMinus, Receipt, Lock, Unlock } from 'l
 import { effectiveOpen, autoClosed } from '@/lib/stageAccess';
 import MobileSelect from '@/components/ui/mobile-select';
 import StageClasseur from '@/components/classeurs/StageClasseur';
-import StageFiches from '@/components/stages/StageFiches';
 
 export default function StageDetail() {
   const { id } = useParams();
@@ -88,7 +87,7 @@ export default function StageDetail() {
       </div>
 
       <div className="flex gap-2 border-b border-slate-200">
-        {[['inscriptions', 'Inscriptions'], ['equipe', 'Équipe'], ['fiches', 'Fiches'], ['frais', 'Frais'], ['classeur', 'Classeur']].map(([k, l]) => (
+        {[['inscriptions', 'Inscriptions'], ['equipe', 'Équipe'], ['frais', 'Frais'], ['classeur', 'Classeur']].map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === k ? 'border-amber-500 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>{l}</button>
         ))}
       </div>
@@ -152,8 +151,6 @@ export default function StageDetail() {
       )}
 
       {tab === 'classeur' && <StageClasseur subtype={stage.subtype} />}
-
-      {tab === 'fiches' && <StageFiches stageId={id} />}
 
       {tab === 'frais' && (
         <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
