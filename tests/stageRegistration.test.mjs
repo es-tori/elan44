@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { resolveForm } from '../base44/shared/formConditions.js';
 
 const helperSource = await readFile(new URL('../base44/shared/stageRegistration.js', import.meta.url), 'utf8');
 const importHelper = () => import('data:text/javascript;base64,' + Buffer.from(helperSource + '\n// ' + crypto.randomUUID()).toString('base64'));
@@ -181,8 +182,8 @@ test('public endpoint uses protected creation and returns persisted reference an
   const { errorResponse } = await import('../base44/shared/publicError.js');
   const source = (await readFile(new URL('../base44/functions/publicInscription/entry.ts', import.meta.url), 'utf8'))
     .replace(/^import[\s\S]*?;\s*/gm, '').replace('export default async function', 'return async function');
-  const handler = new Function('createClientFromRequest', 'createStageInscription', 'checkRateLimit', 'getClientIp', 'textField', 'errorResponse', source)(
-    () => ({ asServiceRole: client }), createStageInscription, async () => ({ allowed: true }), () => 'test-ip', value => value, errorResponse
+  const handler = new Function('createClientFromRequest', 'createStageInscription', 'checkRateLimit', 'getClientIp', 'textField', 'errorResponse', 'resolveForm', source)(
+    () => ({ asServiceRole: client }), createStageInscription, async () => ({ allowed: true }), () => 'test-ip', value => value, errorResponse, resolveForm
   );
   const request = () => new Request('https://example.test/api', {
     method: 'POST', body: JSON.stringify({ action: 'create', stage_id: 's1', first_name: 'Test', last_name: 'Member', email: 'test@example.test', started_at: Date.now() - 10000 }),
