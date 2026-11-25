@@ -15,7 +15,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
-import { Plus, ArrowRight, Pencil, Lock, Unlock } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Plus, ArrowRight, Pencil, Lock, Unlock, Trash2 } from 'lucide-react';
 import LieuForm from '@/components/LieuForm';
 import LieuxManager from '@/components/lieux/LieuxManager';
 import ClasseursManager from '@/components/classeurs/ClasseursManager';
@@ -42,11 +43,14 @@ export default function Stages() {
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState('stages');
   const [subtypeFilter, setSubtypeFilter] = useState('all');
+  const [deleting, setDeleting] = useState(null);
+  const [deleteSaving, setDeleteSaving] = useState(false);
 
   const subtypeOptions = [...new Set([...STAGE_SUBTYPES, ...stages.map((s) => s.subtype).filter(Boolean)])];
 
   const today = new Date().toISOString().slice(0, 10);
-  const visibleStages = (admin ? stages : stages.filter((s) => team.some((t) => t.stage_id === s.id)))
+  const liveStages = stages.filter((s) => !s.deleted_at);
+  const visibleStages = (admin ? liveStages : liveStages.filter((s) => team.some((t) => t.stage_id === s.id)))
     .filter((s) => subtypeFilter === 'all' || s.subtype === subtypeFilter)
     .slice()
     .sort((a, b) => {
@@ -108,6 +112,27 @@ export default function Stages() {
     onSuccess: (_data, { forceOpen }) => { toast({ title: forceOpen ? 'Stage rouvert' : 'Stage fermé' }); },
   });
   const toggleOpen = (s, forceOpen) => toggleMutation.mutate({ stage: s, forceOpen });
+
+  // Suppression douce : le stage part dans la corbeille (restaurable 30 jours)
+  // et les inscriptions en ligne se ferment immédiatement.
+  const remove = async () => {
+    if (!deleting) return;
+    setDeleteSaving(true);
+    try {
+      await base44.entities.Stage.update(deleting.id, {
+        deleted_at: new Date().toISOString(),
+        is_open: false,
+        manual_reopen: false,
+      });
+      setStages((prev) => prev.filter((s) => s.id !== deleting.id));
+      toast({ title: 'Stage supprimé', description: 'Il reste 30 jours dans la corbeille.' });
+      setDeleting(null);
+    } catch (e) {
+      toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
+    } finally {
+      setDeleteSaving(false);
+    }
+  };
 
   return (
     <PullToRefresh onRefresh={reload}>
@@ -204,6 +229,7 @@ export default function Stages() {
                             ) : (
                               <button onClick={() => toggleOpen(s, true)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Rouvrir" aria-label="Rouvrir"><Unlock className="w-4 h-4" /></button>
                             )}
+                            <button onClick={() => setDeleting(s)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600" title="Supprimer" aria-label="Supprimer"><Trash2 className="w-4 h-4" /></button>
                           </>
                         )}
                       </div>
@@ -253,6 +279,7 @@ export default function Stages() {
                     ) : (
                       <button onClick={() => toggleOpen(s, true)} className="min-h-[44px] px-3 rounded-lg text-green-700 bg-green-50 inline-flex items-center gap-1.5 text-sm"><Unlock className="w-4 h-4" />Rouvrir</button>
                     )}
+                    <button onClick={() => setDeleting(s)} className="min-h-[44px] px-3 rounded-lg text-red-700 bg-red-50 inline-flex items-center gap-1.5 text-sm"><Trash2 className="w-4 h-4" />Supprimer</button>
                   </>
                 )}
               </div>
@@ -270,6 +297,27 @@ export default function Stages() {
           {editing && <StageForm lieux={lieux} reloadLieux={reloadLieux} saving={saving} initial={editing} onSubmit={update} />}
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={!!deleting} onOpenChange={(o) => !o && !deleteSaving && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Supprimer le stage {deleting?.code} ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Le stage sera retiré de la liste et fermé aux inscriptions. Il reste 30 jours dans la corbeille, d'où vous pouvez le restaurer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteSaving}>Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); remove(); }}
+              disabled={deleteSaving}
+              className="bg-red-600 text-white hover:bg-red-700"
+            >
+              {deleteSaving ? 'Suppression…' : 'Supprimer'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
     </PullToRefresh>
   );
