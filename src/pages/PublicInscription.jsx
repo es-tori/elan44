@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
@@ -23,6 +23,15 @@ export default function PublicInscription() {
   const { items: forms } = useCollection('InscriptionForm', { is_active: true, is_default: true }, '-created_date', 1);
   const { items: payMethods } = useCollection('PaymentMethod', { is_active: true }, 'order', 50);
   const defaultForm = forms[0];
+
+  // Même règle de fermeture que le serveur : une session ferme la veille au
+  // soir du premier jour, même si elle reste marquée « ouverte » côté bureau.
+  // Sinon elle est proposée ici mais refusée à l'envoi du dossier.
+  const openStages = useMemo(() => stages.filter((s) => {
+    if (!s.is_open) return false;
+    if (!s.start_date) return true;
+    return new Date(new Date(s.start_date).getTime() - 60 * 1000) > new Date();
+  }), [stages]);
   const extraFields = (defaultForm?.fields || []).filter((f) => !['first_name', 'last_name', 'email', 'phone', 'birth_date', 'message'].includes(f.id));
 
   const { toast } = useToast();
@@ -202,7 +211,8 @@ export default function PublicInscription() {
       setAccessToken(res.data.access_token || '');
       setStep('done');
     } catch (err) {
-      toast({ title: 'Erreur', description: err.message, variant: 'destructive' });
+      // Le serveur renvoie la raison exacte du refus : on l'affiche telle quelle.
+      toast({ title: 'Inscription non envoyée', description: err?.response?.data?.error || err.message, variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -266,7 +276,7 @@ export default function PublicInscription() {
                 <MobileSelect value={stageType} onChange={(v) => { setStageType(v); setStage(null); }} placeholder="—" className="h-10"
                   options={[{ value: '', label: '— Sélectionnez —' }, { value: 'BAFA', label: 'BAFA' }, { value: 'BAFD', label: 'BAFD' }]} />
               </div>
-              {stageType && stages.filter((s) => s.type === stageType).map((s) => (
+              {stageType && openStages.filter((s) => s.type === stageType).map((s) => (
                 <button key={s.id} onClick={() => { setStage(s); setStep('form'); }} className="w-full text-left bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:border-amber-300 hover:ring-2 hover:ring-amber-400/20 transition">
                   <div className="flex items-start justify-between">
                     <div>
@@ -282,7 +292,7 @@ export default function PublicInscription() {
                   </div>
                 </button>
               ))}
-              {stageType && stages.filter((s) => s.type === stageType).length === 0 && <div className="text-center text-slate-400 py-10">Aucune session ouverte pour ce type.</div>}
+              {stageType && openStages.filter((s) => s.type === stageType).length === 0 && <div className="text-center text-slate-400 py-10">Aucune session ouverte pour ce type.</div>}
               {!stageType && <div className="text-center text-slate-400 py-10">Sélectionnez un type de formation pour voir les sessions.</div>}
             </div>
             <Link to="/inscription/suivi" className="block text-center text-sm text-amber-600 font-medium hover:underline">Suivre un dossier déjà déposé</Link>
