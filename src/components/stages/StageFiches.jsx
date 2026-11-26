@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { FileText, Printer, Loader2, Pencil, Mail } from 'lucide-react';
+import { Eye, FileText, Printer, Loader2, Pencil, Mail } from 'lucide-react';
 import { formatDate, statusColor, statusLabel } from '@/lib/format';
 import { toast } from '@/components/ui/use-toast';
 import { openFichePdf } from '@/lib/fichePdf';
 import InscriptionFicheDialog from '@/components/inscriptions/InscriptionFicheDialog';
+import FicheViewDialog from '@/components/inscriptions/FicheViewDialog';
 import InscriptionEmailsDialog from '@/components/inscriptions/InscriptionEmailsDialog';
 
 export default function StageFiches({ stageId, stageCode }) {
@@ -17,6 +18,7 @@ export default function StageFiches({ stageId, stageCode }) {
   const [selected, setSelected] = useState(new Set());
   const [busy, setBusy] = useState(false);
   const [editId, setEditId] = useState(null);
+  const [viewId, setViewId] = useState(null);
   const [emailsId, setEmailsId] = useState(null);
 
   const load = useCallback(async () => {
@@ -99,14 +101,21 @@ export default function StageFiches({ stageId, stageCode }) {
                 <Pencil className="w-4 h-4" />
               </Button>
             )}
-            <Button size="sm" variant="ghost" disabled={busy} onClick={() => open([i.id])} className="min-h-[44px]">
-              <Printer className="w-4 h-4" /> {canBulk ? 'Imprimer' : 'Voir la fiche'}
+            <Button size="sm" variant="outline" onClick={() => setViewId(i.id)} className="min-h-[44px]" title="Afficher la fiche en grand">
+              <Eye className="w-4 h-4" /> Visualiser
+            </Button>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => open([i.id])} className="min-h-[44px]" title="Imprimer la fiche">
+              <Printer className="w-4 h-4" /> Imprimer
             </Button>
           </div>
         ))}
         {items.length === 0 && <div className="px-5 py-8 text-center text-slate-400 text-sm">Aucune fiche pour ce stage.</div>}
       </div>
 
+      <FicheViewDialog
+        inscriptionId={viewId}
+        onClose={() => setViewId(null)}
+      />
       <InscriptionFicheDialog
         inscriptionId={editId}
         onClose={() => setEditId(null)}
