@@ -12,6 +12,7 @@ import NewInscriptionDialog from '@/components/inscriptions/NewInscriptionDialog
 import DossierPiecesDialog from '@/components/inscriptions/DossierPiecesDialog';
 import InscriptionEmailsDialog from '@/components/inscriptions/InscriptionEmailsDialog';
 import SoumissionsTable from '@/components/inscriptions/SoumissionsTable';
+import ChangeStageDialog from '@/components/inscriptions/ChangeStageDialog';
 import StageFiches from '@/components/stages/StageFiches';
 import FormBuilder from '@/pages/FormBuilder';
 
@@ -36,6 +37,7 @@ export default function Inscriptions() {
   const [encaisserTarget, setEncaisserTarget] = useState(null);
   const [newOpen, setNewOpen] = useState(false);
   const [piecesTarget, setPiecesTarget] = useState(null);
+  const [stageTarget, setStageTarget] = useState(null);
   const [emailsTarget, setEmailsTarget] = useState(null);
   const [view, setView] = useState('soumissions');
 
@@ -235,6 +237,7 @@ export default function Inscriptions() {
           convocation,
           encaisser,
           facture: envoyerFacture,
+          stage: setStageTarget,
           pieces: setPiecesTarget,
           emails: setEmailsTarget,
           remove: softDelete,
@@ -259,6 +262,12 @@ export default function Inscriptions() {
         inscription={piecesTarget}
         open={Boolean(piecesTarget)}
         onClose={() => setPiecesTarget(null)}
+      />
+
+      <ChangeStageDialog
+        inscription={stageTarget}
+        onClose={() => setStageTarget(null)}
+        onDone={() => reload()}
       />
 
       <InscriptionEmailsDialog

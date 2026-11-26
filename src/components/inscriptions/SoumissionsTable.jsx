@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useCollection } from '@/lib/useCollection';
 import { useAuth } from '@/lib/AuthContext';
 import { formatEUR, formatDateShort, statusColor, statusLabel } from '@/lib/format';
-import { Banknote, Check, ChevronDown, ChevronRight, FileCheck, Inbox, Mail, Megaphone, Receipt, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { ArrowLeftRight, Banknote, Check, ChevronDown, ChevronRight, FileCheck, Inbox, Mail, Megaphone, Receipt, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import AnswerGrid from '@/components/inscriptions/AnswerGrid';
 import AnswersDisplayDialog from '@/components/inscriptions/AnswersDisplayDialog';
 
@@ -17,21 +17,48 @@ const CORE_COLUMNS = [
   { id: 'message', label: 'Message', type: 'longtext', width: 220 },
 ];
 
+// Champs réunis dans une seule colonne du tableau des réponses.
+const buildGroups = (fields) => {
+  const text = (f) => (f.label || '').toLowerCase();
+  const street = fields.find((f) => /rue/.test(text(f)));
+  const postal = fields.find((f) => /code postal/.test(text(f)));
+  const city = fields.find((f) => /^ville\b/.test(text(f).trim()));
+  const emergency = fields.filter((f) => /urgence/.test(text(f)));
+  const emergencyName = emergency.find((f) => /nom/.test(text(f)) && !/pr[ée]nom/.test(text(f)));
+  const emergencyFirst = emergency.find((f) => /pr[ée]nom/.test(text(f)));
+
+  const groups = [];
+  const address = [street?.id, postal?.id, city?.id].filter(Boolean);
+  if (address.length > 1) {
+    groups.push({ id: 'group_address', kind: 'group', label: 'Adresse', width: 280, hidden: false, sources: address });
+  }
+  const contact = [emergencyName?.id, emergencyFirst?.id].filter(Boolean);
+  if (contact.length > 1) {
+    groups.push({ id: 'group_emergency', kind: 'group', label: "Contact d'urgence", width: 220, hidden: false, sources: contact });
+  }
+  return groups;
+};
+
 const defaultColumns = (fields) => {
+  const groups = buildGroups(fields);
+  const grouped = new Set(groups.flatMap((g) => g.sources));
   const core = CORE_COLUMNS.map((c) => {
     const field = fields.find((f) => f.id === c.id);
     return { id: c.id, kind: 'core', label: field?.label || c.label, width: c.width, hidden: false };
   });
-  const extra = fields
-    .filter((f) => !CORE_IDS.includes(f.id))
-    .map((f) => ({
+  const out = [...core];
+  for (const f of fields.filter((x) => !CORE_IDS.includes(x.id))) {
+    const group = groups.find((g) => g.sources[0] === f.id);
+    if (group) out.push(group);
+    out.push({
       id: f.id,
       kind: 'field',
       label: f.label || 'Question',
       width: f.type === 'longtext' ? 240 : 180,
-      hidden: false,
-    }));
-  return [...core, ...extra];
+      hidden: grouped.has(f.id),
+    });
+  }
+  return out;
 };
 
 // Le réglage enregistré prime ; les questions ajoutées au formulaire depuis
@@ -40,12 +67,24 @@ const buildColumns = (config, fields) => {
   const base = defaultColumns(fields);
   const baseById = Object.fromEntries(base.map((c) => [c.id, c]));
   const saved = (config?.columns || [])
-    .filter((c) => c.kind === 'custom' || baseById[c.id])
+    .filter((c) => c.kind === 'custom' || c.kind === 'group' || baseById[c.id])
     .map((c) => ({ ...(baseById[c.id] || {}), ...c }));
   const savedIds = new Set(saved.map((c) => c.id));
   return [...saved, ...base.filter((c) => !savedIds.has(c.id))].map((c) => {
     const field = fields.find((f) => f.id === c.id);
     const coreType = CORE_COLUMNS.find((x) => x.id === c.id)?.type;
+    if (c.kind === 'group') {
+      return {
+        ...c,
+        type: 'group',
+        options: [],
+        parts: (c.sources || []).map((id) => ({
+          id,
+          label: fields.find((f) => f.id === id)?.label || '',
+          type: fields.find((f) => f.id === id)?.type || 'text',
+        })),
+      };
+    }
     return { ...c, type: c.kind === 'custom' ? 'text' : field?.type || coreType || 'text', options: field?.options || [] };
   });
 };
@@ -68,6 +107,7 @@ function DossierActions({ inscription, busy, actions, compact }) {
   if ((inscription.contract_amount || 0) > 0 && due <= 0) {
     items.push({ key: 'facture', icon: Receipt, label: 'Facture', title: 'Renvoyer la facture acquittée', tone: 'text-slate-500', bg: 'bg-slate-50 text-slate-600', onClick: () => actions.facture(inscription), disabled: busy });
   }
+  items.push({ key: 'stage', icon: ArrowLeftRight, label: 'Stage', title: 'Changer de stage (ouvert ou fermé)', tone: 'text-indigo-600', bg: 'bg-indigo-50 text-indigo-700', onClick: () => actions.stage(inscription) });
   items.push({ key: 'pieces', icon: FileCheck, label: 'Pièces', title: 'Pièces jointes et signature', tone: 'text-slate-500', bg: 'bg-slate-50 text-slate-600', onClick: () => actions.pieces(inscription) });
   items.push({ key: 'emails', icon: Inbox, label: 'Emails', title: 'Aperçu des emails du dossier', tone: 'text-slate-500', bg: 'bg-slate-50 text-slate-600', onClick: () => actions.emails(inscription.id) });
   items.push({ key: 'delete', icon: Trash2, label: 'Supprimer', title: 'Supprimer (corbeille 30 j)', tone: 'text-slate-400', bg: 'bg-slate-50 text-slate-500', onClick: () => actions.remove(inscription) });

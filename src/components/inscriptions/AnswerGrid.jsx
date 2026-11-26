@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
-import { Paperclip } from 'lucide-react';
+import { Paperclip, Pencil } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import AnswerComment from '@/components/inscriptions/AnswerComment';
 
 const asText = (value) => {
@@ -131,6 +132,91 @@ function AnswerCell({ inscription, column, canEdit, authorName, onSaved, onOpenP
   );
 }
 
+// Adresse : rue, puis code postal et ville ; contact d'urgence : nom et prénom.
+const groupText = (inscription, column) => {
+  const values = (column.sources || []).map((id) => asText(inscription.answers?.[id]));
+  if (column.id === 'group_address') {
+    const [street, postal, city] = values;
+    return [street, [postal, city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  }
+  return values.filter(Boolean).join(' ');
+};
+
+/** Une partie d'un champ regroupé, modifiable dans la colonne fusionnée. */
+function PartInput({ inscription, part, onSaved }) {
+  const { toast } = useToast();
+  const stored = asText(inscription.answers?.[part.id]);
+  const [value, setValue] = useState(stored);
+
+  useEffect(() => { setValue(stored); }, [stored]);
+
+  const commit = async () => {
+    if (value === stored) return;
+    try {
+      await base44.entities.Inscription.update(inscription.id, {
+        answers: { ...(inscription.answers || {}), [part.id]: value },
+      });
+      onSaved?.();
+    } catch (e) {
+      setValue(stored);
+      toast({ title: 'Enregistrement impossible', description: e.message, variant: 'destructive' });
+    }
+  };
+
+  return (
+    <label className="block space-y-1">
+      <span className="text-xs text-slate-500">{part.label}</span>
+      <input
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={commit}
+        className="w-full rounded-md border border-slate-200 px-2 py-1 text-sm"
+      />
+    </label>
+  );
+}
+
+function GroupCell({ inscription, column, canEdit, authorName, onSaved }) {
+  const text = groupText(inscription, column);
+  return (
+    <div className="group flex items-start gap-1">
+      <span className="min-w-0 flex-1 px-2 py-1 text-slate-700">{text || '—'}</span>
+      {canEdit && (
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              title={`Modifier ${column.label}`}
+              aria-label={`Modifier ${column.label}`}
+              className="shrink-0 rounded p-1 text-slate-300 opacity-0 hover:bg-slate-100 group-hover:opacity-100"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-72 space-y-2">
+            <div className="text-sm font-medium text-slate-800">{column.label}</div>
+            {(column.parts || []).map((part) => (
+              <PartInput key={part.id} inscription={inscription} part={part} onSaved={onSaved} />
+            ))}
+          </PopoverContent>
+        </Popover>
+      )}
+      <AnswerComment
+        comment={inscription.answer_comments?.[column.id]}
+        canEdit={canEdit}
+        authorName={authorName}
+        onSave={async (comment) => {
+          const map = { ...(inscription.answer_comments || {}) };
+          if (comment) map[column.id] = comment;
+          else delete map[column.id];
+          await base44.entities.Inscription.update(inscription.id, { answer_comments: map });
+          onSaved?.();
+        }}
+      />
+    </div>
+  );
+}
+
 /** Niveau 2 d'une soumission : les champs du formulaire remplis, en tableau. */
 export default function AnswerGrid({ inscription, columns, canEdit, authorName, onSaved, onOpenPieces }) {
   const visible = columns.filter((c) => !c.hidden);
@@ -161,14 +247,24 @@ export default function AnswerGrid({ inscription, columns, canEdit, authorName, 
           <tr>
             {visible.map((c) => (
               <td key={c.id} style={{ width: c.width, minWidth: c.width, maxWidth: c.width }} className="px-2 py-1.5 align-top">
-                <AnswerCell
-                  inscription={inscription}
-                  column={c}
-                  canEdit={canEdit}
-                  authorName={authorName}
-                  onSaved={onSaved}
-                  onOpenPieces={onOpenPieces}
-                />
+                {c.type === 'group' ? (
+                  <GroupCell
+                    inscription={inscription}
+                    column={c}
+                    canEdit={canEdit}
+                    authorName={authorName}
+                    onSaved={onSaved}
+                  />
+                ) : (
+                  <AnswerCell
+                    inscription={inscription}
+                    column={c}
+                    canEdit={canEdit}
+                    authorName={authorName}
+                    onSaved={onSaved}
+                    onOpenPieces={onOpenPieces}
+                  />
+                )}
               </td>
             ))}
           </tr>

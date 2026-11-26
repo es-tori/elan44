@@ -35,7 +35,7 @@ export default function AnswersDisplayDialog({ open, onClose, columns, onSave })
   const save = async () => {
     setSaving(true);
     try {
-      await onSave(draft.map(({ id, kind, label, width, hidden }) => ({ id, kind, label, width: Number(width) || 180, hidden: Boolean(hidden) })));
+      await onSave(draft.map(({ type, options, parts, ...rest }) => ({ ...rest, width: Number(rest.width) || 180, hidden: Boolean(rest.hidden) })));
       onClose();
     } finally {
       setSaving(false);
