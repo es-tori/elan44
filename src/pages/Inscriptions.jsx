@@ -13,6 +13,7 @@ import DossierPiecesDialog from '@/components/inscriptions/DossierPiecesDialog';
 import InscriptionEmailsDialog from '@/components/inscriptions/InscriptionEmailsDialog';
 import SoumissionsTable from '@/components/inscriptions/SoumissionsTable';
 import ChangeStageDialog from '@/components/inscriptions/ChangeStageDialog';
+import { STAGE_SUBTYPES } from '@/lib/stageSubtypes';
 import StageFiches from '@/components/stages/StageFiches';
 import FormBuilder from '@/pages/FormBuilder';
 
@@ -31,6 +32,8 @@ export default function Inscriptions() {
   const { toast } = useToast();
   const [tab, setTab] = useState('pending');
   const [q, setQ] = useState('');
+  const [subtype, setSubtype] = useState('');
+  const [stageFilter, setStageFilter] = useState('');
   const [busy, setBusy] = useState(null);
   const [encaisserTarget, setEncaisserTarget] = useState(null);
   const [newOpen, setNewOpen] = useState(false);
@@ -54,8 +57,29 @@ export default function Inscriptions() {
     return map;
   }, [relances]);
 
+  const filterStages = useMemo(() => stages
+    .filter((s) => !s.deleted_at)
+    .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || ''))), [stages]);
+
+  const availableSubtypes = useMemo(() => {
+    const used = new Set(filterStages.map((s) => s.subtype).filter(Boolean));
+    const known = STAGE_SUBTYPES.filter((t) => used.has(t));
+    const others = [...used].filter((t) => !STAGE_SUBTYPES.includes(t)).sort();
+    return [...known, ...others];
+  }, [filterStages]);
+
+  const stageOptions = useMemo(
+    () => (subtype ? filterStages.filter((s) => s.subtype === subtype) : filterStages),
+    [filterStages, subtype]
+  );
+
   const filtered = useMemo(() => {
     let list = tab === 'all' ? activeItems : activeItems.filter((i) => i.status === tab);
+    if (subtype) {
+      const ids = new Set(stages.filter((s) => s.subtype === subtype).map((s) => s.id));
+      list = list.filter((i) => ids.has(i.stage_id));
+    }
+    if (stageFilter) list = list.filter((i) => i.stage_id === stageFilter);
     if (q) {
       const s = q.toLowerCase();
       list = list.filter((i) =>
@@ -63,7 +87,7 @@ export default function Inscriptions() {
       );
     }
     return list;
-  }, [activeItems, tab, q]);
+  }, [activeItems, tab, q, subtype, stageFilter, stages]);
 
   const stageLabel = (sid) => stages.find((s) => s.id === sid)?.code || '—';
 
@@ -208,6 +232,26 @@ export default function Inscriptions() {
             {t.label}
           </button>
         ))}
+        <select
+          value={subtype}
+          onChange={(e) => { setSubtype(e.target.value); setStageFilter(''); }}
+          aria-label="Filtrer par type de stage"
+          className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 max-w-[16rem]"
+        >
+          <option value="">Tous les types de stage</option>
+          {availableSubtypes.map((t) => <option key={t} value={t}>{t}</option>)}
+        </select>
+        <select
+          value={stageFilter}
+          onChange={(e) => setStageFilter(e.target.value)}
+          aria-label="Filtrer par stage"
+          className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 max-w-[16rem]"
+        >
+          <option value="">Tous les stages</option>
+          {stageOptions.map((s) => (
+            <option key={s.id} value={s.id}>{s.code} · {formatDateShort(s.start_date)}</option>
+          ))}
+        </select>
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
