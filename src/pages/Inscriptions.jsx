@@ -19,8 +19,6 @@ import FormBuilder from '@/pages/FormBuilder';
 const TABS = [
   { key: 'pending', label: 'En attente' },
   { key: 'validated', label: 'Validées' },
-  { key: 'rejected', label: 'Refusées' },
-  { key: 'cancelled', label: 'Annulées' },
   { key: 'all', label: 'Toutes' },
 ];
 
