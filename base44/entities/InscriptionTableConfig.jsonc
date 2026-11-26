@@ -1,0 +1,84 @@
+{
+  "name": "InscriptionTableConfig",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string",
+      "default": "global"
+    },
+    "columns": {
+      "type": "array",
+      "description": "Colonnes du tableau des r\u00e9ponses : ordre, libell\u00e9 propre au tableau, largeur et visibilit\u00e9.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "core",
+              "field",
+              "custom"
+            ],
+            "enumColors": [
+              "gray",
+              "blue",
+              "purple"
+            ],
+            "default": "field"
+          },
+          "label": {
+            "type": "string"
+          },
+          "width": {
+            "type": "number",
+            "default": 180
+          },
+          "hidden": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    }
+  },
+  "required": [
+    "key"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

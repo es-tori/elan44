@@ -43,6 +43,14 @@
       "type": "object",
       "description": "R\u00e9ponses aux champs compl\u00e9mentaires du formulaire d'inscription"
     },
+    "answer_comments": {
+      "type": "object",
+      "description": "Commentaires internes sur les r\u00e9ponses : { [colonne]: { text, at, by } }."
+    },
+    "custom_values": {
+      "type": "object",
+      "description": "Valeurs des colonnes ajout\u00e9es au tableau des r\u00e9ponses : { [colonne]: texte }."
+    },
     "payment_method": {
       "type": "string"
     },

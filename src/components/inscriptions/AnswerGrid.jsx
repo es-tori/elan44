@@ -1,0 +1,179 @@
+import { useEffect, useState } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useToast } from '@/components/ui/use-toast';
+import { Button } from '@/components/ui/button';
+import { Paperclip } from 'lucide-react';
+import AnswerComment from '@/components/inscriptions/AnswerComment';
+
+const asText = (value) => {
+  if (value == null) return '';
+  if (Array.isArray(value)) return value.join(', ');
+  if (typeof value === 'boolean') return value ? 'Oui' : 'Non';
+  return String(value);
+};
+
+/** Une réponse du formulaire : valeur modifiable et commentaire de cellule. */
+function AnswerCell({ inscription, column, canEdit, authorName, onSaved, onOpenPieces }) {
+  const { toast } = useToast();
+  const isBoolean = column.type === 'checkbox' || column.type === 'agreement';
+  const raw = column.kind === 'custom'
+    ? inscription.custom_values?.[column.id]
+    : column.kind === 'core'
+      ? inscription[column.id]
+      : inscription.answers?.[column.id];
+  const stored = isBoolean ? Boolean(raw === true || raw === 'true') : asText(raw);
+  const [value, setValue] = useState(stored);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => { setValue(stored); }, [stored]);
+
+  const commit = async (next) => {
+    const normalized = isBoolean ? Boolean(next) : next;
+    setValue(normalized);
+    if (String(normalized) === String(stored)) return;
+    setBusy(true);
+    try {
+      let payload;
+      if (column.kind === 'custom') {
+        payload = { custom_values: { ...(inscription.custom_values || {}), [column.id]: normalized } };
+      } else if (column.kind === 'core') {
+        payload = { [column.id]: normalized === '' ? null : normalized };
+      } else {
+        payload = { answers: { ...(inscription.answers || {}), [column.id]: normalized } };
+      }
+      await base44.entities.Inscription.update(inscription.id, payload);
+      onSaved?.();
+    } catch (e) {
+      setValue(stored);
+      toast({ title: 'Enregistrement impossible', description: e.message, variant: 'destructive' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveComment = async (comment) => {
+    const map = { ...(inscription.answer_comments || {}) };
+    if (comment) map[column.id] = comment;
+    else delete map[column.id];
+    try {
+      await base44.entities.Inscription.update(inscription.id, { answer_comments: map });
+      onSaved?.();
+    } catch (e) {
+      toast({ title: 'Commentaire non enregistré', description: e.message, variant: 'destructive' });
+    }
+  };
+
+  if (column.type === 'file' || column.type === 'signature') {
+    return (
+      <Button size="sm" variant="ghost" onClick={() => onOpenPieces(inscription)}>
+        <Paperclip className="w-4 h-4 mr-1" />Pièces
+      </Button>
+    );
+  }
+
+  const fieldClass = 'w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-sm disabled:opacity-50';
+
+  let editor;
+  if (!canEdit) {
+    const text = isBoolean ? (stored ? 'Oui' : 'Non') : stored;
+    editor = <span className="block px-2 py-1 text-slate-700">{text === '' ? '—' : text}</span>;
+  } else if (isBoolean) {
+    editor = (
+      <label className="flex items-center gap-2 px-2 py-1 text-sm text-slate-600">
+        <input type="checkbox" checked={Boolean(value)} disabled={busy} onChange={(e) => commit(e.target.checked)} aria-label={column.label} />
+        {value ? 'Oui' : 'Non'}
+      </label>
+    );
+  } else if (column.type === 'select' || column.type === 'radio') {
+    editor = (
+      <select value={value} disabled={busy} onChange={(e) => commit(e.target.value)} className={fieldClass} aria-label={column.label}>
+        <option value="">—</option>
+        {(column.options || []).map((o) => <option key={o} value={o}>{o}</option>)}
+      </select>
+    );
+  } else if (column.type === 'longtext') {
+    editor = (
+      <textarea
+        rows={2}
+        value={value}
+        disabled={busy}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={() => commit(value)}
+        className={fieldClass}
+        aria-label={column.label}
+      />
+    );
+  } else {
+    const type = column.type === 'number' ? 'number' : column.type === 'date' ? 'date' : column.type === 'email' ? 'email' : column.type === 'tel' ? 'tel' : 'text';
+    editor = (
+      <input
+        type={type}
+        value={value}
+        disabled={busy}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={() => commit(value)}
+        className={fieldClass}
+        aria-label={column.label}
+      />
+    );
+  }
+
+  return (
+    <div className="group flex items-start gap-1">
+      <div className="min-w-0 flex-1">{editor}</div>
+      <AnswerComment
+        comment={inscription.answer_comments?.[column.id]}
+        canEdit={canEdit}
+        authorName={authorName}
+        onSave={saveComment}
+      />
+    </div>
+  );
+}
+
+/** Niveau 2 d'une soumission : les champs du formulaire remplis, en tableau. */
+export default function AnswerGrid({ inscription, columns, canEdit, authorName, onSaved, onOpenPieces }) {
+  const visible = columns.filter((c) => !c.hidden);
+
+  if (!visible.length) {
+    return <p className="px-3 py-4 text-sm text-slate-400">Aucune colonne affichée. Utilisez « Affichage » pour en ajouter.</p>;
+  }
+
+  const totalWidth = visible.reduce((sum, c) => sum + (Number(c.width) || 180), 0);
+
+  return (
+    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <table className="text-sm table-fixed" style={{ width: totalWidth }}>
+        <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
+          <tr>
+            {visible.map((c) => (
+              <th
+                key={c.id}
+                style={{ width: c.width, minWidth: c.width, maxWidth: c.width }}
+                className="px-2 py-2 text-left align-bottom font-medium"
+              >
+                {c.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            {visible.map((c) => (
+              <td key={c.id} style={{ width: c.width, minWidth: c.width, maxWidth: c.width }} className="px-2 py-1.5 align-top">
+                <AnswerCell
+                  inscription={inscription}
+                  column={c}
+                  canEdit={canEdit}
+                  authorName={authorName}
+                  onSaved={onSaved}
+                  onOpenPieces={onOpenPieces}
+                />
+              </td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+}
