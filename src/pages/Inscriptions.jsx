@@ -11,6 +11,7 @@ import EncaisserDialog from '@/components/inscriptions/EncaisserDialog';
 import NewInscriptionDialog from '@/components/inscriptions/NewInscriptionDialog';
 import DossierPiecesDialog from '@/components/inscriptions/DossierPiecesDialog';
 import InscriptionEmailsDialog from '@/components/inscriptions/InscriptionEmailsDialog';
+import InscriptionAnswers from '@/components/inscriptions/InscriptionAnswers';
 import StageFiches from '@/components/stages/StageFiches';
 import FormBuilder from '@/pages/FormBuilder';
 
@@ -171,7 +172,7 @@ export default function Inscriptions() {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {[['dossiers', 'Dossiers'], ...(isAdmin ? [['fiches', 'Fiches']] : []), ['formulaire', "Formulaire d'inscription"]].map(([k, l]) => (
+        {[['dossiers', 'Dossiers'], ['reponses', 'Réponses'], ...(isAdmin ? [['fiches', 'Fiches']] : []), ['formulaire', "Formulaire d'inscription"]].map(([k, l]) => (
           <button
             key={k}
             onClick={() => setView(k)}
@@ -213,9 +214,24 @@ export default function Inscriptions() {
           placeholder="Rechercher nom, email…"
           className="ml-auto h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm w-full sm:w-64"
         />
-        <button onClick={() => exportData('csv')} className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1.5"><Download className="w-4 h-4" />CSV</button>
-        <button onClick={() => exportData('pdf')} className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1.5"><Download className="w-4 h-4" />PDF</button>
+        {view === 'dossiers' && (
+          <>
+            <button onClick={() => exportData('csv')} className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1.5"><Download className="w-4 h-4" />CSV</button>
+            <button onClick={() => exportData('pdf')} className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1.5"><Download className="w-4 h-4" />PDF</button>
+          </>
+        )}
       </div>
+
+      {view === 'reponses' ? (
+        <InscriptionAnswers
+          inscriptions={filtered}
+          stages={stages}
+          canEdit={isAdmin}
+          onOpenPieces={setPiecesTarget}
+          onSaved={reload}
+        />
+      ) : (
+      <>
 
       <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden hidden md:block">
         <div className="overflow-x-auto">
@@ -334,6 +350,8 @@ export default function Inscriptions() {
         })}
         {filtered.length === 0 && <div className="text-center text-slate-400 py-10">Aucun dossier.</div>}
       </div>
+      </>
+      )}
 
       <EncaisserDialog
         inscription={encaisserTarget}
