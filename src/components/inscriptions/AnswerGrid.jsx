@@ -14,7 +14,7 @@ const asText = (value) => {
 };
 
 /** Une réponse du formulaire : valeur modifiable et commentaire de cellule. */
-function AnswerCell({ inscription, column, canEdit, authorName, onSaved, onOpenPieces }) {
+export function AnswerCell({ inscription, column, canEdit, authorName, onSaved, onOpenPieces }) {
   const { toast } = useToast();
   const isBoolean = column.type === 'checkbox' || column.type === 'agreement';
   const raw = column.kind === 'custom'
@@ -176,7 +176,7 @@ function PartInput({ inscription, part, onSaved }) {
   );
 }
 
-function GroupCell({ inscription, column, canEdit, authorName, onSaved }) {
+export function GroupCell({ inscription, column, canEdit, authorName, onSaved }) {
   const text = groupText(inscription, column);
   return (
     <div className="group flex items-start gap-1">
