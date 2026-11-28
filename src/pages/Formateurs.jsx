@@ -54,8 +54,8 @@ export default function Formateurs() {
   const profileQueryKey = ['coll', 'Profile', '{}', '-created_date', 200];
   const statusMutation = useMutation({
     mutationFn: async ({ id, status }) => {
-      const titles = { active: 'Votre compte a été activé', suspended: 'Votre compte a été suspendu', rejected: 'Votre demande a été refusée', pending: 'Votre demande est de nouveau à l\'étude' };
-      const bodies = { active: 'Votre compte est désormais actif. Vous pouvez accéder à votre espace.', suspended: "Votre compte a été suspendu. Contactez l'organisme pour plus d'informations.", rejected: 'Votre demande de compte n\'a pas été acceptée.', pending: 'Le bureau a rouvert votre demande de compte. Vous serez informé de sa décision.' };
+      const titles = { validate: 'Votre demande de compte a été validée', invalidate: 'Votre demande de compte a été invalidée', active: 'Votre compte a été activé', suspended: 'Votre compte a été suspendu', rejected: 'Votre demande a été refusée', pending: 'Votre demande est de nouveau à l\'étude' };
+      const bodies = { validate: 'Votre demande de compte a été validée.', invalidate: 'La validation de votre demande a été retirée. Cette décision ne suspend pas votre compte.', active: 'Votre compte est désormais actif. Vous pouvez accéder à votre espace.', suspended: "Votre compte a été suspendu. Contactez l'organisme pour plus d'informations.", rejected: 'Votre demande de compte n\'a pas été acceptée.', pending: 'Le bureau a rouvert votre demande de compte. Vous serez informé de sa décision.' };
       const res = await base44.functions.invoke('updateMemberProfile', { profile_id: id, fields: ['validate', 'invalidate'].includes(status) ? {} : { status }, action: ['validate', 'invalidate'].includes(status) ? status : 'edit', notify_title: titles[status], notify_body: bodies[status] });
       if (res?.data?.error) throw new Error(res.data.error);
       return res;
@@ -63,7 +63,7 @@ export default function Formateurs() {
     onMutate: async ({ id, status }) => {
       await qc.cancelQueries(profileQueryKey);
       const previous = qc.getQueryData(profileQueryKey);
-      qc.setQueryData(profileQueryKey, (old) => (old || []).map((p) => p.id === id ? { ...p, status } : p));
+      qc.setQueryData(profileQueryKey, (old) => (old || []).map((p) => p.id !== id ? p : status === 'validate' ? { ...p, validation_status: 'validated', status: ['pending', 'rejected'].includes(p.status) ? 'active' : p.status } : status === 'invalidate' ? { ...p, validation_status: 'invalidated' } : { ...p, status }));
       return { previous };
     },
     onError: (err, _vars, context) => {
