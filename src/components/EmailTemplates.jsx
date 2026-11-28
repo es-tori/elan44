@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,9 @@ import { Save, Plus, Trash2, Mail } from 'lucide-react';
 const VARIABLES = ['first_name', 'last_name', 'reference', 'email', 'link', 'stage_code', 'stage_label', 'start_date', 'end_date'];
 
 export default function EmailTemplates() {
-  const { items, reload } = useCollection('EmailTemplate', {}, '-created_date', 100);
+  const { items: allItems, reload } = useCollection('EmailTemplate', {}, '-created_date', 100);
+  // Les versions par type de stage se règlent depuis Paramètres > Emails automatiques.
+  const items = useMemo(() => allItems.filter((t) => !t.subtype), [allItems]);
   const { toast } = useToast();
   const [selectedId, setSelectedId] = useState(null);
   const [draft, setDraft] = useState(null);

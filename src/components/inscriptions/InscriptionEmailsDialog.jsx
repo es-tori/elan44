@@ -34,13 +34,16 @@ export default function InscriptionEmailsDialog({ inscriptionId, onClose }) {
         base44.entities.EmailTemplate.list('-created_date', 100).catch(() => []),
         base44.entities.OrganizationSettings.list('-created_date', 1).catch(() => []),
       ]);
-      const map = {};
-      for (const t of listOf(tplRes)) {
-        if (t?.key && t.is_active !== false && !map[t.key]) map[t.key] = t;
-      }
       const st = record?.stage_id
         ? await base44.entities.Stage.get(record.stage_id).catch(() => null)
         : null;
+      // Le modèle propre au type de stage prime sur le modèle commun.
+      const map = {};
+      for (const t of listOf(tplRes)) {
+        if (!t?.key || t.is_active === false) continue;
+        if (st?.subtype && t.subtype === st.subtype) map[t.key] = t;
+        else if (!t.subtype && !map[t.key]) map[t.key] = t;
+      }
       if (!active) return;
       setIns(record);
       setStage(st);

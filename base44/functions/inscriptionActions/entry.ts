@@ -2,6 +2,7 @@ import { requireAdmin } from '../../shared/authGuard.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { errorResponse } from '../../shared/publicError.js';
 import { sendGmail } from '../../shared/gmailSend.js';
+import { templateAttachments } from '../../shared/emailAttachments.js';
 import { loadTemplate, renderTemplate, buildVars, DEFAULT_TEMPLATES } from '../../shared/inscriptionEmails.js';
 import { resolveAppOrigin } from '../../shared/appOrigin.js';
 import { sendPaidInvoice } from '../../shared/invoice.js';
@@ -9,10 +10,10 @@ import { buildFichePdfBase64 } from '../../shared/fichePdf.js';
 
 async function sendTemplateEmail(base44, svc, key, ins, origin, stage) {
   const vars = buildVars(ins, origin, stage);
-  const tpl = await loadTemplate(svc, key) || DEFAULT_TEMPLATES[key];
+  const tpl = await loadTemplate(svc, key, stage?.subtype) || DEFAULT_TEMPLATES[key];
   if (!tpl) throw new Error(`Modèle d'email introuvable: ${key}`);
   const { subject, html } = renderTemplate(tpl, vars);
-  // L'email de confirmation d'inscription porte la fiche d'inscription en PDF.
+  // La confirmation de pré-inscription porte la fiche d'inscription en PDF.
   // Un échec de génération n'empêche jamais l'envoi du message.
   const attachments = [];
   if (key === 'validation') {
@@ -23,6 +24,8 @@ async function sendTemplateEmail(base44, svc, key, ins, origin, stage) {
       console.error('[inscriptionActions] fiche PDF non générée');
     }
   }
+  // Documents déposés sur le modèle (ils varient selon le type de stage).
+  attachments.push(...(await templateAttachments(svc, tpl)));
   await sendGmail(base44, { to: ins.email, subject, html, attachments });
 }
 

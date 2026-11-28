@@ -55,13 +55,13 @@ export const AUTO_EMAILS = [
   },
   {
     key: 'validation',
-    label: "Validation d'inscription",
-    when: 'À la validation d\'un dossier par le bureau.',
+    label: 'Confirmation de pré-inscription',
+    when: 'À la validation d\'un dossier par le bureau : le stagiaire reçoit la confirmation de sa pré-inscription, avec sa fiche en PDF.',
     variables: DOSSIER_VARS,
-    defaultSubject: 'Votre inscription est validée ✅',
-    defaultHtml: WRAP(`  <h2 style="color:#15803d;">Votre inscription est validée</h2>
+    defaultSubject: 'Votre pré-inscription est confirmée — {{stage_code}}',
+    defaultHtml: WRAP(`  <h2 style="color:#15803d;">Votre pré-inscription est confirmée</h2>
   <p>Bonjour {{first_name}},</p>
-  <p>Votre dossier d'inscription <strong>{{reference}}</strong> a été validé par notre équipe. Bienvenue !</p>
+  <p>Votre pré-inscription <strong>{{reference}}</strong> au stage <strong>{{stage_label}}</strong> ({{stage_code}}) est enregistrée. Vous trouverez votre fiche de pré-inscription en pièce jointe.</p>
   <p>Vous pouvez suivre l'état de votre dossier et vos paiements à tout moment.</p>
   <p style="margin:24px 0;"><a href="{{link}}" style="display:inline-block;background:#15803d;color:#fff;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:600;">Suivre mon dossier</a></p>
   <p style="font-size:13px;color:#64748b;">Si le bouton ne fonctionne pas, copiez-collez ce lien : {{link}}</p>
@@ -84,17 +84,17 @@ export const AUTO_EMAILS = [
   },
   {
     key: 'facture',
-    label: 'Facture acquittée',
-    when: 'Automatique — dès qu\'un dossier est entièrement réglé (paiement en ligne ou encaissement au bureau). Le PDF reste joint automatiquement.',
+    label: "Confirmation d'inscription (facture jointe)",
+    when: 'Automatique — dès qu\'un dossier est entièrement réglé (paiement en ligne ou encaissement au bureau) : le stagiaire reçoit la confirmation de son inscription avec la facture en PDF.',
     variables: [
       'first_name', 'last_name', 'reference', 'invoice_number', 'paid_at',
       'stage_code', 'stage_label', 'start_date', 'end_date',
       'amount_total', 'amount_paid', 'payment_method', 'issuer_name', 'issuer_contact', 'link',
     ],
-    defaultSubject: 'Votre facture acquittée n° {{invoice_number}} — {{issuer_name}}',
+    defaultSubject: 'Votre inscription est confirmée — facture n° {{invoice_number}}',
     defaultHtml: `<div style="font-family:'Inter',Arial,sans-serif;color:#0f172a;">
-    <h1 style="margin:0 0 6px;font-size:22px;line-height:1.25;">Votre facture acquittée</h1>
-    <p style="margin:0 0 24px;color:#64748b;font-size:14px;">Bonjour {{first_name}}, votre paiement est enregistré. Vous trouverez votre facture en pièce jointe de cet e-mail.</p>
+    <h1 style="margin:0 0 6px;font-size:22px;line-height:1.25;">Votre inscription est confirmée</h1>
+    <p style="margin:0 0 24px;color:#64748b;font-size:14px;">Bonjour {{first_name}}, votre inscription au stage {{stage_code}} est confirmée et votre paiement est enregistré. Vous trouverez votre facture n° {{invoice_number}} en pièce jointe de cet e-mail.</p>
     <div style="border:1px solid #e5e7eb;border-radius:6px;background:#f8fafc;padding:16px 20px;margin-bottom:20px;">
       <div style="font-size:13px;color:#64748b;">Facture n° <strong style="color:#0f172a;">{{invoice_number}}</strong></div>
       <div style="font-size:13px;color:#64748b;margin-top:4px;">Acquittée le {{paid_at}}</div>

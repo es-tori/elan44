@@ -4,6 +4,7 @@ import { sendGmail } from '../../shared/gmailSend.js';
 import { errorResponse } from '../../shared/publicError.js';
 import { loadTemplate, renderTemplate, buildVars, DEFAULT_TEMPLATES } from '../../shared/inscriptionEmails.js';
 import { resolveAppOrigin } from '../../shared/appOrigin.js';
+import { templateAttachments } from '../../shared/emailAttachments.js';
 
 const THRESHOLD_HOURS = 48;
 
@@ -29,8 +30,6 @@ export default async function (req) {
     const sentRelances = await svc.entities.Relance.filter({ status: 'sent', kind: 'relance' }, '-sent_date', 500);
     const alreadyReminded = new Set(sentRelances.map((r) => r.inscription_id));
 
-    const relanceTpl = await loadTemplate(svc, 'relance') || DEFAULT_TEMPLATES.relance;
-
     let sent = 0;
     let skipped = 0;
     let failed = 0;
@@ -40,11 +39,14 @@ export default async function (req) {
       const created = new Date(ins.created_date);
       if (created > threshold) { skipped++; continue; }
 
-      const vars = buildVars(ins, origin);
-      const { subject, html } = renderTemplate(relanceTpl, vars);
+      const stage = ins.stage_id ? await svc.entities.Stage.get(ins.stage_id).catch(() => null) : null;
+      const tpl = await loadTemplate(svc, 'relance', stage?.subtype) || DEFAULT_TEMPLATES.relance;
+      const vars = buildVars(ins, origin, stage);
+      const { subject, html } = renderTemplate(tpl, vars);
+      const attachments = await templateAttachments(svc, tpl);
 
       try {
-        await sendGmail(base44, { to: ins.email, subject, html });
+        await sendGmail(base44, { to: ins.email, subject, html, attachments });
         await svc.entities.Relance.create({
           inscription_id: ins.id,
           sent_date: now.toISOString(),

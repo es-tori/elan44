@@ -37,10 +37,16 @@ export function buildVars(ins, origin, stage) {
   };
 }
 
-export async function loadTemplate(svc, key) {
-  const res = await svc.entities.EmailTemplate.filter({ key, is_active: { $ne: false } }, '-created_date', 1);
+// Modèle applicable à un dossier : la version propre au type de stage
+// (BAFA FG, Appro…) si elle existe, sinon le modèle commun.
+export async function loadTemplate(svc, key, subtype) {
+  const res = await svc.entities.EmailTemplate.filter({ key, is_active: { $ne: false } }, '-created_date', 100);
   const items = Array.isArray(res) ? res : (res?.items || []);
-  return items[0] || null;
+  if (subtype) {
+    const specific = items.find((t) => t.subtype === subtype);
+    if (specific) return specific;
+  }
+  return items.find((t) => !t.subtype) || null;
 }
 
 export function renderTemplate(template, vars) {
@@ -68,11 +74,11 @@ export const DEFAULT_TEMPLATES = {
     </div>`,
   },
   validation: {
-    subject: "Votre inscription est validée ✅",
+    subject: 'Votre pré-inscription est confirmée — {{stage_code}}',
     html: `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
-      <h2 style="color: #15803d;">Votre inscription est validée</h2>
+      <h2 style="color: #15803d;">Votre pré-inscription est confirmée</h2>
       <p>Bonjour {{first_name}},</p>
-      <p>Votre dossier d'inscription <strong>{{reference}}</strong> a été validé par notre équipe. Bienvenue !</p>
+      <p>Votre pré-inscription <strong>{{reference}}</strong> au stage <strong>{{stage_label}}</strong> ({{stage_code}}) est enregistrée. Vous trouverez votre fiche de pré-inscription en pièce jointe.</p>
       <p>Vous pouvez suivre l'état de votre dossier et vos paiements à tout moment.</p>
       <p style="margin: 24px 0;">
         <a href="{{link}}" style="display: inline-block; background: #15803d; color: #fff; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;">Suivre mon dossier</a>

@@ -12,6 +12,7 @@ import {
   DEFAULT_INVOICE_TERMS,
 } from './invoicePdf.js';
 import { loadTemplate, interpolate } from './inscriptionEmails.js';
+import { templateAttachments } from './emailAttachments.js';
 import { DEFAULT_APP_ORIGIN } from './appOrigin.js';
 
 const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -167,7 +168,7 @@ export async function sendPaidInvoice({ svc, inscriptionId, trigger = 'auto', fo
     const pdfBase64 = bytesToBase64(buildInvoicePdf(data));
     // Modèle éditable depuis Paramètres > Emails automatiques ; le contenu
     // d'origine sert de repli tant qu'aucun modèle n'est enregistré.
-    const tpl = await loadTemplate(svc, 'facture').catch(() => null);
+    const tpl = await loadTemplate(svc, 'facture', stage?.subtype).catch(() => null);
     const vars = {
       first_name: data.firstName || '',
       last_name: ins.last_name || '',
@@ -193,7 +194,11 @@ export async function sendPaidInvoice({ svc, inscriptionId, trigger = 'auto', fo
           ? interpolate(tpl.subject || '', vars, { escape: false })
           : `Votre facture acquittée n° ${number} — ${issuerName}`,
         html: tpl ? interpolate(tpl.html || '', vars) : invoiceEmailHtml(data),
-        attachments: [{ filename, contentType: 'application/pdf', base64: pdfBase64 }],
+        // Facture jointe, puis les documents du modèle (variables selon le type de stage).
+        attachments: [
+          { filename, contentType: 'application/pdf', base64: pdfBase64 },
+          ...(tpl ? await templateAttachments(svc, tpl) : []),
+        ],
       }
     );
   } catch (e) {
