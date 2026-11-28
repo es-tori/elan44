@@ -181,6 +181,7 @@ export default function MyProfile() {
 }
 
 function ProfileForm({ initial, onSubmit, saving, admin }) {
+  const { user } = useAuth();
   const [form, setForm] = useState({
     first_name: initial?.first_name || '',
     last_name: initial?.last_name || '',
@@ -191,7 +192,7 @@ function ProfileForm({ initial, onSubmit, saving, admin }) {
   });
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   // Le libellé du rôle suit la civilité choisie (Formatrice / Directrice).
-  const roleOptions = rolesForUser({ role: admin ? 'admin' : 'user' }, form.civility);
+  const roleOptions = rolesForUser(user, form.civility);
 
   const submit = (e) => {
     e.preventDefault();
