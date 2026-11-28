@@ -1,3 +1,4 @@
+import { isAdministrator as hasAdminAccess } from '../../shared/accessRoles.js';
 import { requireUser } from '../../shared/authGuard.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { findOwnProfile } from '../../shared/profileIdentity.js';
@@ -17,7 +18,7 @@ export default async function (req) {
     const existing = await findOwnProfile(svc, user);
     if (existing) return Response.json({ created: false, profile: existing });
 
-    const isAdmin = user.role === 'admin';
+    const isAdmin = hasAdminAccess(user);
     const parts = String(user.full_name || '').trim().split(/\s+/).filter(Boolean);
     const created = await svc.entities.Profile.create({
       first_name: parts[0] || String(user.email || '').split('@')[0] || 'Compte',
