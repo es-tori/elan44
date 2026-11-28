@@ -1,3 +1,4 @@
+import { isAdministrator as hasAdminAccess } from '../../shared/accessRoles.js';
 import { requireUser, requireAdmin } from '../../shared/authGuard.js';
 import { requireDossierAccess, textField } from '../../shared/dossierAccess.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
@@ -62,7 +63,7 @@ export default async function (req) {
           if (!body.inscriptionId) return Response.json({ error: 'inscriptionId requis' }, { status: 400 });
         ins = await svc.entities.Inscription.get(textField(body.inscriptionId, 64, 'dossier'));
         // Un membre ne peut payer que son propre dossier (le bureau peut tout)
-        const ownsDossier = user.role === 'admin'
+        const ownsDossier = hasAdminAccess(user)
           || String(ins?.email || '').toLowerCase() === String(user.email || '').toLowerCase();
         if (!ownsDossier) return Response.json({ error: 'Dossier non autorisé' }, { status: 403 });
       }
@@ -278,7 +279,7 @@ export default async function (req) {
       // Un membre ne voit que les paiements de son propre dossier
       const dossier = await base44.asServiceRole.entities.Inscription.get(textField(body.inscriptionId, 64, 'dossier')).catch(() => null);
       if (!dossier) return Response.json({ error: 'Dossier introuvable' }, { status: 404 });
-      const ownsDossier = user.role === 'admin'
+      const ownsDossier = hasAdminAccess(user)
         || String(dossier.email || '').toLowerCase() === String(user.email || '').toLowerCase();
       if (!ownsDossier) return Response.json({ error: 'Dossier non autorisé' }, { status: 403 });
       const attempts = await base44.asServiceRole.entities.PaymentAttempt.filter(
