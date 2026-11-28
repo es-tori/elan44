@@ -1,3 +1,4 @@
+import { isAdministrator as hasAdminAccess } from '../../shared/accessRoles.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { requireActiveMember } from '../../shared/authGuard.js';
 import { checkRateLimit } from '../../shared/rateLimit.js';
@@ -12,7 +13,7 @@ export default async function (req) {
     const { user, profile } = await requireActiveMember(base44);
     if (!profile) return Response.json({ error: 'Profil introuvable' }, { status: 404 });
     // Un compte auto-créé reste en attente de validation : il ne peut pas signer.
-    if (user.role !== 'admin' && profile.status === 'pending') {
+    if (!hasAdminAccess(user) && profile.status === 'pending') {
       return Response.json({ error: "Compte en attente de validation par le bureau." }, { status: 403 });
     }
 
