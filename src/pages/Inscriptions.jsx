@@ -1,10 +1,11 @@
+import { isAdministrator as hasAdminAccess } from '@/lib/accessRoles';
 import { useState, useMemo } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
-import { formatEUR, formatDateShort, statusColor, statusLabel } from '@/lib/format';
+import { formatDateShort } from '@/lib/format';
 import { useToast } from '@/components/ui/use-toast';
-import { Check, X, Mail, Download, Banknote, Trash2, Megaphone, Receipt, Plus, FileCheck, Inbox } from 'lucide-react';
+import { Download, Plus } from 'lucide-react';
 import { downloadCSV, downloadPDF } from '@/lib/exports';
 import PullToRefresh from '@/components/PullToRefresh';
 import EncaisserDialog from '@/components/inscriptions/EncaisserDialog';
@@ -25,7 +26,7 @@ const TABS = [
 
 export default function Inscriptions() {
   const { user } = useAuth();
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = hasAdminAccess(user);
   const { items, reload, setItems } = useCollection('Inscription', {}, '-created_date', 200);
   const { items: stages } = useCollection('Stage', {}, '-created_date', 200);
   const { items: relances, reload: reloadRelances } = useCollection('Relance', {}, '-sent_date', 500);
