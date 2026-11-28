@@ -64,7 +64,7 @@
     "ignored": {
       "type": "boolean",
       "default": false,
-      "description": "Transaction v\u00e9rifi\u00e9e par le bureau et volontairement \u00e9cart\u00e9e : elle sort de la liste des anomalies mais reste conserv\u00e9e et exclue des totaux."
+      "description": "Transaction vérifiée par le bureau et volontairement écartée : elle sort de la liste des anomalies mais reste conservée et exclue des totaux."
     },
     "ignored_at": {
       "type": "string",
@@ -75,7 +75,7 @@
     },
     "original_inscription_id": {
       "type": "string",
-      "description": "Dossier initialement rattach\u00e9 avant r\u00e9association manuelle par le bureau."
+      "description": "Dossier initialement rattaché avant réassociation manuelle par le bureau."
     },
     "reassigned_at": {
       "type": "string",
@@ -95,24 +95,100 @@
   ],
   "rls": {
     "create": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
+        }
+      ]
     },
     "read": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
+        }
+      ]
     },
     "update": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
+        }
+      ]
     },
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
+        }
+      ]
     }
   }
 }

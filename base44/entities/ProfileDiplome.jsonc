@@ -4,11 +4,11 @@
   "properties": {
     "profile_id": {
       "type": "string",
-      "description": "Profil propri\u00e9taire du dipl\u00f4me. Toujours d\u00e9riv\u00e9 c\u00f4t\u00e9 serveur (fonction memberRecords) pour les membres."
+      "description": "Profil propriétaire du diplôme. Toujours dérivé côté serveur (fonction memberRecords) pour les membres."
     },
     "owner_user_id": {
       "type": "string",
-      "description": "Compte utilisateur propri\u00e9taire du dipl\u00f4me. Permet au membre de voir ses dipl\u00f4mes m\u00eame lorsque l'enregistrement est cr\u00e9\u00e9 par le serveur ou par le bureau."
+      "description": "Compte utilisateur propriétaire du diplôme. Permet au membre de voir ses diplômes même lorsque l'enregistrement est créé par le serveur ou par le bureau."
     },
     "category_id": {
       "type": "string"
@@ -29,9 +29,28 @@
   ],
   "rls": {
     "create": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
+        }
+      ]
     },
     "read": {
       "$or": [
@@ -45,18 +64,71 @@
           "user_condition": {
             "role": "admin"
           }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
         }
       ]
     },
     "update": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
+        }
+      ]
     },
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
+        }
+      ]
     }
   }
 }

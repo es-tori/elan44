@@ -7,7 +7,7 @@
     },
     "number": {
       "type": "string",
-      "description": "Num\u00e9ro de facture, stable pour un dossier donn\u00e9 (FA-AAAA-0001)."
+      "description": "Numéro de facture, stable pour un dossier donné (FA-AAAA-0001)."
     },
     "issued_at": {
       "type": "string",
@@ -87,24 +87,100 @@
   ],
   "rls": {
     "create": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
+        }
+      ]
     },
     "read": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
+        }
+      ]
     },
     "update": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
+        }
+      ]
     },
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
+        }
+      ]
     }
   }
 }

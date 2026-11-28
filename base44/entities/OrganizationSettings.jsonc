@@ -8,7 +8,7 @@
     },
     "project_name": {
       "type": "string",
-      "default": "\u00c9lan"
+      "default": "Élan"
     },
     "logo_url": {
       "type": "string"
@@ -24,19 +24,19 @@
     },
     "legal_name": {
       "type": "string",
-      "description": "D\u00e9nomination sociale imprim\u00e9e sur les factures."
+      "description": "Dénomination sociale imprimée sur les factures."
     },
     "legal_form": {
       "type": "string",
-      "description": "Forme juridique (association loi 1901, SAS, SARL\u2026)."
+      "description": "Forme juridique (association loi 1901, SAS, SARL…)."
     },
     "capital": {
       "type": "string",
-      "description": "Capital social, le cas \u00e9ch\u00e9ant."
+      "description": "Capital social, le cas échéant."
     },
     "address": {
       "type": "string",
-      "description": "Adresse du si\u00e8ge (num\u00e9ro et rue).",
+      "description": "Adresse du siège (numéro et rue).",
       "rls": {
         "read": {
           "$or": [
@@ -81,11 +81,11 @@
     },
     "vat_number": {
       "type": "string",
-      "description": "Num\u00e9ro de TVA intracommunautaire, vide si non assujetti."
+      "description": "Numéro de TVA intracommunautaire, vide si non assujetti."
     },
     "rcs": {
       "type": "string",
-      "description": "Ville et num\u00e9ro d'immatriculation RCS / RNA."
+      "description": "Ville et numéro d'immatriculation RCS / RNA."
     },
     "naf_code": {
       "type": "string"
@@ -130,7 +130,7 @@
     },
     "invoice_terms": {
       "type": "string",
-      "description": "Conditions de r\u00e8glement et p\u00e9nalit\u00e9s imprim\u00e9es sur la facture."
+      "description": "Conditions de règlement et pénalités imprimées sur la facture."
     }
   },
   "required": [
@@ -138,20 +138,77 @@
   ],
   "rls": {
     "create": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
+        }
+      ]
     },
     "read": null,
     "update": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
+        }
+      ]
     },
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
+        }
+      ]
     }
   }
 }

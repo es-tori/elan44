@@ -64,28 +64,28 @@
           "file_multiple": {
             "type": "boolean",
             "default": false,
-            "description": "D\u00e9p\u00f4t de plusieurs fichiers autoris\u00e9 (sinon un seul)."
+            "description": "Dépôt de plusieurs fichiers autorisé (sinon un seul)."
           },
           "file_max_files": {
             "type": "number",
             "default": 1,
-            "description": "Nombre maximal de fichiers (1 \u00e0 10)."
+            "description": "Nombre maximal de fichiers (1 à 10)."
           },
           "file_max_size_mb": {
             "type": "number",
             "default": 5,
-            "description": "Taille maximale par fichier, en Mo (1 \u00e0 20)."
+            "description": "Taille maximale par fichier, en Mo (1 à 20)."
           },
           "file_accept": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "Types MIME accept\u00e9s : PDF, JPEG et PNG par d\u00e9faut."
+            "description": "Types MIME acceptés : PDF, JPEG et PNG par défaut."
           },
           "condition": {
             "type": "object",
-            "description": "Condition historique (une question, une valeur). Reprise automatiquement en r\u00e8gle par l'\u00e9diteur.",
+            "description": "Condition historique (une question, une valeur). Reprise automatiquement en règle par l'éditeur.",
             "properties": {
               "field_id": {
                 "type": "string"
@@ -100,7 +100,7 @@
     },
     "rules": {
       "type": "array",
-      "description": "R\u00e8gles conditionnelles : conditions r\u00e9unies en ET ou OU, et actions sur les questions et leurs options.",
+      "description": "Règles conditionnelles : conditions réunies en ET ou OU, et actions sur les questions et leurs options.",
       "items": {
         "type": "object",
         "properties": {
@@ -167,7 +167,7 @@
                 },
                 "ref": {
                   "type": "string",
-                  "description": "Date de r\u00e9f\u00e9rence pour l'\u00e2ge : today, stage_start ou AAAA-MM-JJ."
+                  "description": "Date de référence pour l'âge : today, stage_start ou AAAA-MM-JJ."
                 }
               }
             }
@@ -221,20 +221,77 @@
   ],
   "rls": {
     "create": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
+        }
+      ]
     },
     "read": null,
     "update": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
+        }
+      ]
     },
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
+        }
+      ]
     }
   }
 }
