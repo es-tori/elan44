@@ -70,7 +70,7 @@ export default function AppLayout() {
   const ADMIN_PATHS = ['/inscriptions','/formateurs','/finances','/documents','/moyens-paiement','/pages-legales','/journal','/corbeille','/rgpd','/comptes','/formulaire-inscription','/identite','/taches','/parametres','/emails-automatiques'];
   const adminOnly = !admin && ADMIN_PATHS.some((p) => path === p || path.startsWith(p + '/'));
   const memberStatus = myProfile?.status;
-  const blocked = !admin && (memberStatus === 'suspended' || memberStatus === 'rejected');
+  const blocked = memberStatus === 'suspended' || (!admin && memberStatus === 'rejected');
 
   const TAB_ROOTS = ['/dashboard', '/stages', '/profil', '/notifications'];
   const currentTab = TAB_ROOTS.find((t) => path === t || path.startsWith(t + '/'));
