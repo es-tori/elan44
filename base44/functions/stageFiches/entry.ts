@@ -1,3 +1,4 @@
+import { isAdministrator as hasAdminAccess } from '../../shared/accessRoles.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.57';
 import { requireActiveMember, HttpError } from '../../shared/authGuard.js';
 import { errorResponse } from '../../shared/publicError.js';
@@ -25,7 +26,7 @@ export default async function (req) {
     const stage = await svc.entities.Stage.get(stageId).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
     if (!stage || stage.deleted_at) return Response.json({ error: 'Stage introuvable' }, { status: 404 });
 
-    const isBureau = user.role === 'admin' || profile?.business_role === 'permanent';
+    const isBureau = hasAdminAccess(user);
     let canBulk = isBureau;
     if (!isBureau) {
       if (!profile?.id) throw new HttpError(403, 'Accès refusé');
