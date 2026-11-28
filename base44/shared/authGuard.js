@@ -1,3 +1,4 @@
+import { isAdministrator as hasAdminAccess } from './accessRoles.js';
 import { findOwnProfile } from './profileIdentity.js';
 
 export class HttpError extends Error {
@@ -28,7 +29,9 @@ export async function requireUser(base44) {
 
 export async function requireAdmin(base44) {
   const user = await requireUser(base44);
-  if (user.role !== 'admin') throw new HttpError(403, 'Accès réservé au bureau');
+  if (!hasAdminAccess(user)) throw new HttpError(403, 'Accès réservé au bureau');
+  const profile = await findOwnProfile(base44.asServiceRole, user);
+  if (profile?.status === 'suspended' || profile?.deleted_at) throw new HttpError(403, 'Compte suspendu');
   return user;
 }
 
@@ -45,7 +48,7 @@ export async function requireActiveMember(base44) {
 
   const profile = await findOwnProfile(base44.asServiceRole, user);
 
-  if (user.role !== 'admin' && profile && (profile.status === 'suspended' || profile.status === 'rejected')) {
+  if (profile && (profile.status === 'suspended' || profile.deleted_at || (!hasAdminAccess(user) && profile.status === 'rejected'))) {
     throw new HttpError(403, 'Compte suspendu ou refusé');
   }
 
