@@ -1,3 +1,4 @@
+import { isAdministrator as hasAdminAccess } from '../../shared/accessRoles.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { requireActiveMember } from '../../shared/authGuard.js';
 import { errorResponse } from '../../shared/publicError.js';
@@ -29,7 +30,7 @@ export default async function (req) {
     if (!body.fields || !body.fields.first_name || !body.fields.last_name) {
       return Response.json({ error: 'Prénom et nom requis' }, { status: 400 });
     }
-    const isAdmin = user.role === 'admin';
+    const isAdmin = hasAdminAccess(user);
     const role = isAdmin
       ? 'permanent'
       : (SELF_ROLES.includes(body.fields.business_role) ? body.fields.business_role : 'formateur');
