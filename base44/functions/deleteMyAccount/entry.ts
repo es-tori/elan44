@@ -1,3 +1,4 @@
+import { adminRole } from '../../shared/accessRoles.js';
 import { requireUser } from '../../shared/authGuard.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { errorResponse } from '../../shared/publicError.js';
@@ -7,6 +8,7 @@ export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
     const user = await requireUser(base44);
+    if (adminRole(user) === 'administrateur_bureau') return Response.json({ error: 'La désactivation des comptes administrateurs est interdite au bureau.' }, { status: 403 });
 
     const profiles = await base44.entities.Profile.filter({ owner_user_id: user.id }, '-created_date', 1);
     const profile = profiles[0];
