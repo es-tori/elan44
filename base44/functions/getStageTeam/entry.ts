@@ -1,3 +1,4 @@
+import { isAdministrator as hasAdminAccess } from '../../shared/accessRoles.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { requireActiveMember } from '../../shared/authGuard.js';
 import { errorResponse } from '../../shared/publicError.js';
@@ -29,7 +30,7 @@ export default async function (req) {
 
     // A member may only read the team of a session they belong to (or that they
     // own as a Directeur); the bureau (admin / permanent) may read any session.
-    const isBureau = user.role === 'admin' || profile?.business_role === 'permanent';
+    const isBureau = hasAdminAccess(user);
     if (!isBureau) {
       if (!profile?.id) return Response.json({ error: 'Accès refusé' }, { status: 403 });
       const own = await svc.entities.StageTeam.filter({ stage_id: stageId, profile_id: profile.id }, '-assigned_date', 1);
