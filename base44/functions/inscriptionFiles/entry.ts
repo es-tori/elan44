@@ -1,3 +1,4 @@
+import { isAdministrator as hasAdminAccess } from '../../shared/accessRoles.js';
 import { optionalUser } from '../../shared/authGuard.js';
 import { requireDossierAccess, textField } from '../../shared/dossierAccess.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.57';
@@ -40,7 +41,7 @@ export default async function (req) {
     const user = await optionalUser(base44);
 
     let ins = null;
-    if (user?.role === 'admin' && body.inscription_id) {
+    if (hasAdminAccess(user) && body.inscription_id) {
       ins = await svc.entities.Inscription.get(textField(body.inscription_id, 64, 'dossier'))
         .catch((e) => (e.status === 404 ? null : Promise.reject(e)));
     } else {
