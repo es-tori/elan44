@@ -1,3 +1,4 @@
+import { isAdministrator as hasAdminAccess } from '../../shared/accessRoles.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { errorResponse } from '../../shared/publicError.js';
 import { findOwnProfile } from '../../shared/profileIdentity.js';
@@ -19,7 +20,7 @@ export default async function(req) {
     let targetProfileId = profileId;
     if (profileId) {
       // Admin viewing a specific member's F2F history
-      if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
+      if (!hasAdminAccess(user)) return Response.json({ error: 'Forbidden' }, { status: 403 });
     } else {
       // Member viewing their own history — only a profile they own counts
       const own = await findOwnProfile(base44.asServiceRole, user);
