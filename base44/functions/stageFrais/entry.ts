@@ -1,3 +1,4 @@
+import { isAdministrator as hasAdminAccess } from '../../shared/accessRoles.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { requireActiveMember } from '../../shared/authGuard.js';
 import { sendGmail } from '../../shared/gmailSend.js';
@@ -42,7 +43,7 @@ export default async function (req) {
 
     const body = await req.json().catch(() => ({}));
     const action = body.action;
-    const isPermanent = user.role === 'admin' || profile?.business_role === 'permanent';
+    const isPermanent = hasAdminAccess(user);
     const actorName = fullName(profile) || user.full_name || user.email || 'Utilisateur';
 
     if (action === 'create') {
