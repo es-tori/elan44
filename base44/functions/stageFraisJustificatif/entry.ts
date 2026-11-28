@@ -1,3 +1,4 @@
+import { isAdministrator as hasAdminAccess } from '../../shared/accessRoles.js';
 import { requireUser } from '../../shared/authGuard.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { sendGmail } from '../../shared/gmailSend.js';
@@ -30,7 +31,7 @@ export default async function (req) {
     if (!action || !fraisId) return fail(400, 'Paramètres manquants');
 
     const svc = base44.asServiceRole;
-    const isAdmin = user.role === 'admin';
+    const isAdmin = hasAdminAccess(user);
 
     let frais;
     try {
