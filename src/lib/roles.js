@@ -1,5 +1,5 @@
-export const isAdmin = (user) => user?.role === 'admin';
-export const isBureau = (user) => user?.role === 'admin';
+export { isAdministrator as isAdmin, isAdministrator as isBureau, adminRole, canManageAdminRoles, canSuspendAccounts } from './accessRoles';
+import { isAdministrator as isAdmin } from './accessRoles';
 
 export const BUSINESS_ROLES = [
   { value: 'formateur', label: 'Formateur / Formatrice' },
