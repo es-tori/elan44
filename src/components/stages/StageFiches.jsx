@@ -1,3 +1,4 @@
+import { isAdministrator as hasAdminAccess } from '@/lib/accessRoles';
 import { useCallback, useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -30,7 +31,7 @@ export default function StageFiches({ stageId, stageCode }) {
       ]);
       setItems(res?.data?.items || []);
       setCanBulk(!!res?.data?.can_bulk);
-      setIsAdmin(me?.role === 'admin');
+      setIsAdmin(hasAdminAccess(me));
     } catch (e) {
       setItems([]);
     } finally {
