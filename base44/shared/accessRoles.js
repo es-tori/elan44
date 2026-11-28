@@ -1,10 +1,10 @@
 // Rôles d'administration explicites. Le champ User.access_role est verrouillé.
-// Un ancien admin non migré conserve le niveau le moins privilégié, jamais super.
+// Aucun niveau administratif implicite, même pour un rôle technique admin.
 export const ADMIN_ROLES = ['super_administrateur', 'administrateur_membre', 'administrateur_bureau'];
 export function adminRole(user) {
   if (!user?.id) return null;
   if (ADMIN_ROLES.includes(user.access_role)) return user.access_role;
-  return !user.access_role && user.role === 'admin' ? 'administrateur_bureau' : null;
+  return null;
 }
 export const isAdministrator = (user) => adminRole(user) !== null;
 export const canManageAdminRoles = (user) => adminRole(user) === 'super_administrateur';
