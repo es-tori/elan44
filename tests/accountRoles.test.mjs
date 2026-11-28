@@ -93,6 +93,28 @@ test('member retains ordinary member-profile editing',async()=>{
 test('no access from business role alone or unknown administrative role',()=>{
   assert.equal(adminRole({id:'x',role:'user',business_role:'permanent'}),null);assert.equal(adminRole({id:'x',role:'user',access_role:'typo'}),null);
 });
+
+test('bureau cannot disable an administrator through self-account deletion',async()=>{
+  const f=fixture('administrateur_bureau');
+  const r=await invoke(f,'deleteMyAccount',{});
+  assert.equal(r.status,403);assert.equal(f.calls.length,0);
+});
+test('technical admin without an explicit access level gets no application role',()=>{
+  assert.equal(adminRole({id:'legacy',role:'admin'}),null);
+  assert.equal(canAccountAction({id:'legacy',role:'admin'},'list_admins'),false);
+});
+test('super administrator invitation alone never grants an administrative role',async()=>{
+  const f=fixture('super_administrateur');
+  const r=await invoke(f,'manageAccounts',{action:'invite_admin',email:'new@example.test',access_role:'administrateur_bureau'});
+  assert.equal(r.status,200);assert.equal(r.data.role_assignment_required,true);
+  assert.deepEqual(f.calls,[['invite','new@example.test','user']]);
+});
+test('bureau cannot smuggle a suspension through a validation payload',async()=>{
+  const f=fixture('administrateur_bureau','directeur');
+  const r=await invoke(f,'updateMemberProfile',{profile_id:'targetProfile',action:'validate',fields:{status:'suspended'}});
+  assert.equal(r.status,403);assert.equal(f.calls.length,0);
+});
+
 test('client and server permission functions are identical',async()=>{
   assert.equal(await readFile(new URL('../base44/shared/accessRoles.js',import.meta.url),'utf8'),await readFile(new URL('../src/lib/accessRoles.js',import.meta.url),'utf8'));
 });
