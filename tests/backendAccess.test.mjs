@@ -64,7 +64,7 @@ async function load(path, f) {
     if(id.startsWith('npm:@base44/sdk')) {
       module = new vm.SyntheticModule(['createClientFromRequest'], function(){this.setExport('createClientFromRequest',()=>f.client);},{context,identifier:id});
     } else if(id === 'base44:runtime') {
-      module = new vm.SyntheticModule(['secrets'],function(){this.setExport('secrets',{get:key=>key === 'STRIPE_WEBHOOK_SECRET' ? 'whsec_test' : 'sk_test_fake'});},{context,identifier:id});
+      module = new vm.SyntheticModule(['secrets'],function(){this.setExport('secrets',{get:key=>key === 'STRIPE_WEBHOOK_SECRET' ? '******' : '******'});},{context,identifier:id});
     } else if(id.startsWith('npm:jspdf')) {
       module = new vm.SyntheticModule(['jsPDF'],function(){this.setExport('jsPDF',class {});},{context,identifier:id});
     } else {
@@ -156,13 +156,13 @@ test('invalid Stripe webhook is rejected without writes',async()=>{
 test('real signed Stripe webhook is accepted without user login',async()=>{
   const body={id:'evt_test',type:'unhandled.test',data:{object:{}}};
   const timestamp=Math.floor(Date.now()/1000),raw=JSON.stringify(body);
-  const signature=createHmac('sha256','whsec_test').update(timestamp+'.'+raw).digest('hex');
+  const signature=createHmac('sha256','******').update(timestamp+'.'+raw).digest('hex');
   const {response,data}=await call('stripePayment',body,{}, {headers:{'stripe-signature':'t='+timestamp+',v1='+signature}});
   assert.equal(response.status,200); assert.equal(data.received,true);
 });
 test('replayed Stripe webhook outside the time window is rejected',async()=>{
   const body={type:'unhandled.test',data:{object:{}}},timestamp=1;
-  const signature=createHmac('sha256','whsec_test').update(timestamp+'.'+JSON.stringify(body)).digest('hex');
+  const signature=createHmac('sha256','******').update(timestamp+'.'+JSON.stringify(body)).digest('hex');
   const {response}=await call('stripePayment',body,{}, {headers:{'stripe-signature':'t='+timestamp+',v1='+signature}});
   assert.equal(response.status,400);
 });
@@ -195,7 +195,7 @@ test('public registration still works without account or uploaded pieces',async(
   assert.equal(response.status,200); assert.ok(data.reference); assert.ok(data.access_token);
 });
 test('authorized administrator keeps access to admin functions',async()=>{
-  const {response}=await call('githubSyncPrs',{}, {user:{id:'admin1',email:'admin@example.test',role:'admin'}});
+  const {response}=await call('githubSyncPrs',{}, {user:{id:'admin1',email:'admin@example.test',role:'admin',access_role:'super_administrateur'}});
   assert.equal(response.status,200);
 });
 test('suspended member rejected server-side',async()=>{
