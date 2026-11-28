@@ -7,6 +7,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import MobileSelect from '@/components/ui/mobile-select';
 import { useToast } from '@/components/ui/use-toast';
+import { useAuth } from '@/lib/AuthContext';
+import { canSuspendAccounts } from '@/lib/accessRoles';
 import { businessRoleLabel } from '@/lib/roles';
 
 const FIELDS = [
@@ -23,6 +25,8 @@ const FIELDS = [
 const selectClass = 'w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-sm';
 
 export default function MemberEditDialog({ profile, onClose, onSaved }) {
+  const { user } = useAuth();
+  const canSuspend = canSuspendAccounts(user);
   const [form, setForm] = useState(() => ({
     civility: profile.civility || '',
     first_name: profile.first_name || '',
@@ -51,7 +55,7 @@ export default function MemberEditDialog({ profile, onClose, onSaved }) {
       const notify_body = changed.length ? `Un administrateur a mis à jour votre profil : ${changed.join(', ')}.` : null;
       const res = await base44.functions.invoke('updateMemberProfile', {
         profile_id: profile.id,
-        fields: form,
+        fields: Object.fromEntries(Object.entries(form).filter(([k,v]) => v !== (profile[k] ?? ''))),
         notify_title,
         notify_body,
       });
@@ -103,17 +107,17 @@ export default function MemberEditDialog({ profile, onClose, onSaved }) {
             <MobileSelect value={form.business_role} onChange={(v) => set('business_role', v)} options={[
               { value: 'formateur', label: businessRoleLabel('formateur', form.civility) },
               { value: 'directeur', label: businessRoleLabel('directeur', form.civility) },
-              { value: 'permanent', label: 'Bureau / Permanent' },
             ]} />
           </div>
           <div className="space-y-1.5">
             <Label>Statut</Label>
+            {canSuspend ? <>
             <MobileSelect value={form.status} onChange={(v) => set('status', v)} options={[
               { value: 'pending', label: 'En attente' },
               { value: 'active', label: 'Actif' },
               { value: 'suspended', label: 'Suspendu' },
-              { value: 'rejected', label: 'Refusé' },
-            ]} />
+              { value: 'rejected', label: 'Refusé (ancien statut)' },
+            ]} /></> : <p className="text-sm text-slate-500">{profile.status} — validation depuis la liste des demandes</p>}
           </div>
           <div className="space-y-1.5 col-span-2">
             <Label>Parcours</Label>
