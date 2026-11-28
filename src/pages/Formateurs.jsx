@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useAuth } from '@/lib/AuthContext';
-import { isAdmin } from '@/lib/roles';
+import { isAdmin, canSuspendAccounts } from '@/lib/roles';
 import DiplomeCategoryManager from '@/components/DiplomeCategoryManager';
 import MemberEditDialog from '@/components/MemberEditDialog';
 import MemberDiplomesDialog from '@/components/MemberDiplomesDialog';
@@ -25,6 +25,7 @@ import DocumentsAdmin from '@/pages/DocumentsAdmin';
 export default function Formateurs() {
   const { user } = useAuth();
   const admin = isAdmin(user);
+  const canSuspend = canSuspendAccounts(user);
   const { items, reload } = useCollection('Profile', {}, '-created_date', 200);
   const [filter, setFilter] = useState('all');
   const [tab, setTab] = useState('membres');
@@ -55,7 +56,7 @@ export default function Formateurs() {
     mutationFn: async ({ id, status }) => {
       const titles = { active: 'Votre compte a été activé', suspended: 'Votre compte a été suspendu', rejected: 'Votre demande a été refusée', pending: 'Votre demande est de nouveau à l\'étude' };
       const bodies = { active: 'Votre compte est désormais actif. Vous pouvez accéder à votre espace.', suspended: "Votre compte a été suspendu. Contactez l'organisme pour plus d'informations.", rejected: 'Votre demande de compte n\'a pas été acceptée.', pending: 'Le bureau a rouvert votre demande de compte. Vous serez informé de sa décision.' };
-      const res = await base44.functions.invoke('updateMemberProfile', { profile_id: id, fields: { status }, notify_title: titles[status], notify_body: bodies[status] });
+      const res = await base44.functions.invoke('updateMemberProfile', { profile_id: id, fields: ['validate', 'invalidate'].includes(status) ? {} : { status }, action: ['validate', 'invalidate'].includes(status) ? status : 'edit', notify_title: titles[status], notify_body: bodies[status] });
       if (res?.data?.error) throw new Error(res.data.error);
       return res;
     },
@@ -76,7 +77,7 @@ export default function Formateurs() {
   // Suppression d'une demande refusée : le profil disparaît, le compte de connexion reste.
   const remove = async (p) => {
     try {
-      await base44.entities.Profile.delete(p.id);
+      await base44.functions.invoke('manageAccounts', { action: 'delete_profile', profile_id: p.id });
       toast({ title: 'Demande supprimée' });
       reload();
     } catch (e) {
@@ -160,24 +161,24 @@ export default function Formateurs() {
                   <td className="px-5 py-3 text-slate-600 tabular-nums">{formatDateShort(p.created_date)}</td>
                   <td className="px-5 py-3">
                     <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColor(p.status)}`}>
-                      {statusLabel(p.status)}
+                      {statusLabel(p.status)}{p.validation_status === 'invalidated' ? ' · Demande invalidée' : p.validation_status === 'validated' ? ' · Demande validée' : ''}
                     </span>
                   </td>
                   <td className="px-5 py-3">
                     <div className="flex gap-1">
-                      {p.status === 'pending' && (
+                      {p.status !== 'suspended' && p.status !== 'rejected' && (
                         <>
-                          <button onClick={() => act(p.id, 'active')} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Valider" aria-label="Valider"><Check className="w-4 h-4" /></button>
-                          <button onClick={() => act(p.id, 'rejected')} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Refuser" aria-label="Refuser"><X className="w-4 h-4" /></button>
+                          <button onClick={() => act(p.id, 'validate')} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Valider" aria-label="Valider"><Check className="w-4 h-4" /></button>
+                          <button onClick={() => act(p.id, 'invalidate')} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Invalider la demande" aria-label="Invalider la demande"><X className="w-4 h-4" /></button>
                         </>
                       )}
-                      {p.status === 'active' && (
+                      {canSuspend && p.status === 'active' && (
                         <button onClick={() => act(p.id, 'suspended')} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-amber-600 hover:bg-amber-50" title="Suspendre" aria-label="Suspendre"><Ban className="w-4 h-4" /></button>
                       )}
-                      {p.status === 'suspended' && (
+                      {canSuspend && p.status === 'suspended' && (
                         <button onClick={() => act(p.id, 'active')} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Réactiver" aria-label="Réactiver"><RotateCcw className="w-4 h-4" /></button>
                       )}
-                      {p.status === 'rejected' && (
+                      {canSuspend && p.status === 'rejected' && (
                         <>
                           <button onClick={() => act(p.id, 'pending')} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-amber-600 hover:bg-amber-50" title="Revenir sur la décision" aria-label="Revenir sur la décision"><RotateCcw className="w-4 h-4" /></button>
                           <AlertDialog>
