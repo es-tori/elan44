@@ -7,7 +7,7 @@ const listOf = (res) => (Array.isArray(res) ? res : res?.items || []);
 export async function notifyPermanents(svc, { senderId, type, title, body, context }) {
   try {
     const [adminsRes, permsRes] = await Promise.allSettled([
-      svc.entities.User.filter({ role: 'admin' }, '-created_date', 200),
+      svc.entities.User.filter({ $or: [{ role: 'admin' }, { access_role: { $in: ['super_administrateur', 'administrateur_membre', 'administrateur_bureau'] } }] }, '-created_date', 200),
       svc.entities.Profile.filter({ business_role: 'permanent', status: 'active' }, '-created_date', 200),
     ]);
     const ids = new Set();
