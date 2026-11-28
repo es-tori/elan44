@@ -54,6 +54,15 @@
     "deleted_at": {
       "type": "string",
       "format": "date-time"
+    },
+    "validation_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "validated",
+        "invalidated"
+      ],
+      "description": "Validation de la demande, ind\u00e9pendante du statut de suspension."
     }
   },
   "required": [
@@ -66,7 +75,7 @@
   "rls": {
     "create": {
       "user_condition": {
-        "role": "admin"
+        "data.access_role": "super_administrateur"
       }
     },
     "read": {
@@ -81,17 +90,32 @@
           "user_condition": {
             "role": "admin"
           }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
         }
       ]
     },
     "update": {
       "user_condition": {
-        "role": "admin"
+        "data.access_role": "super_administrateur"
       }
     },
     "delete": {
       "user_condition": {
-        "role": "admin"
+        "data.access_role": "super_administrateur"
       }
     }
   }
