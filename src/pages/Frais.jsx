@@ -1,3 +1,4 @@
+import { isAdministrator as hasAdminAccess } from '@/lib/accessRoles';
 import { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
@@ -30,7 +31,7 @@ export default function Frais() {
   const { user } = useAuth();
   const [stage, setStage] = useState(null);
   const { profile } = useMyProfile();
-  const permanentView = user?.role === 'admin' || profile?.business_role === 'permanent';
+  const permanentView = hasAdminAccess(user);
 
   const { items: tickets, reload, setItems } = useCollection(
     'StageFrais',
