@@ -1,3 +1,4 @@
+import { useAdminAccounts } from '@/hooks/useAdminAccounts';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
@@ -37,7 +38,7 @@ export default function Notifications() {
   const admin = isAdmin(user);
   const { items, reload, setItems } = useCollection('Notification', { recipient_id: user?.id }, '-created_date', 50);
   const { items: profiles } = useCollection('Profile', { status: 'active' }, '-created_date', 200);
-  const { items: users } = useCollection('User', {}, '-created_date', 200);
+  const { items: users } = useAdminAccounts();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState({ title: '', body: '' });
@@ -69,7 +70,7 @@ export default function Notifications() {
     try {
       let recipientIds = [];
       if (target === 'bureau') {
-        recipientIds = users.filter((u) => u.role === 'admin').map((u) => u.id);
+        recipientIds = users.filter((u) => isAdmin(u)).map((u) => u.id);
       } else {
         let list = profiles;
         if (target === 'formateurs') list = list.filter((p) => p.business_role === 'formateur');
