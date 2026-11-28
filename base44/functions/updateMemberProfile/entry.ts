@@ -1,3 +1,4 @@
+import { allowedProfileChange, allowedValidation, profileAccount } from '../../shared/accountPermissions.js';
 import { requireAdmin } from '../../shared/authGuard.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { errorResponse } from '../../shared/publicError.js';
@@ -8,10 +9,29 @@ export default async function (req) {
     const base44 = createClientFromRequest(req);
     const user = await requireAdmin(base44);
 
-    const body = await req.json();
+    const body = await req.json().catch(() => ({}));
     const { profile_id, fields, notify_title, notify_body } = body || {};
     if (!profile_id || !fields || typeof fields !== 'object') {
       return Response.json({ error: 'Paramètres invalides' }, { status: 400 });
+    }
+
+    const svc = base44.asServiceRole;
+    const current = await svc.entities.Profile.get(profile_id).catch(e => e.status === 404 ? null : Promise.reject(e));
+    if (!current) return Response.json({ error: 'Profil introuvable' }, { status: 404 });
+    const target = await profileAccount(svc, current);
+    if (body.action === 'validate' || body.action === 'invalidate') {
+      if (Object.keys(fields).length || !allowedValidation(user, target, current)) {
+        return Response.json({ error: 'Validation non autorisée' }, { status: 403 });
+      }
+      const data = { validation_status: body.action === 'validate' ? 'validated' : 'invalidated' };
+      // Invalidation changes only validation. It never suspends or disables.
+      if (body.action === 'validate' && ['pending', 'rejected'].includes(current.status)) data.status = 'active';
+      await svc.entities.Profile.update(profile_id, data);
+      return Response.json({ ok: true, profile: { id: current.id, ...data } });
+    }
+    if (body.action && body.action !== 'edit') return Response.json({ error: 'Action inconnue' }, { status: 400 });
+    if (!allowedProfileChange(user, target, current, fields)) {
+      return Response.json({ error: 'Modification non autorisée' }, { status: 403 });
     }
 
     // Champs modifiables depuis la fiche. L'appartenance du profil
@@ -33,7 +53,7 @@ export default async function (req) {
       return Response.json({ error: 'Rôle invalide' }, { status: 400 });
     }
 
-    const updated = await base44.entities.Profile.update(profile_id, clean);
+    const updated = await svc.entities.Profile.update(profile_id, clean);
 
     const recipientId = updated.owner_user_id || null;
     const shouldNotify = !!notify_title && (!!recipientId || !!updated.email);
