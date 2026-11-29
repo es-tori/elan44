@@ -1,3 +1,4 @@
+import { updatePaymentWithRegistration } from '../../shared/inscriptionPaymentDates.js';
 import { requireAdmin } from '../../shared/authGuard.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { errorResponse } from '../../shared/publicError.js';
@@ -69,7 +70,7 @@ export default async function (req) {
       const amountPaid = contract > 0 ? Math.min(asked, contract) : asked;
       const patch = { amount_paid: amountPaid };
       if (body.payment_method) patch.payment_method = String(body.payment_method).slice(0, 60);
-      await svc.entities.Inscription.update(inscription_id, patch);
+      await updatePaymentWithRegistration(svc, ins, patch);
 
       await svc.entities.AuditLog.create({
         actor_id: user.id,
