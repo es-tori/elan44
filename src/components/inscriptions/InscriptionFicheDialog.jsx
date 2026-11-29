@@ -1,3 +1,4 @@
+import InscriptionDates from '@/components/inscriptions/InscriptionDates';
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -137,6 +138,8 @@ export default function InscriptionFicheDialog({ inscriptionId, onClose, onSaved
             <div className="text-sm text-slate-500">
               Dossier <span className="font-mono">{ins.reference}</span> — modifiez les informations reprises sur la fiche.
             </div>
+
+            <InscriptionDates inscription={ins} />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
