@@ -8,7 +8,7 @@
 
 import { loadOrg, renderEmailLayout, contactEmailOf } from './emailLayout.js';
 
-export async function sendGmail(base44, { to, subject, html, attachments = [], from, replyTo, layout = true }) {
+export async function sendGmail(base44, { to, subject, html, attachments = [], from, replyTo, layout = true, messageId }) {
   const svc = base44.asServiceRole;
   const { accessToken } = await svc.connectors.getConnection('gmail');
 
@@ -39,6 +39,7 @@ export async function sendGmail(base44, { to, subject, html, attachments = [], f
     if (withFrom) headers.push(`From: ${encodeWord(displayName)} <${fromAddress}>`);
     headers.push(`Reply-To: ${encodeWord(displayName)} <${replyAddress}>`);
     headers.push(`To: ${to}`);
+    if (messageId) headers.push(`Message-ID: ${messageId}`);
     headers.push(`Subject: ${subjectEncoded}`);
     headers.push(`MIME-Version: 1.0`);
 
@@ -84,7 +85,27 @@ export async function sendGmail(base44, { to, subject, html, attachments = [], f
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ raw: toBase64Url(raw) }),
+    ...(messageId ? { signal: AbortSignal.timeout(15000) } : {}),
   });
+
+  // Convocations: one provider attempt only. No blind resend after an
+  // uncertain response. Other existing email flows retain their behavior.
+  if (messageId) {
+    const invalid = typeof to !== 'string' || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to) || !/^<[-a-zA-Z0-9_.@]+>$/.test(messageId);
+    if (invalid) { const e = new Error('Destinataire ou identifiant de message invalide'); e.safeToRetry = true; throw e; }
+    let response;
+    try { response = await post(buildRaw(false)); }
+    catch { const e = new Error('Réponse Gmail incertaine : vérifier les messages envoyés avant toute reprise'); e.safeToRetry = false; throw e; }
+    if (!response.ok) {
+      const e = new Error('Gmail a refusé ou interrompu l’envoi (HTTP ' + response.status + ')');
+      e.safeToRetry = [400,401,403,404,413,422,429].includes(response.status);
+      e.providerStatus = response.status;
+      throw e;
+    }
+    const data = await response.json().catch(() => null);
+    if (!data?.id || typeof data.id !== 'string') { const e = new Error('Gmail n’a pas confirmé l’identifiant de l’envoi'); e.safeToRetry = false; throw e; }
+    return data;
+  }
 
   let res = await post(buildRaw(true));
   let errorText = '';
