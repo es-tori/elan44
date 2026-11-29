@@ -121,6 +121,17 @@
         }
       }
     },
+    "reimbursement_paid_on": {
+      "type": "string",
+      "format": "date",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        }
+      }
+    },
     "reimbursement_status": {
       "type": "string",
       "rls": {
