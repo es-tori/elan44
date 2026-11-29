@@ -1,3 +1,4 @@
+import { notificationQuery, notificationIsRead } from '@/lib/notificationAccess';
 import { useAdminAccounts } from '@/hooks/useAdminAccounts';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -24,6 +25,7 @@ const TARGETS = [
 ];
 
 const TYPE_LABELS = {
+  stage_convocation_reminder: 'Rappel de convocations',
   frais_attribution: 'Frais attribué',
   frais_a_verifier: 'Frais à vérifier',
   frais_refuse: 'Frais refusé',
@@ -36,7 +38,7 @@ export default function Notifications() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const admin = isAdmin(user);
-  const { items, reload, setItems } = useCollection('Notification', { recipient_id: user?.id }, '-created_date', 50);
+  const { items, reload, setItems } = useCollection('Notification', notificationQuery(user?.id), '-created_date', 50);
   const { items: profiles } = useCollection('Profile', { status: 'active' }, '-created_date', 200);
   const { items: users } = useAdminAccounts();
   const { toast } = useToast();
@@ -45,21 +47,24 @@ export default function Notifications() {
   const [target, setTarget] = useState('all');
   const [saving, setSaving] = useState(false);
 
-  const unread = items.filter((n) => !n.is_read).length;
+  const unread = items.filter((n) => !notificationIsRead(n, user?.id)).length;
 
   const openNotif = async (n) => {
-    if (!n.is_read) {
-      setItems((prev) => (prev || []).map((x) => (x.id === n.id ? { ...x, is_read: true } : x)));
-      await base44.entities.Notification.update(n.id, { is_read: true }).catch(() => null);
+    if (!notificationIsRead(n, user?.id)) {
+      const shared=n.type==='stage_convocation_reminder';
+      setItems((prev) => (prev || []).map((x) => x.id!==n.id?x:shared?{...x,read_by:[...(x.read_by||[]),user.id]}:{...x,is_read:true}));
+      if(shared)await base44.functions.invoke('stageConvocations',{action:'mark_read',notification_id:n.id});
+      else await base44.entities.Notification.update(n.id, { is_read: true }).catch(() => null);
     }
     if (n.context) navigate(n.context);
   };
 
   const markAll = async () => {
     await base44.entities.Notification.updateMany(
-      { recipient_id: user.id, is_read: false },
+      { recipient_id: user.id, is_read: false, type: { $ne: 'stage_convocation_reminder' } },
       { $set: { is_read: true } },
     ).catch(() => null);
+    if(admin)await base44.functions.invoke('stageConvocations',{action:'mark_read'});
     reload();
   };
 
@@ -138,12 +143,12 @@ export default function Notifications() {
             key={n.id}
             type="button"
             onClick={() => openNotif(n)}
-            className={`w-full text-left px-5 py-4 flex gap-3 transition-colors hover:bg-slate-50 ${!n.is_read ? 'bg-amber-50/40' : ''}`}
+            className={`w-full text-left px-5 py-4 flex gap-3 transition-colors hover:bg-slate-50 ${!notificationIsRead(n, user?.id) ? 'bg-amber-50/40' : ''}`}
           >
-            <div className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${n.is_read ? 'bg-transparent' : 'bg-amber-500'}`} />
+            <div className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${notificationIsRead(n, user?.id) ? 'bg-transparent' : 'bg-amber-500'}`} />
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className={`font-medium ${n.is_read ? 'text-slate-700' : 'text-slate-900'}`}>{n.title}</span>
+                <span className={`font-medium ${notificationIsRead(n, user?.id) ? 'text-slate-700' : 'text-slate-900'}`}>{n.title}</span>
                 <span className="text-[11px] uppercase tracking-wide font-medium text-slate-500 bg-slate-100 rounded-full px-2 py-0.5">
                   {TYPE_LABELS[n.type] || 'Notification'}
                 </span>
