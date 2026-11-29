@@ -44,6 +44,7 @@ export default async function (req) {
         items: rows.map((i) => ({
           id: i.id, first_name: i.first_name, last_name: i.last_name,
           reference: i.reference, status: i.status, created_date: i.created_date,
+          registered_at: i.registered_at, contract_amount: i.contract_amount, amount_paid: i.amount_paid,
         })),
       });
     }
