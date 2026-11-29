@@ -1,0 +1,38 @@
+{
+  "name": "Rappels des convocations J-10 et J-7",
+  "description": "Contr\u00f4le horaire des \u00e9ch\u00e9ances dans le fuseau Europe/Paris. Une notification partag\u00e9e par stage et \u00e9ch\u00e9ance, uniquement si des inscrits restent \u00e0 convoquer. Aucun email stagiaire automatique.",
+  "trigger": {
+    "config": {
+      "trigger_type": "scheduled",
+      "schedule_mode": "recurring",
+      "cron_expression": "0 * * * *",
+      "timezone": "Europe/Paris",
+      "ends_type": "never"
+    },
+    "condition": null
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "convocation_reminders",
+      "version": "1.0.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "rappeler": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "convocationReminders",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Rappeler les convocations \u00e0 envoyer",
+            "description": "J-10 et J-7, heure de Paris, sans doublon"
+          }
+        }
+      }
+    ]
+  }
+}
