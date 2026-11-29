@@ -1,14 +1,14 @@
 import { HttpError, requireApplicant, requireAdmin } from './authGuard.js';
 import { isAdministrator } from './accessRoles.js';
 import { allowedValidation, profileAccount } from './accountPermissions.js';
-import { requiredDiplomas, currentDiplomas, parisToday, validDay, cleanJourney, elanJourney } from './memberApplicationPolicy.js';
+import { hasApprovedMemberAccess, requiredDiplomas, currentDiplomas, parisToday, validDay, cleanJourney, elanJourney } from './memberApplicationPolicy.js';
 import { checkDeclared, sniffKind, normalizeExt, MAX_SIZE } from './fraisProof.js';
 
 const list=r=>Array.isArray(r)?r:r?.items||[];
 async function rows(entity,query){const out=[];for(let skip=0;;skip+=200){const page=list(await entity.filter(query,'id',200,skip));out.push(...page);if(page.length<200)return out;}}
 const fail=(message,status=400)=>{throw new HttpError(status,message);};
 const hash=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(b=>b.toString(16).padStart(2,'0')).join('');
-async function lock(svc,id,work){
+export async function withApplicationLock(svc,id,work){
  const now=new Date(),token=crypto.randomUUID();
  const result=await svc.entities.Profile.updateMany({id,$or:[{application_lock:{$exists:false}},{application_lock:null},{application_lock:''},{application_lock_until:{$lt:now.toISOString()}}]},{$set:{application_lock:token,application_lock_until:new Date(+now+600000).toISOString()}});
  if(result?.success!==true||result.updated!==1)fail('Une modification du dossier est en cours. Réessayez.',409);
@@ -44,6 +44,24 @@ export async function checkDiplomas(svc,p,verify=true){
   required.push(d);
  }
  return {diplomas,required};
+}
+export async function editApplicationProfile(svc,profile,user,fields){
+ return withApplicationLock(svc,profile.id,async(p,token)=>{
+  if(p.deleted_at)fail('Dossier supprimé.',403);
+  const approved=hasApprovedMemberAccess(p);
+  if(fields.business_role&&fields.business_role!==p.business_role){
+   if(approved||!['formateur','directeur'].includes(fields.business_role))fail('Le changement de profil approuvé nécessite une décision du bureau.');
+  }
+  const changed=Object.keys(fields).some(k=>fields[k]!==p[k]);
+  const data={...fields};
+  if(changed&&p.application_state==='submitted'){
+   data.application_state='draft';data.validation_status='pending';data.application_revision=(p.application_revision||0)+1;
+  }
+  if(p.owner_user_id&&data.status&&data.status!=='active')await svc.entities.User.update(p.owner_user_id,{member_access_approved:false});
+  const updated=await append(svc,p,token,{id:crypto.randomUUID(),action:'profile_edit',at:new Date().toISOString(),actor_id:user.id,actor_email:user.email,revision:p.application_revision||0,previous:Object.fromEntries(Object.keys(fields).map(k=>[k,p[k]??null]))},data);
+  if(p.owner_user_id&&hasApprovedMemberAccess(updated))await svc.entities.User.update(p.owner_user_id,{member_access_approved:true});
+  return updated;
+ });
 }
 export async function memberDossier(base44,body){
  const {user,profile:own}=await requireApplicant(base44),svc=base44.asServiceRole;
@@ -83,7 +101,7 @@ export async function memberDossier(base44,body){
   return {document_id:doc.id};
  }
  if(!['submit','approve','refuse','diplome_save','diplome_archive','journey_save','journey_archive'].includes(action))fail('Action inconnue.');
- return lock(svc,p.id,async(current,token)=>{
+ return withApplicationLock(svc,p.id,async(current,token)=>{
   p=current;
   if(p.deleted_at||p.status==='suspended')fail('Compte indisponible.',403);
   if(reviewer&&!allowedValidation(user,await profileAccount(svc,p),p))fail('Décision non autorisée.',403);
@@ -91,20 +109,21 @@ export async function memberDossier(base44,body){
   if(['approve','refuse'].includes(action)&&body.expected_revision!==(p.application_revision||0))fail('La demande a changé. Rechargez le dossier.',409);
   if(action==='refuse'){
    const comment=String(body.comment||'').trim();if(!comment||comment.length>5000)fail('Le commentaire du bureau est obligatoire (5 000 caractères maximum).');
+   if(p.owner_user_id)await svc.entities.User.update(p.owner_user_id,{member_access_approved:false});
    event.comment=comment;event.diploma_ids=(await rows(svc.entities.ProfileDiplome,{profile_id:p.id})).map(d=>d.id);
    await append(svc,p,token,event,{validation_status:'invalidated',application_state:'refused'});
   }else if(action==='approve'||action==='submit'){
    if(action==='submit'&&!owner)fail('Seul le demandeur peut soumettre sa demande.',403);
    if(action==='submit'&&p.application_state==='submitted')return {ok:true};
    if(action==='submit'&&p.validation_status==='validated'&&p.application_state!=='refused')fail('Ce compte est déjà approuvé.');
-   if(action==='approve'&&p.validation_status==='validated')return {ok:true};
+   if(action==='approve'&&hasApprovedMemberAccess(p)){if(p.owner_user_id)await svc.entities.User.update(p.owner_user_id,{member_access_approved:true});return {ok:true};}
    if(action==='approve'&&p.application_state!=='submitted')fail('Le demandeur doit soumettre sa demande avant la décision.');
    const {diplomas,required}=await checkDiplomas(svc,p,true);
    if(action==='approve'&&required.some(d=>!Array.isArray(body.reviewed_diploma_ids)||!body.reviewed_diploma_ids.includes(d.id)))fail('Consultez et confirmez chaque diplôme requis avant la validation.');
    event.diploma_ids=diplomas.map(d=>d.id);event.required_diplomas=requiredDiplomas(p);event.parcours=p.parcours||'';
    event.journeys=await rows(svc.entities.MemberJourneyEntry,{profile_id:p.id});
    if(action==='submit'){event.revision++;await append(svc,p,token,event,{application_state:'submitted',validation_status:'pending',application_revision:event.revision});}
-   else await append(svc,p,token,event,{application_state:'approved',validation_status:'validated',status:'active'});
+   else {await append(svc,p,token,event,{application_state:'approved',validation_status:'validated',status:'active'});if(p.owner_user_id)await svc.entities.User.update(p.owner_user_id,{member_access_approved:true});}
   }else if(action.startsWith('diplome_')){
    const old=body.id?await svc.entities.ProfileDiplome.get(body.id):null;
    if(old&&old.profile_id!==p.id)fail('Diplôme non autorisé.',403);
@@ -125,7 +144,8 @@ export async function memberDossier(base44,body){
    }
    // Editing a submitted request requires a fresh submission. Existing approved
    // accounts keep their current approval; new/reviewed requests retain snapshots.
-   const fields=['submitted','approved'].includes(p.application_state)||p.validation_status==='validated'?{application_state:'draft',validation_status:'pending',application_revision:(p.application_revision||0)+1}:{};
+   const fields=p.application_state==='submitted'?{application_state:'draft',validation_status:'pending',application_revision:(p.application_revision||0)+1}:{};
+   if(fields.validation_status==='pending'&&p.owner_user_id)await svc.entities.User.update(p.owner_user_id,{member_access_approved:false});
    await append(svc,p,token,event,fields);
   }else{
    const old=body.id?await svc.entities.MemberJourneyEntry.get(body.id):null;
