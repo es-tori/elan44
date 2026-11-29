@@ -1,3 +1,4 @@
+import { memberDossier } from '../../shared/memberDossier.js';
 import { allowedProfileChange, allowedValidation, profileAccount } from '../../shared/accountPermissions.js';
 import { requireAdmin } from '../../shared/authGuard.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
@@ -24,10 +25,8 @@ export default async function (req) {
       if (Object.keys(fields).length || !allowedValidation(user, target, current)) {
         return Response.json({ error: 'Validation non autorisée' }, { status: 403 });
       }
-      const data = { validation_status: body.action === 'validate' ? 'validated' : 'invalidated' };
-      // Invalidation changes only validation. It never suspends or disables.
-      if (body.action === 'validate' && ['pending', 'rejected'].includes(current.status)) data.status = 'active';
-      updated = await svc.entities.Profile.update(profile_id, data);
+      await memberDossier(base44,{...body,action:body.action==='validate'?'approve':'refuse'});
+      updated = await svc.entities.Profile.get(profile_id);
     } else {
     if (body.action && body.action !== 'edit') return Response.json({ error: 'Action inconnue' }, { status: 400 });
     if (!allowedProfileChange(user, target, current, fields)) {
@@ -53,6 +52,10 @@ export default async function (req) {
       return Response.json({ error: 'Rôle invalide' }, { status: 400 });
     }
 
+    if(['formateur','directeur'].includes(current.business_role)) {
+      if(clean.status && ['active','rejected'].includes(clean.status) && clean.status!==current.status) return Response.json({error:'Utilisez la décision commentée sur la demande.'},{status:400});
+      if(clean.business_role && clean.business_role!==current.business_role) return Response.json({error:'Le changement de profil nécessite une nouvelle demande avec les diplômes requis.'},{status:400});
+    }
     updated = await svc.entities.Profile.update(profile_id, clean);
     }
 
