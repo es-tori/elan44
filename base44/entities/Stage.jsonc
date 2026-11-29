@@ -2,6 +2,38 @@
   "name": "Stage",
   "type": "object",
   "properties": {
+    "is_cancelled": {
+      "type": "boolean",
+      "default": false
+    },
+    "convocation_revision": {
+      "type": "number",
+      "default": 1
+    },
+    "convocation_baseline_version": {
+      "type": "string"
+    },
+    "convocation_lock": {
+      "type": "string",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        }
+      }
+    },
+    "convocation_lock_until": {
+      "type": "string",
+      "format": "date-time",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        }
+      }
+    },
     "code": {
       "type": "string"
     },
@@ -16,10 +48,10 @@
     "subtype": {
       "type": "string",
       "enum": [
-        "BAFA Formation Générale",
+        "BAFA Formation G\u00e9n\u00e9rale",
         "BAFA Approfondissement",
         "BAFA Qualification",
-        "BAFD Formation Générale",
+        "BAFD Formation G\u00e9n\u00e9rale",
         "BAFD Perfectionnement"
       ]
     },
