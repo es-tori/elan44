@@ -1,3 +1,5 @@
+import { useAuth } from '@/lib/AuthContext';
+import { isAdmin } from '@/lib/roles';
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { formatDateShort } from '@/lib/format';
@@ -5,6 +7,8 @@ import { GraduationCap, Check } from 'lucide-react';
 import PrivateFileLink from '@/components/PrivateFileLink';
 
 export default function MemberF2fHistory({ profileId }) {
+  const { user } = useAuth();
+  const canReadConfidential = isAdmin(user);
   const [items, setItems] = useState(null);
   const [error, setError] = useState(null);
 
@@ -57,7 +61,7 @@ export default function MemberF2fHistory({ profileId }) {
               />
             )}
           </div>
-          {it.note && <p className="text-xs text-slate-600 mt-1.5 whitespace-pre-wrap">{it.note}</p>}
+          {canReadConfidential && it.note && <p className="text-xs text-slate-600 mt-1.5 whitespace-pre-wrap">{it.note}</p>}
         </div>
       ))}
     </div>
