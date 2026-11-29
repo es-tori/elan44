@@ -11,6 +11,7 @@ import { isAdmin, rolesForUser, businessRoleLabel } from '@/lib/roles';
 import { statusColor, statusLabel } from '@/lib/format';
 import { Camera, Award, GraduationCap, Trash2 } from 'lucide-react';
 import MobileSelect from '@/components/ui/mobile-select';
+import MemberDossierPanel from '@/components/MemberDossierPanel';
 import MemberF2fHistory from '@/components/MemberF2fHistory';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 
@@ -125,6 +126,8 @@ export default function MyProfile() {
         <ProfileForm initial={profile} saving={saving} onSubmit={save} admin={admin} />
       </div>
 
+      {!admin && <MemberDossierPanel />}
+
       {!admin && (
         <Link to="/mes-diplomes" className="block bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:border-amber-300 transition">
           <div className="flex items-center gap-3">
@@ -233,7 +236,7 @@ function ProfileForm({ initial, onSubmit, saving, admin }) {
           {initial && <p className="text-xs text-slate-400">Le rôle métier ne peut plus être modifié après création. Contactez le bureau.</p>}
         </div>
         <div className="space-y-1.5 col-span-2">
-          <Label>Parcours de formation</Label>
+          <Label>Parcours de stage — texte historique</Label>
           <Textarea value={form.parcours} onChange={(e) => set('parcours', e.target.value)} rows={3} />
         </div>
       </div>
