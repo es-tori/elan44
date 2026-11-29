@@ -1,3 +1,4 @@
+import { isFullyPaid } from '@/lib/inscriptionDates';
 import { ArrowLeftRight, Banknote, Check, FileCheck, Inbox, Mail, Megaphone, Receipt, Trash2, X } from 'lucide-react';
 
 /** Boutons d'action d'un dossier (niveau 1 de la soumission). */
@@ -9,7 +10,7 @@ export default function DossierActions({ inscription, busy, actions, compact }) 
     items.push({ key: 'reject', icon: X, label: 'Refuser', title: 'Refuser', tone: 'text-red-600', bg: 'bg-red-50 text-red-700', onClick: () => actions.reject(inscription.id) });
   }
   items.push({ key: 'relance', icon: Mail, label: 'Relancer', title: 'Relancer par email', tone: 'text-amber-600', bg: 'bg-amber-50 text-amber-700', onClick: () => actions.relance(inscription), disabled: busy });
-  if (inscription.status === 'validated') {
+  if (isFullyPaid(inscription)) {
     items.push({ key: 'convocation', icon: Megaphone, label: 'Convocation', title: 'Envoyer une convocation', tone: 'text-blue-600', bg: 'bg-blue-50 text-blue-700', onClick: () => actions.convocation(inscription), disabled: busy });
   }
   if (due > 0) {
