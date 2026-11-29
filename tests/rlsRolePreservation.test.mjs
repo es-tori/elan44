@@ -27,16 +27,16 @@ for(const [path,old] of Object.entries(before)) {
   if(path.endsWith('/User.jsonc'))continue;
   const current=JSON.parse(await readFile(new URL('../'+path,import.meta.url),'utf8')).rls;
   test(path+': preserves all non-administrator and public grants',()=>{
-    for(const user of [{},{id:'owner',email:'owner@example.test',role:'user'},{id:'other',email:'other@example.test',role:'user'}])
+    for(const user of [{},{id:'owner',email:'owner@example.test',role:'user',member_access_approved:true},{id:'other',email:'other@example.test',role:'user',member_access_approved:true}])
     for(const record of [{},{id:'r',created_by_id:'owner',owner_user_id:'owner',recipient_id:'owner',status:'active',is_open:true},{id:'r2',created_by_id:'other',owner_user_id:'other',status:'pending',is_open:false}])
     for(const op of ['read','create','update','delete']) {
       if(path.endsWith('/Profile.jsonc')&&op!=='read') {assert.equal(match(current[op],user,record),false);continue;}
       assert.equal(match(current[op],user,record),match(old[op],user,record),op+' '+JSON.stringify(user));
     }
   });
-  if(!path.endsWith('/Profile.jsonc'))test(path+': member and bureau retain existing administrative grants only',()=>{
+  if(!path.endsWith('/Profile.jsonc')&&!path.endsWith('/ProfileDiplome.jsonc'))test(path+': member and bureau retain existing administrative grants only',()=>{
     for(const role of ['super_administrateur','administrateur_membre','administrateur_bureau'])
     for(const record of [{},{created_by_id:'different',owner_user_id:'different',status:'active',is_open:false}])
-    for(const op of ['read','create','update','delete'])assert.equal(match(current[op],{id:'actor',role:'user',access_role:role},record),match(old[op],{id:'actor',role:'admin'},record),role+' '+op);
+    for(const op of ['read','create','update','delete'])assert.equal(match(current[op],{id:'actor',role:'user',member_access_approved:true,access_role:role},record),match(old[op],{id:'actor',role:'admin'},record),role+' '+op);
   });
 }

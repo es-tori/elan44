@@ -8,7 +8,7 @@ const levels = ['super_administrateur','administrateur_membre','administrateur_b
 const account = (level, id = 'actor') => ({ id, email: id + '@example.test', role: level === 'super_administrateur' ? 'admin' : 'user', ...(level.startsWith('administrateur_') || level === 'super_administrateur' ? { access_role: level } : {}) });
 function fixture(level, targetLevel = 'formateur', status = 'active', unowned = false) {
   const actor = account(level), target = account(targetLevel, 'target');
-  const profile = { id:'targetProfile', owner_user_id:unowned ? null : target.id, email:target.email, business_role:['formateur','directeur'].includes(targetLevel) ? targetLevel : 'permanent', status, validation_status:'validated' };
+  const profile = { id:'targetProfile', owner_user_id:unowned ? null : target.id, email:target.email, business_role:['formateur','directeur'].includes(targetLevel) ? targetLevel : 'permanent', status, validation_status:status==='active'?'validated':'pending' };
   const own = { id:'ownProfile',owner_user_id:actor.id,status:'active' };
   const calls = [];
   const entities = {
@@ -18,7 +18,9 @@ function fixture(level, targetLevel = 'formateur', status = 'active', unowned = 
     Profile: { get:async id => id===profile.id ? profile : null,
       filter:async q => [own,profile].filter(p=>p.owner_user_id===q.owner_user_id || q.email && p.email===q.email),
       update:async (id,data) => {calls.push(['Profile.update',id,data]);Object.assign(profile,data);return profile;},
+      updateMany:async(q,op)=>{if(op.$set)Object.assign(profile,op.$set);if(op.$push){profile.application_history=[...(profile.application_history||[]),op.$push.application_history];calls.push(['Profile.update',profile.id,op.$set]);}return {success:true,updated:1};},
       delete:async id => calls.push(['Profile.delete',id]) },
+    ProfileDiplome:{filter:async()=>[]},
     Notification: { create:async data=>calls.push(['Notification.create',data]) },
   };
   const svc = { entities, users:{inviteUser:async (...args)=>calls.push(['invite',...args])} };
@@ -49,7 +51,7 @@ for (const level of levels) {
     });
     for(const action of ['validate','invalidate']) test(level+' -> '+targetLevel+': '+action,async()=>{
       const f=fixture(level,targetLevel);
-      const r=await invoke(f,'updateMemberProfile',{profile_id:'targetProfile',action,fields:{}});
+      const r=await invoke(f,'updateMemberProfile',{profile_id:'targetProfile',action,fields:{},comment:'Pièces à corriger',expected_revision:0});
       const allowed=level!=='formateur'&&level!=='directeur'&&['formateur','directeur'].includes(targetLevel);
       assert.equal(r.status,allowed?200:403);
       assert.equal(f.profile.status,'active','validation must not suspend an active account');
@@ -79,10 +81,10 @@ test('bureau cannot reactivate a suspended member through validation',async()=>{
   const f=fixture('administrateur_bureau','directeur','suspended');const r=await invoke(f,'updateMemberProfile',{profile_id:'targetProfile',action:'validate',fields:{}});assert.equal(r.status,403);assert.equal(f.profile.status,'suspended');
 });
 test('bureau invalidates a pending request without rejecting the account',async()=>{
-  const f=fixture('administrateur_bureau','formateur','pending');const r=await invoke(f,'updateMemberProfile',{profile_id:'targetProfile',action:'invalidate',fields:{}});assert.equal(r.status,200);assert.equal(f.profile.status,'pending');assert.equal(f.profile.validation_status,'invalidated');
+  const f=fixture('administrateur_bureau','formateur','pending');const r=await invoke(f,'updateMemberProfile',{profile_id:'targetProfile',action:'invalidate',fields:{},comment:'Pièces à corriger',expected_revision:0});assert.equal(r.status,200);assert.equal(f.profile.status,'pending');assert.equal(f.profile.validation_status,'invalidated');
 });
-test('bureau validates a pending request explicitly',async()=>{
-  const f=fixture('administrateur_bureau','directeur','pending');const r=await invoke(f,'updateMemberProfile',{profile_id:'targetProfile',action:'validate',fields:{}});assert.equal(r.status,200);assert.equal(f.profile.status,'active');
+test('bureau cannot validate a pending request without submitted diplomas',async()=>{
+  const f=fixture('administrateur_bureau','directeur','pending');const r=await invoke(f,'updateMemberProfile',{profile_id:'targetProfile',action:'validate',fields:{},expected_revision:0});assert.equal(r.status,400);assert.equal(f.profile.status,'pending');
 });
 test('bureau cannot modify an administrator even through ordinary fields',async()=>{
   const f=fixture('administrateur_bureau','administrateur_membre');const r=await invoke(f,'updateMemberProfile',{profile_id:'targetProfile',fields:{email:'changed@example.test'}});assert.equal(r.status,403);assert.equal(f.calls.length,0);

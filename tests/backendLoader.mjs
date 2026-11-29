@@ -6,7 +6,7 @@ import { webcrypto } from 'node:crypto';
 const root = resolve(import.meta.dirname, '..');
 export async function load(path, f) {
   const context = vm.createContext({
-    Response,Request,Headers,URL,URLSearchParams,TextEncoder,TextDecoder,Uint8Array,ArrayBuffer,
+    Response,Request,Headers,File,URL,URLSearchParams,TextEncoder,TextDecoder,Uint8Array,ArrayBuffer,
     crypto:webcrypto,fetch:f.fetch,AbortSignal,Buffer,btoa,atob,
     console:{log(){},warn(){},error(){}},setTimeout,clearTimeout,
   });
