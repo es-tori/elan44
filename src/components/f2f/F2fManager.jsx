@@ -1,3 +1,5 @@
+import { useAuth } from '@/lib/AuthContext';
+import { isAdmin } from '@/lib/roles';
 import { useState } from 'react';
 import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
@@ -12,7 +14,8 @@ import { Plus, UserPlus, UserMinus, Check, Paperclip } from 'lucide-react';
 import PrivateFileLink from '@/components/PrivateFileLink';
 import MobileSelect from '@/components/ui/mobile-select';
 
-export default function F2fManager() {
+export default function F2fManager(){const {user}=useAuth();if(!isAdmin(user))return <div>Accès réservé au bureau.</div>;return <F2fManagerAdmin/>;}
+function F2fManagerAdmin() {
   const { items, reload } = useCollection('F2fSession', {}, '-session_date', 100);
   const { items: participants, reload: reloadP } = useCollection('F2fParticipant', {}, '-added_date', 500);
   const { items: profiles } = useCollection('Profile', { status: 'active' }, '-created_date', 200);
