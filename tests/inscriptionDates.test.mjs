@@ -159,6 +159,8 @@ test('Stripe installments date registration only on the last payment',async()=>{
 test('Paris date formatting handles UTC midnight and daylight saving',()=>{
   assert.equal(formatRegistrationDate('2026-11-29T23:30:00Z'),'30/11/2026');
   assert.equal(formatRegistrationDate('2026-07-01T22:30:00Z'),'02/07/2026');
+  assert.equal(formatRegistrationDate('2026-11-29T23:30:00.000000'),'30/11/2026');
+  assert.equal(formatRegistrationDate('2026-07-01T00:30:00+03:00'),'30/06/2026');
   assert.equal(formatRegistrationDate('bad date'),null);
 });
 test('cancellation or reopening preserves a historical confirmation',()=>{
