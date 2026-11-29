@@ -65,6 +65,7 @@ export async function editApplicationProfile(svc,profile,user,fields){
 }
 export async function memberDossier(base44,body){
  const {user,profile:own}=await requireApplicant(base44),svc=base44.asServiceRole;
+ if(body.action==='category_usage'){await requireAdmin(base44);if(typeof body.category_id!=='string')fail('Catégorie requise.');return {used:(await rows(svc.entities.ProfileDiplome,{category_id:body.category_id})).length>0};}
  let p=own;
  if(body.profile_id&&body.profile_id!==own?.id){
   await requireAdmin(base44);
@@ -85,7 +86,8 @@ export async function memberDossier(base44,body){
   return {profile:{id:p.id,business_role:p.business_role,status:p.status,validation_status:p.validation_status,application_state:p.application_state,application_revision:p.application_revision||0,parcours:p.parcours||'',application_history:p.application_history||[]},requirements:requiredDiplomas(p),diplomas:diplomas.map(({justificatif_url,...d})=>({...d,legacy_proof:!!justificatif_url&&!d.document_id})),journeys:[...manual,...elanJourney(team,stages)],can_review:reviewer};
  }
  if(action==='download'){
-  const d=await svc.entities.ProfileDiplome.get(body.id);
+  const d=await svc.entities.ProfileDiplome.get(body.id).catch(e=>e.status===404?null:Promise.reject(e));
+  if(!d)fail('Diplôme introuvable.',404);
   if(d.profile_id!==p.id)fail('Document non autorisé.',403);
   const doc=await document(svc,d.document_id,p);
   return svc.integrations.Core.CreateFileSignedUrl({file_uri:doc.file_uri,expires_in:120});
@@ -138,6 +140,8 @@ export async function memberDossier(base44,body){
     const doc=await document(svc,data.document_id||old?.document_id,p,true);
     if(data.rae_date&&!validDay(data.rae_date))fail('Date RAE invalide.');
     const all=currentDiplomas(await rows(svc.entities.ProfileDiplome,{profile_id:p.id}));
+    if(old&&!all.some(d=>d.id===old.id))fail('Cette version a déjà été remplacée. Rechargez le dossier.',409);
+    if(old&&all.some(d=>d.id!==old.id&&(categoryId?d.category_id===categoryId:!d.category_id&&d.other_name===data.other_name)))fail('Cette catégorie possède déjà un diplôme. Modifiez sa version actuelle.',409);
     const previous=old||all.find(d=>categoryId?d.category_id===categoryId:!d.category_id&&d.other_name===data.other_name);
     const saved=await svc.entities.ProfileDiplome.create({profile_id:p.id,owner_user_id:p.owner_user_id,category_id:categoryId,other_name:categoryId?null:String(data.other_name).trim().slice(0,120),rae_date:data.rae_date||null,document_id:doc.id,supersedes_id:previous?.id||null,recorded_at:at,recorded_by:user.id});
     event.diploma_id=saved.id;
