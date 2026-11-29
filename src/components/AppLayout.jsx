@@ -1,3 +1,4 @@
+import { notificationQuery } from '@/lib/notificationAccess';
 import { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
@@ -58,7 +59,7 @@ export default function AppLayout() {
       .then(() => reloadProfile?.())
       .catch(() => {});
   }, [profileLoading, myProfile, reloadProfile]);
-  const { items: unreadNotifs } = useCollection('Notification', { recipient_id: user?.id || '__none__', is_read: false }, '-created_date', 50);
+  const { items: unreadNotifs } = useCollection('Notification', notificationQuery(user?.id, true), '-created_date', 50);
   const unreadCount = unreadNotifs.length;
   const displayName = (myProfile && (myProfile.first_name || myProfile.last_name))
     ? `${myProfile.first_name || ''} ${myProfile.last_name || ''}`.trim()
