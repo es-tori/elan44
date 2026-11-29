@@ -188,7 +188,7 @@ test('known failures can be retried selectively while successes are skipped',asy
   const f=fixture(),m=await api(f),v=await m.previewConvocations(f.client,'s1');
   f.db.failures.set('person1@example.test',{safe:true});
   const result=await m.sendConvocations(f.client,sendArgs(v),'https://example.test');
-  assert.deepEqual(result.results.map(r=>r.status),['sent','failed']);
+  assert.deepEqual(Array.from(result.results,r=>r.status),['sent','failed']);
   f.db.failures.clear();const next=await m.previewConvocations(f.client,'s1');
   await m.sendConvocations(f.client,{...sendArgs(next),retryFailed:true},'https://example.test');
   assert.equal(f.db.providerCalls.length,3);assert.equal(f.db.providerCalls.filter(p=>p.to==='person0@example.test').length,1);
