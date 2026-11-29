@@ -45,8 +45,7 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const admin = isAdmin(user);
-  const nav = admin ? adminNav : memberNav;
-  const mobileNav = [...nav.flatMap((i) => (i.dropdown ? i.items : i)), ...commonNav];
+
   const { profile: myProfile, loading: profileLoading, reload: reloadProfile } = useMyProfile();
 
   // Tout compte doit posséder sa propre fiche (membre : demande en attente,
@@ -73,6 +72,8 @@ export default function AppLayout() {
   const memberStatus = myProfile?.status;
   const blocked = memberStatus === 'suspended' || !!myProfile?.deleted_at;
   const awaitingApproval = !admin && (memberStatus !== 'active' || (myProfile?.validation_status != null && myProfile.validation_status !== 'validated'));
+  const nav = admin ? adminNav : awaitingApproval ? memberNav.filter(i=>i.to==='/mes-diplomes') : memberNav;
+  const mobileNav = [...nav.flatMap((i) => (i.dropdown ? i.items : i)), ...commonNav];
 
   const TAB_ROOTS = ['/dashboard', '/stages', '/profil', '/notifications'];
   const currentTab = TAB_ROOTS.find((t) => path === t || path.startsWith(t + '/'));
@@ -85,6 +86,7 @@ export default function AppLayout() {
     else navigate(tabPaths[tabRoot] || tabRoot);
   };
 
+  if (profileLoading) return <div className="p-6 text-slate-500">Vérification du compte…</div>;
   if (!profileLoading && awaitingApproval && !blocked && !['/profil','/mes-diplomes','/mes-donnees','/notifications'].includes(path)) return <Navigate to="/profil" replace />;
 
   if (adminOnly) {
