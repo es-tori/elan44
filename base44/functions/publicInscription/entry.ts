@@ -370,7 +370,7 @@ export default async function (req) {
         dossier: {
           reference: ins.reference, first_name: ins.first_name, last_name: ins.last_name,
           status: ins.status, contract_amount: ins.contract_amount, amount_paid: ins.amount_paid,
-          created_date: ins.created_date, payment_method: ins.payment_method,
+          created_date: ins.created_date, payment_method: ins.payment_method, registered_at: ins.registered_at,
         },
         stage: stage ? { code: stage.code, subtype: stage.subtype, start_date: stage.start_date, end_date: stage.end_date, housing: stage.housing } : null,
         // Payment history is reduced to what the applicant needs to see: no
