@@ -2,6 +2,34 @@
   "name": "Profile",
   "type": "object",
   "properties": {
+    "application_state": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "submitted",
+        "refused",
+        "approved"
+      ]
+    },
+    "application_revision": {
+      "type": "number"
+    },
+    "application_schema_version": {
+      "type": "number"
+    },
+    "application_history": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "application_lock": {
+      "type": "string"
+    },
+    "application_lock_until": {
+      "type": "string",
+      "format": "date-time"
+    },
     "first_name": {
       "type": "string"
     },
