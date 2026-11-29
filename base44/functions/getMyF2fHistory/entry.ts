@@ -44,7 +44,9 @@ export default async function(req) {
         return {
           participation_id: p.id,
           attended: !!p.attended,
-          note: p.note || '',
+          // Confidential observations never enter a member response, even
+          // when the caller requests fields, a search or an export explicitly.
+          ...(hasAdminAccess(user) ? { note:p.note || '',note_history:p.note_history || [],note_updated_by:p.note_updated_by || null,note_updated_at:p.note_updated_at || null } : {}),
           added_date: p.added_date,
           file_uri: p.file_uri || null,
           file_url: p.file_url || null,
