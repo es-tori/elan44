@@ -1,0 +1,65 @@
+{
+  "name": "DiplomaDocument",
+  "type": "object",
+  "properties": {
+    "profile_id": {
+      "type": "string"
+    },
+    "owner_user_id": {
+      "type": "string"
+    },
+    "file_uri": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "mime": {
+      "type": "string"
+    },
+    "size": {
+      "type": "number"
+    },
+    "sha256": {
+      "type": "string"
+    },
+    "uploaded_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "profile_id",
+    "file_uri",
+    "sha256"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "data.access_role": "super_administrateur"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "data.access_role": "super_administrateur"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "data.access_role": "super_administrateur"
+      }
+    }
+  }
+}
