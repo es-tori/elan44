@@ -21,7 +21,11 @@ export function firstRegistrationPatch(before, paymentPatch, now = new Date().to
 }
 export function formatRegistrationDate(value) {
   if (!value) return null;
-  const date = new Date(value);
+  // Les horodatages Base44 sans suffixe de fuseau représentent l'heure UTC.
+  // Normalisation à la lecture seulement : aucune ancienne valeur n'est modifiée.
+  const text = String(value);
+  const utc = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(text) ? text + 'Z' : text;
+  const date = new Date(utc);
   if (!Number.isFinite(date.getTime())) return null;
   return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: REGISTRATION_TIME_ZONE }).format(date);
 }
