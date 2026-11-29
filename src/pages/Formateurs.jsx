@@ -22,7 +22,8 @@ import F2fManager from '@/components/f2f/F2fManager';
 import Questionnaires from '@/pages/Questionnaires';
 import DocumentsAdmin from '@/pages/DocumentsAdmin';
 
-export default function Formateurs() {
+export default function Formateurs(){const {user}=useAuth();if(!isAdmin(user))return <div>Accès réservé au bureau.</div>;return <FormateursAdmin/>;}
+function FormateursAdmin() {
   const { user } = useAuth();
   const admin = isAdmin(user);
   const canSuspend = canSuspendAccounts(user);
@@ -35,6 +36,7 @@ export default function Formateurs() {
   const [f2fFor, setF2fFor] = useState(null);
   const [detailFor, setDetailFor] = useState(null);
   const [noteText, setNoteText] = useState('');
+  const [editingNote, setEditingNote] = useState(null);
   const { items: notes, reload: reloadNotes } = useCollection('ProfileInternalNote', { profile_id: notesFor?.id || '__none__' }, '-created_date', 50);
   const { toast } = useToast();
 
@@ -87,7 +89,7 @@ export default function Formateurs() {
 
   const addNote = async () => {
     if (!noteText || !notesFor) return;
-    try { await base44.entities.ProfileInternalNote.create({ profile_id: notesFor.id, note: noteText }); setNoteText(''); reloadNotes(); }
+    try { const res=await base44.functions.invoke('confidentialNotes', {action:editingNote?'update':'create',profile_id:notesFor.id,id:editingNote?.id,expected_note:editingNote?.note||'',note:noteText});if(res.data?.error)throw new Error(res.data.error);setEditingNote(null);setNoteText('');reloadNotes(); }
     catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
   };
 
@@ -203,7 +205,7 @@ export default function Formateurs() {
                       <button onClick={() => setDiplomesFor(p)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Diplômes" aria-label="Diplômes"><Award className="w-4 h-4" /></button>
                       <button onClick={() => setF2fFor(p)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Historique F2F" aria-label="Historique F2F"><GraduationCap className="w-4 h-4" /></button>
                       <button onClick={() => setEditFor(p)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Modifier le profil" aria-label="Modifier le profil"><Pencil className="w-4 h-4" /></button>
-                      <button onClick={() => setNotesFor(p)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Notes internes" aria-label="Notes internes"><StickyNote className="w-4 h-4" /></button>
+                      <button onClick={() => {setEditingNote(null);setNoteText('');setNotesFor(p);}} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-600 hover:bg-slate-100" title="Notes confidentielles" aria-label="Notes confidentielles"><StickyNote className="w-4 h-4" /></button>
                     </div>
                   </td>
                 </tr>
@@ -220,15 +222,15 @@ export default function Formateurs() {
       {notesFor && (
         <Dialog open onOpenChange={() => setNotesFor(null)}>
           <DialogContent>
-            <DialogHeader><DialogTitle>Notes internes — {notesFor.first_name} {notesFor.last_name}</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>Notes confidentielles — {notesFor.first_name} {notesFor.last_name}</DialogTitle></DialogHeader>
             <div className="space-y-3">
               <div className="space-y-2 max-h-60 overflow-y-auto">
-                {notes.map((n) => <div key={n.id} className="p-3 bg-slate-50 rounded-lg text-sm text-slate-700">{n.note}</div>)}
+                {notes.map((n) => <div key={n.id} className="p-3 bg-slate-50 rounded-lg text-sm text-slate-700"><p className="whitespace-pre-wrap">{n.note}</p><p className="text-xs text-slate-500 mt-1">{formatDateShort(n.created_date)} · Auteur : {n.author_id || n.created_by_id || 'Non renseigné'}</p><button className="text-xs text-amber-700 underline mt-1" onClick={()=>{setEditingNote(n);setNoteText(n.note);}}>Modifier</button>{n.history?.length>0&&<details className="mt-2"><summary>Historique confidentiel</summary>{n.history.map((h,i)=><div key={i} className="border-t mt-2 pt-2"><p className="whitespace-pre-wrap">{h.previous_note}</p><p className="text-xs text-slate-500">{formatDateShort(h.at)} · Modification par {h.actor_id}</p></div>)}</details>}</div>)}
                 {notes.length === 0 && <div className="text-slate-400 text-sm">Aucune note.</div>}
               </div>
-              <div className="space-y-1.5"><Label>Nouvelle note</Label><Textarea value={noteText} onChange={(e) => setNoteText(e.target.value)} rows={2} /></div>
+              <div className="space-y-1.5"><Label>{editingNote?'Modifier la note confidentielle':'Nouvelle note confidentielle'}</Label><Textarea value={noteText} onChange={(e) => setNoteText(e.target.value)} rows={2} /></div>
             </div>
-            <DialogFooter><Button onClick={addNote}>Ajouter</Button></DialogFooter>
+            <DialogFooter>{editingNote&&<Button variant="outline" onClick={()=>{setEditingNote(null);setNoteText('');}}>Annuler la modification</Button>}<Button onClick={addNote}>{editingNote?'Enregistrer':'Ajouter'}</Button></DialogFooter>
           </DialogContent>
         </Dialog>
       )}
