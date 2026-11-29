@@ -58,7 +58,8 @@
       "$or": [
         {
           "user_condition": {
-            "role": "user"
+            "role": "user",
+            "data.member_access_approved": true
           }
         },
         {
