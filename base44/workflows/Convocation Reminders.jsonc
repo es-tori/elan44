@@ -2,14 +2,21 @@
   "name": "Rappels des convocations J-10 et J-7",
   "description": "Contr\u00f4le horaire des \u00e9ch\u00e9ances dans le fuseau Europe/Paris. Une notification partag\u00e9e par stage et \u00e9ch\u00e9ance, uniquement si des inscrits restent \u00e0 convoquer. Aucun email stagiaire automatique.",
   "trigger": {
+    "condition": null,
     "config": {
       "trigger_type": "scheduled",
+      "events": [],
       "schedule_mode": "recurring",
       "cron_expression": "0 * * * *",
+      "one_time_date": null,
       "timezone": "Europe/Paris",
-      "ends_type": "never"
-    },
-    "condition": null
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
   },
   "definition": {
     "document": {
