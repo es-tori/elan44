@@ -86,12 +86,12 @@ async function view(ctx) {
   }
   return {...spec,items,counts,cancelled:stageCancelled(stage),stage_id:stage.id};
 }
-const publicView=v=>({...v,template:undefined,items:v.items.map(({ins,row,...item})=>item)});
+const publicView=(v,individual)=>({...v,template:undefined,items:v.items.map(({ins,row,recipient,...item})=>({...item,...(individual?{recipient}:{})}))});
 export async function previewConvocations(base44,stageId,inscriptionId) {
   return withStage(base44.asServiceRole,stageId,async ctx=>{
     const v=await view(ctx);
     if(inscriptionId)v.items=v.items.filter(i=>i.inscription_id===inscriptionId);
-    return publicView(v);
+    return publicView(v,Boolean(inscriptionId));
   });
 }
 async function preparedAttachments(ctx,spec){
@@ -111,9 +111,15 @@ export async function sendConvocations(base44,{stageId,inscriptionIds,version,re
     if(initial.version!==version)throw new HttpError(409,'La convocation a changé. Vérifiez la nouvelle version avant l’envoi.');
     const results=[];
     for(const id of [...new Set(inscriptionIds)]){
-      const currentStage=await ctx.assert();
-      const spec=await specification(ctx.svc,currentStage);
-      if(spec.version!==version)throw new HttpError(409,'La convocation a changé pendant le traitement. Les envois confirmés sont conservés.');
+      let currentStage, spec;
+      try {
+        currentStage=await ctx.assert();
+        spec=await specification(ctx.svc,currentStage);
+        if(spec.version!==version)throw new HttpError(409,'La convocation a changé pendant le traitement. Les envois confirmés sont conservés.');
+      } catch(e) {
+        if(results.length)return {ok:false,version,results,halted:errorText(e)};
+        throw e;
+      }
       const item=initial.items.find(i=>i.inscription_id===id);
       const ins=await ctx.svc.entities.Inscription.get(id).catch(e=>e.status===404?null:Promise.reject(e));
       if(!item||!eligibleInscription(currentStage,ins)){results.push({inscription_id:id,status:'skipped',reason:'non éligible'});continue;}
@@ -172,10 +178,13 @@ export async function reconcileConvocations(base44,stageId,ids) {
         const data=await response.json();
         const found=data.messages?.[0];
         if(found?.id){
-          await ctx.write(()=>ctx.svc.entities.ConvocationDispatch.update(row.id,{status:'sent',provider_id:found.id,sent_at:row.sent_at||null,safe_retry:false,last_error:''}));
+          const detailResponse=await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/'+encodeURIComponent(found.id)+'?format=metadata&fields=id,internalDate,labelIds',{headers:{Authorization:'Bearer '+accessToken},signal:AbortSignal.timeout(15000)});
+          const detail=detailResponse.ok?await detailResponse.json():null;
+          if(!detail?.labelIds?.includes('SENT')||!Number.isFinite(Number(detail.internalDate))||Number(detail.internalDate)<=0)throw new Error('Preuve d’envoi Gmail incomplète : aucun renvoi automatique.');
+          await ctx.write(()=>ctx.svc.entities.ConvocationDispatch.update(row.id,{status:'sent',provider_id:found.id,sent_at:row.sent_at||new Date(Number(detail.internalDate)).toISOString(),safe_retry:false,last_error:''}));
           results.push({inscription_id:id,status:'sent'});
         }else results.push({inscription_id:id,status:'uncertain',reason:'Aucune preuve trouvée ; aucun renvoi automatique.'});
-      }catch(e){if(ctx.dirty)throw e;results.push({inscription_id:id,status:'uncertain',error:errorText(e)});}
+      }catch(e){if(ctx.dirty)throw e;await ctx.write(()=>ctx.svc.entities.ConvocationDispatch.update(row.id,{last_error:errorText(e)}));results.push({inscription_id:id,status:'uncertain',error:errorText(e)});}
     }
     return {results};
   });
