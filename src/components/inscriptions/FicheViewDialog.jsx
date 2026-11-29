@@ -1,3 +1,4 @@
+import InscriptionDates from '@/components/inscriptions/InscriptionDates';
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -83,6 +84,8 @@ export default function FicheViewDialog({ inscriptionId, onClose }) {
                 {statusLabel(ins.status)}
               </span>
             </div>
+
+            <InscriptionDates inscription={ins} />
 
             <section className="space-y-4">
               <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Stagiaire</h3>
