@@ -316,6 +316,5 @@ test('other stages and unpaid recipients cannot be selected by a forged backend 
 
 test('workflow is hourly in the same Paris timezone as the deadline calculation',async()=>{
   const path=new URL('../base44/workflows/Convocation Reminders.jsonc',import.meta.url);
-  try{const d=JSON.parse(await readFile(path,'utf8'));assert.equal(d.trigger.config.timezone,'Europe/Paris');assert.equal(d.trigger.config.cron_expression,'0 * * * *');assert.equal(d.definition.do[0].rappeler.with.function_name,'convocationReminders');}
-  catch(e){if(e.code!=='ENOENT')throw e;}
+  const d=JSON.parse(await readFile(path,'utf8'));assert.equal(d.trigger.config.timezone,'Europe/Paris');assert.equal(d.trigger.config.cron_expression,'0 * * * *');assert.equal(d.definition.do[0].rappeler.with.function_name,'convocationReminders');
 });
