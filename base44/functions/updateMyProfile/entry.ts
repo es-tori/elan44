@@ -1,6 +1,6 @@
 import { isAdministrator as hasAdminAccess } from '../../shared/accessRoles.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { requireActiveMember } from '../../shared/authGuard.js';
+import { requireApplicant } from '../../shared/authGuard.js';
 import { errorResponse } from '../../shared/publicError.js';
 
 const SELF_FIELDS = ['first_name', 'last_name', 'phone', 'parcours', 'avatar_url', 'civility'];
@@ -10,7 +10,7 @@ export default async function (req) {
   if (req.method !== 'POST') return Response.json({ error: 'Méthode non autorisée' }, { status: 405, headers: { Allow: 'POST' } });
   try {
     const base44 = createClientFromRequest(req);
-    const { user, profile } = await requireActiveMember(base44);
+    const { user, profile } = await requireApplicant(base44);
 
     const body = await req.json().catch(() => ({}));
     const svc = base44.asServiceRole;
