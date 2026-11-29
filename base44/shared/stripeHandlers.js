@@ -1,3 +1,4 @@
+import { updatePaymentWithRegistration } from './inscriptionPaymentDates.js';
 // base44/shared/stripeHandlers.js
 // CommonJS module — imported by backend function (Deno default import) and tests (require)
 // Dependency injection: handlers accept { svc, fetchFn, key } so tests can mock fetch + datastore
@@ -153,7 +154,7 @@ async function recalcAmountPaid(svc, insId) {
   const stripePaid = succeeded.reduce((sum, a) => sum + Number(a.amount || 0), 0);
   const newPaid = Math.min(Number(ins.contract_amount || 0), Math.max(Number(ins.amount_paid || 0), stripePaid));
   if (newPaid !== Number(ins.amount_paid || 0)) {
-    await svc.entities.Inscription.update(insId, { amount_paid: newPaid });
+    await updatePaymentWithRegistration(svc, ins, { amount_paid: newPaid });
   }
   return newPaid;
 }
