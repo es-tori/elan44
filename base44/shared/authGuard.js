@@ -56,7 +56,7 @@ export async function requireActiveMember(base44) {
 
   const profile = await findOwnProfile(base44.asServiceRole, user);
 
-  if ((!hasAdminAccess(user) && !hasApprovedMemberAccess(profile)) || profile?.status === 'suspended' || profile?.deleted_at) {
+  if ((!hasAdminAccess(user) && (!hasApprovedMemberAccess(profile) || user.member_access_approved === false)) || profile?.status === 'suspended' || profile?.deleted_at) {
     throw new HttpError(403, 'Compte suspendu ou refusé');
   }
 
