@@ -43,8 +43,9 @@ export default function DiplomeCategoryManager() {
   const requestDelete = async (cat) => {
     setChecking(cat.id);
     try {
-      const res = await base44.entities.ProfileDiplome.filter({ category_id: cat.id }, '-created_date', 1);
-      const inUse = Array.isArray(res) ? res.length > 0 : !!(res && res.items && res.items.length);
+      const res = await base44.functions.invoke('memberDossier', {action:'category_usage',category_id:cat.id});
+      if(res.data?.error)throw new Error(res.data.error);
+      const inUse = !!res.data.used;
       setDeleteCat({ cat, inUse });
     } catch (e) {
       toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
