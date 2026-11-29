@@ -174,6 +174,42 @@ test('stage list can express unknown history without exposing payment amounts',(
 test('UI and PDF share exactly the same timestamp formatting',async()=>{
   assert.equal(await readFile(new URL('../src/lib/inscriptionDates.js',import.meta.url),'utf8'),await readFile(new URL('../base44/shared/inscriptionDates.js',import.meta.url),'utf8'));
 });
+
+test('generated PDF contains distinct real dates and no creation-date registration fallback',async()=>{
+  const { jsPDF: RealPdf } = await import('jspdf');
+  const texts=[];
+  function Pdf(options) {
+    const doc=new RealPdf(options), original=doc.text;
+    doc.text=function(text,...args){texts.push(Array.isArray(text)?text.join(' '):String(text));return original.call(this,text,...args);};
+    return doc;
+  }
+  const f=fixture();
+  delete f.modules[resolve(import.meta.dirname,'../base44/shared/fichePdf.js')];
+  f.modules['npm:jspdf@4.0.0']={jsPDF:Pdf};
+  const {buildFichesPdf}=await load('base44/shared/fichePdf.js',f);
+  const bytes=await buildFichesPdf({svc:f.svc,org:{},form:{fields:[]},methodLabels:new Map()},[
+    {ins:record(),stage:{code:'TEST'},lieu:null},
+    {ins:record({registered_at:confirmed,amount_paid:100}),stage:{code:'TEST'},lieu:null},
+  ]);
+  assert.ok(bytes.length>1000);
+  assert.ok(texts.includes('Pré-inscrit le : 01/11/2026'));
+  assert.ok(texts.includes('Inscrit le : Inscription non confirmée'));
+  assert.ok(texts.includes('Inscrit le : 29/11/2026'));
+  assert.ok(!texts.includes('Inscrit le : 01/11/2026'));
+});
+test('stage fiche API supplies date history without new financial information',async()=>{
+  const f=fixture({amount_paid:100});
+  f.svc.entities.Inscription.filter=async()=>[{...f.row}];
+  const r=await invoke(f,'stageFiches',{action:'list',stage_id:'s1'});
+  assert.equal(r.status,200);
+  const item=r.data.items[0];
+  assert.equal(item.created_date,created);
+  assert.equal(item.registration_history_unknown,true);
+  assert.equal('amount_paid' in item,false);
+  assert.equal('contract_amount' in item,false);
+  assert.equal(inscriptionDateLabels(item).registered,"Date d'inscription non renseignée");
+});
+
 test('migration is optional and has no guessed timestamp defaults',async()=>{
   const schema=JSON.parse(await readFile(new URL('../base44/entities/Inscription.jsonc',import.meta.url),'utf8'));
   assert.equal(schema.properties.registered_at.default,undefined);
