@@ -54,7 +54,8 @@ export default async function (req) {
 
     if(['formateur','directeur'].includes(current.business_role)) {
       if(clean.status && ['active','rejected'].includes(clean.status) && clean.status!==current.status && !(clean.status==='active'&&current.status==='suspended'&&(current.validation_status==='validated'||current.validation_status==null))) return Response.json({error:'Utilisez la décision commentée sur la demande.'},{status:400});
-      if(clean.business_role && clean.business_role!==current.business_role) return Response.json({error:'Le changement de profil nécessite une nouvelle demande avec les diplômes requis.'},{status:400});
+      // Pending applicants may change BAFA/BAFD profile; the locked update
+      // recomputes requirements and demands a new submission before review.
     }
     updated = await editApplicationProfile(svc,current,user,clean);
     }
