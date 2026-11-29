@@ -1,5 +1,5 @@
 import { isAdministrator as hasAdminAccess } from '../../shared/accessRoles.js';
-import { requireUser } from '../../shared/authGuard.js';
+import { requireActiveMember } from '../../shared/authGuard.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { sendGmail } from '../../shared/gmailSend.js';
 import { verifyStoredProof } from '../../shared/fraisProof.js';
@@ -23,7 +23,7 @@ export default async function (req) {
   if (req.method !== 'POST') return Response.json({ error: 'Méthode non autorisée' }, { status: 405, headers: { Allow: 'POST' } });
   try {
     const base44 = createClientFromRequest(req);
-    const user = await requireUser(base44);
+    const { user } = await requireActiveMember(base44);
 
     const body = await req.json().catch(() => ({}));
     const action = body.action;
