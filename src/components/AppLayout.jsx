@@ -1,7 +1,7 @@
 import { notificationQuery } from '@/lib/notificationAccess';
 import { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
-import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { Navigate, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useCollection } from '@/lib/useCollection';
 import { useMyProfile } from '@/hooks/useMyProfile';
@@ -71,7 +71,8 @@ export default function AppLayout() {
   const ADMIN_PATHS = ['/inscriptions','/formateurs','/finances','/documents','/moyens-paiement','/pages-legales','/journal','/corbeille','/rgpd','/comptes','/formulaire-inscription','/identite','/taches','/parametres','/emails-automatiques'];
   const adminOnly = !admin && ADMIN_PATHS.some((p) => path === p || path.startsWith(p + '/'));
   const memberStatus = myProfile?.status;
-  const blocked = memberStatus === 'suspended' || (!admin && memberStatus === 'rejected');
+  const blocked = memberStatus === 'suspended' || !!myProfile?.deleted_at;
+  const awaitingApproval = !admin && (memberStatus !== 'active' || (myProfile?.validation_status != null && myProfile.validation_status !== 'validated'));
 
   const TAB_ROOTS = ['/dashboard', '/stages', '/profil', '/notifications'];
   const currentTab = TAB_ROOTS.find((t) => path === t || path.startsWith(t + '/'));
@@ -83,6 +84,8 @@ export default function AppLayout() {
     if (currentTab === tabRoot) navigate(tabRoot);
     else navigate(tabPaths[tabRoot] || tabRoot);
   };
+
+  if (!profileLoading && awaitingApproval && !blocked && !['/profil','/mes-diplomes','/mes-donnees','/notifications'].includes(path)) return <Navigate to="/profil" replace />;
 
   if (adminOnly) {
     return (
