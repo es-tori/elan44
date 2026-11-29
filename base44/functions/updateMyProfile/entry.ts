@@ -1,3 +1,4 @@
+import { editApplicationProfile } from '../../shared/memberDossier.js';
 import { isAdministrator as hasAdminAccess } from '../../shared/accessRoles.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { requireApplicant } from '../../shared/authGuard.js';
@@ -23,7 +24,11 @@ export default async function (req) {
     }
 
     if (profile) {
-      const updated = await svc.entities.Profile.update(profile.id, fields);
+      if(!hasAdminAccess(user)&&body.fields?.business_role!==undefined){
+        if(!SELF_ROLES.includes(body.fields.business_role)) return Response.json({error:'Profil invalide'},{status:400});
+        fields.business_role=body.fields.business_role;
+      }
+      const updated = await editApplicationProfile(svc,profile,user,fields);
       return Response.json({ ok: true, profile: updated });
     }
 
