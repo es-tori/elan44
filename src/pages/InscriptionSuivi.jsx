@@ -1,3 +1,4 @@
+import InscriptionDates from '@/components/inscriptions/InscriptionDates';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
@@ -127,7 +128,7 @@ export default function InscriptionSuivi() {
                 <div key={l}><div className="text-xs text-slate-500">{l}</div><div className="font-semibold tabular-nums text-slate-900">{v}</div></div>
               ))}
             </div>
-            <div className="text-xs text-slate-400">Dossier créé le {formatDate(data.dossier.created_date)}</div>
+            <InscriptionDates inscription={data.dossier} />
 
             {plan && (
               <div className="pt-3 border-t border-slate-100 space-y-2">
