@@ -230,10 +230,10 @@ function ProfileForm({ initial, onSubmit, saving, admin }) {
             value={form.business_role}
             onChange={(v) => set('business_role', v)}
             className="h-10"
-            disabled={!!initial}
+            disabled={!!initial && !['pending','rejected'].includes(initial.status)}
             options={roleOptions.map((r) => ({ value: r.value, label: r.label }))}
           />
-          {initial && <p className="text-xs text-slate-400">Le rôle métier ne peut plus être modifié après création. Contactez le bureau.</p>}
+          {initial && <p className="text-xs text-slate-400">Choisissez formateur ou directeur avant la validation. Un profil déjà approuvé reste conservé.</p>}
         </div>
         <div className="space-y-1.5 col-span-2">
           <Label>Parcours de stage — texte historique</Label>
