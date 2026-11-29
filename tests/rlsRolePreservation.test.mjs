@@ -37,6 +37,9 @@ for(const [path,old] of Object.entries(before)) {
   if(!path.endsWith('/Profile.jsonc')&&!path.endsWith('/ProfileDiplome.jsonc'))test(path+': member and bureau retain existing administrative grants only',()=>{
     for(const role of ['super_administrateur','administrateur_membre','administrateur_bureau'])
     for(const record of [{},{created_by_id:'different',owner_user_id:'different',status:'active',is_open:false}])
-    for(const op of ['read','create','update','delete'])assert.equal(match(current[op],{id:'actor',role:'user',member_access_approved:true,access_role:role},record),match(old[op],{id:'actor',role:'admin'},record),role+' '+op);
+    for(const op of ['read','create','update','delete']){
+      if(path.endsWith('/ProfileInternalNote.jsonc')&&['create','update'].includes(op)){assert.equal(match(current[op],{id:'actor',role:'user',access_role:role},record),role==='super_administrateur','confidential writes use checked backend');continue;}
+      assert.equal(match(current[op],{id:'actor',role:'user',member_access_approved:true,access_role:role},record),match(old[op],{id:'actor',role:'admin'},record),role+' '+op);
+    }
   });
 }
