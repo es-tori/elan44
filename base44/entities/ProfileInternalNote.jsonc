@@ -6,10 +6,127 @@
       "type": "string"
     },
     "note": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "user_condition": {
+                "data.access_role": "super_administrateur"
+              }
+            },
+            {
+              "user_condition": {
+                "data.access_role": "administrateur_membre"
+              }
+            },
+            {
+              "user_condition": {
+                "data.access_role": "administrateur_bureau"
+              }
+            }
+          ]
+        },
+        "update": {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        }
+      }
     },
     "author_id": {
       "type": "string"
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "user_condition": {
+                "data.access_role": "super_administrateur"
+              }
+            },
+            {
+              "user_condition": {
+                "data.access_role": "administrateur_membre"
+              }
+            },
+            {
+              "user_condition": {
+                "data.access_role": "administrateur_bureau"
+              }
+            }
+          ]
+        },
+        "update": {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        }
+      }
+    },
+    "updated_by": {
+      "type": "string",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "user_condition": {
+                "data.access_role": "super_administrateur"
+              }
+            },
+            {
+              "user_condition": {
+                "data.access_role": "administrateur_membre"
+              }
+            },
+            {
+              "user_condition": {
+                "data.access_role": "administrateur_bureau"
+              }
+            }
+          ]
+        },
+        "update": {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        }
+      }
+    },
+    "edited_at": {
+      "type": "string",
+      "format": "date-time",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "user_condition": {
+                "data.access_role": "super_administrateur"
+              }
+            },
+            {
+              "user_condition": {
+                "data.access_role": "administrateur_membre"
+              }
+            },
+            {
+              "user_condition": {
+                "data.access_role": "administrateur_bureau"
+              }
+            }
+          ]
+        },
+        "update": {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        }
+      }
     }
   },
   "required": [
@@ -18,36 +135,12 @@
   ],
   "rls": {
     "create": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        },
-        {
-          "user_condition": {
-            "data.access_role": "super_administrateur"
-          }
-        },
-        {
-          "user_condition": {
-            "data.access_role": "administrateur_membre"
-          }
-        },
-        {
-          "user_condition": {
-            "data.access_role": "administrateur_bureau"
-          }
-        }
-      ]
+      "user_condition": {
+        "data.access_role": "super_administrateur"
+      }
     },
     "read": {
       "$or": [
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        },
         {
           "user_condition": {
             "data.access_role": "super_administrateur"
@@ -66,36 +159,12 @@
       ]
     },
     "update": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        },
-        {
-          "user_condition": {
-            "data.access_role": "super_administrateur"
-          }
-        },
-        {
-          "user_condition": {
-            "data.access_role": "administrateur_membre"
-          }
-        },
-        {
-          "user_condition": {
-            "data.access_role": "administrateur_bureau"
-          }
-        }
-      ]
+      "user_condition": {
+        "data.access_role": "super_administrateur"
+      }
     },
     "delete": {
       "$or": [
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        },
         {
           "user_condition": {
             "data.access_role": "super_administrateur"
