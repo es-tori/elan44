@@ -1,3 +1,4 @@
+import InscriptionDates from '@/components/inscriptions/InscriptionDates';
 import { useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useCollection } from '@/lib/useCollection';
@@ -179,7 +180,7 @@ export default function SoumissionsTable({ inscriptions, stages, lastRelance, bu
               </div>
               <div className="grid grid-cols-2 gap-1.5 text-sm">
                 <div><span className="text-slate-400">Stage</span> <span className="font-mono text-slate-600">{stageLabel(i.stage_id)}</span></div>
-                <div><span className="text-slate-400">Reçue le</span> <span className="text-slate-600">{formatDateShort(i.created_date)}</span></div>
+                <InscriptionDates inscription={i} compact />
                 <div><span className="text-slate-400">Paiement</span> <span className="text-slate-600">{formatEUR(i.amount_paid)} / {formatEUR(i.contract_amount)}</span></div>
                 <div><span className="text-slate-400">Relance</span> <span className="text-slate-600">{relance ? formatDateShort(relance.sent_date) : '—'}</span></div>
               </div>
