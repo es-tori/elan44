@@ -1,5 +1,6 @@
 import { isAdministrator as hasAdminAccess } from './accessRoles.js';
 import { findOwnProfile } from './profileIdentity.js';
+import { hasApprovedMemberAccess } from './memberApplicationPolicy.js';
 
 export class HttpError extends Error {
   constructor(status, message) {
@@ -43,12 +44,19 @@ export async function requireAdmin(base44) {
  * profile an admin created for somebody else is never treated as the admin's.
  * Suspension takes effect server-side even if a stale tab remains open.
  */
+export async function requireApplicant(base44) {
+  const user = await requireUser(base44);
+  const profile = await findOwnProfile(base44.asServiceRole, user);
+  if(profile?.deleted_at || profile?.status === 'suspended') throw new HttpError(403, 'Compte suspendu');
+  return {user, profile};
+}
+
 export async function requireActiveMember(base44) {
   const user = await requireUser(base44);
 
   const profile = await findOwnProfile(base44.asServiceRole, user);
 
-  if (profile && (profile.status === 'suspended' || profile.deleted_at || (!hasAdminAccess(user) && profile.status === 'rejected'))) {
+  if ((!hasAdminAccess(user) && !hasApprovedMemberAccess(profile)) || profile?.status === 'suspended' || profile?.deleted_at) {
     throw new HttpError(403, 'Compte suspendu ou refusé');
   }
 
