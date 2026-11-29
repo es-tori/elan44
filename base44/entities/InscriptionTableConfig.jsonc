@@ -8,7 +8,7 @@
     },
     "columns": {
       "type": "array",
-      "description": "Colonnes du tableau des réponses : ordre, libellé propre au tableau, largeur et visibilité.",
+      "description": "Colonnes du tableau des r\u00e9ponses : ordre, libell\u00e9 propre au tableau, largeur et visibilit\u00e9.",
       "items": {
         "type": "object",
         "properties": {
@@ -79,7 +79,8 @@
       "$or": [
         {
           "user_condition": {
-            "role": "user"
+            "role": "user",
+            "data.member_access_approved": true
           }
         },
         {
