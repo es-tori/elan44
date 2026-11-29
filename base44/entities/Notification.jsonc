@@ -2,6 +2,27 @@
   "name": "Notification",
   "type": "object",
   "properties": {
+    "recipient_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "read_by": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "reminder_key": {
+      "type": "string"
+    },
+    "stage_id": {
+      "type": "string"
+    },
+    "due_days": {
+      "type": "number"
+    },
     "recipient_id": {
       "type": "string"
     },
