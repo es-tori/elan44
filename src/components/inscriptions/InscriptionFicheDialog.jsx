@@ -1,3 +1,4 @@
+import ConvocationPanel from '@/components/inscriptions/ConvocationPanel';
 import InscriptionDates from '@/components/inscriptions/InscriptionDates';
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
@@ -140,6 +141,7 @@ export default function InscriptionFicheDialog({ inscriptionId, onClose, onSaved
             </div>
 
             <InscriptionDates inscription={ins} />
+            <ConvocationPanel stageId={ins.stage_id} inscriptionId={ins.id} />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
