@@ -132,7 +132,7 @@ test('administrative creation/import ignores submitted creation and confirmation
 test('public pre-registration ignores submitted payment and confirmation timestamps',async()=>{
   const f=fixture();
   const r=await invoke(f,'publicInscription',{action:'create',stage_id:'s1',first_name:'Test',last_name:'Person',email:'test@example.test',started_at:Date.now()-10000,amount_paid:100,registered_at:confirmed,created_date:confirmed});
-  assert.equal(r.status,200);assert.equal(f.row.amount_paid,0);assert.equal(f.row.registered_at,undefined);assert.equal(f.row.created_date,created);
+  assert.equal(r.status,200,JSON.stringify(r.data));assert.equal(f.row.amount_paid,0);assert.equal(f.row.registered_at,undefined);assert.equal(f.row.created_date,created);
 });
 test('Stripe single payment and repeated notification preserve the first timestamp',async()=>{
   const f=fixture();
