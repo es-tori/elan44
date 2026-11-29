@@ -60,5 +60,6 @@ export default function ConvocationPanel({ stageId, inscriptionId }) {
     {summary&&<p role="status" className="rounded-lg bg-slate-50 p-3 text-sm">Récapitulatif : {summary.sent} envoyé(s), {summary.failed} échec(s), {summary.uncertain} à vérifier, {summary.skipped} ignoré(s).</p>}
     {items.some(i=>['uncertain','legacy'].includes(i.status))&&<p className="text-xs text-amber-700">Un historique ou un résultat incertain n’est jamais renvoyé automatiquement. Vérifiez les messages envoyés dans Gmail. La vérification automatique nécessite un accès de lecture à la boîte connectée.</p>}
     <ConvocationTable items={items} />
+    {data?.history?.length>0&&<details><summary className="cursor-pointer text-sm font-medium text-slate-600">Historique de toutes les versions ({data.history.length})</summary><ConvocationTable items={data.history} history /></details>}
   </section>;
 }
