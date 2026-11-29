@@ -7,6 +7,7 @@ export default async function(req) {
   try {
     const base44=createClientFromRequest(req);
     await requireAdmin(base44);
-    return Response.json(await runConvocationReminders(base44));
+    const result = await runConvocationReminders(base44);
+    return Response.json(result, { status: result.results.some(r => r.status === 'error') ? 503 : 200 });
   }catch(error){return errorResponse(error,'convocationReminders');}
 }
