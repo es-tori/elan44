@@ -60,7 +60,7 @@ async function specification(ctx,p,scope,operation){
   const latest=rows.filter(x=>x.recipient===r.recipient).sort((a,b)=>(b.generation||0)-(a.generation||0))[0];
   return {...r,status:latest?.status||'pending',dispatch_id:latest?.id||null,attempts:latest?.attempts||0,safe_retry:!!latest?.safe_retry,latest};
  });
- const approval=await hash({frais_id:p.id,version:p.reimbursement_version,scope,operation,amount:p.reimbursed_amount,at:p.reimbursed_at,paid_on:p.reimbursement_paid_on,recipients:recipients.map(({profile_id,recipient,status,dispatch_id,attempts})=>({profile_id,recipient,status,dispatch_id,attempts}))});
+ const approval=await hash({frais_id:p.id,version:p.reimbursement_version,scope,operation,amount:p.reimbursed_amount,at:p.reimbursed_at,paid_on:p.reimbursement_paid_on,owner_id:p.profile_id,messages:recipients.map(r=>message(p,stage,r.personal)),recipients:recipients.map(({profile_id,recipient,status,dispatch_id,attempts})=>({profile_id,recipient,status,dispatch_id,attempts}))});
  return {stage,owner,warnings,recipients,rows,approval};
 }
 function selectable(r,operation){
@@ -105,15 +105,15 @@ export async function reimbursementAction(base44,user,body){
    let row=target.latest;
    if(!row||operation==='resend'){
     const content=message(p,spec.stage,target.personal);
-    row=await ctx.write(()=>svc.entities.ReimbursementDispatch.create({frais_id:p.id,stage_id:p.stage_id,version:p.reimbursement_version,profile_id:target.profile_id,recipient:target.recipient,...content,generation:(row?.generation||0)+1,attempts:0,status:'prepared',requested_by:user.id,requested_at:now(),request_id:crypto.randomUUID(),resend_of:operation==='resend'?row?.id||null:null,resend_reason:operation==='resend'?reason:null,history:[]}));
+    row=await ctx.write(()=>svc.entities.ReimbursementDispatch.create({frais_id:p.id,stage_id:p.stage_id,version:p.reimbursement_version,profile_id:target.profile_id,recipient:target.recipient,...content,generation:(row?.generation||0)+1,attempts:0,status:'prepared',requested_by:user.id,requested_by_label:user.full_name||user.email||user.id,requested_at:now(),request_id:crypto.randomUUID(),resend_of:operation==='resend'?row?.id||null:null,resend_reason:operation==='resend'?reason:null,history:[]}));
    }
    const at=now(),attempt=(row.attempts||0)+1,messageId='<elan-refund-'+row.id+'-'+attempt+'@elan-ofac.org>';
-   await ctx.write(()=>svc.entities.ReimbursementDispatch.update(row.id,{status:'sending',attempts:attempt,safe_retry:false,message_id:messageId,requested_by:user.id,requested_at:at,history:[...(row.history||[]),{at,actor_id:user.id,action:operation,attempt,status:'sending'}]}));
+   await ctx.write(()=>svc.entities.ReimbursementDispatch.update(row.id,{status:'sending',attempts:attempt,safe_retry:false,message_id:messageId,requested_by:user.id,requested_by_label:user.full_name||user.email||user.id,requested_at:at,history:[...(row.history||[]),{at,actor_id:user.id,actor_label:user.full_name||user.email||user.id,action:operation,attempt,status:'sending'}]}));
    let provider,error;
    try{provider=await sendGmail(base44,{to:target.recipient,subject:row.subject,html:row.html,messageId});if(!provider?.id)throw Object.assign(new Error('Le prestataire n’a pas confirmé l’envoi.'),{safeToRetry:false});}catch(e){error=e;}
    const status=error?(error.safeToRetry===true?'failed':'uncertain'):'sent';
-   const event={at:now(),actor_id:user.id,action:operation,attempt,status,provider_id:provider?.id||null,error:error?(error.safeToRetry===true?'Envoi refusé par le prestataire.':'Résultat incertain : vérifier Gmail.'):null};
-   await ctx.write(()=>svc.entities.ReimbursementDispatch.update(row.id,{status,safe_retry:status==='failed',provider_id:provider?.id||null,sent_at:status==='sent'?now():null,last_error:event.error,history:[...(row.history||[]),{at,actor_id:user.id,action:operation,attempt,status:'sending'},event]}));
+   const event={at:now(),actor_id:user.id,actor_label:user.full_name||user.email||user.id,action:operation,attempt,status,provider_id:provider?.id||null,error:error?(error.safeToRetry===true?'Envoi refusé par le prestataire.':'Résultat incertain : vérifier Gmail.'):null};
+   await ctx.write(()=>svc.entities.ReimbursementDispatch.update(row.id,{status,safe_retry:status==='failed',provider_id:provider?.id||null,sent_at:status==='sent'?now():null,last_error:event.error,history:[...(row.history||[]),{at,actor_id:user.id,actor_label:user.full_name||user.email||user.id,action:operation,attempt,status:'sending'},event]}));
    results.push({profile_id:target.profile_id,recipient:target.recipient,status,error:event.error});
   }
   return {ok:results.every(r=>r.status==='sent'),results,attempted_ids:results.map(r=>r.profile_id)};
