@@ -1,0 +1,116 @@
+{
+  "name": "ReimbursementDispatch",
+  "type": "object",
+  "properties": {
+    "frais_id": {
+      "type": "string"
+    },
+    "stage_id": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "recipient": {
+      "type": "string"
+    },
+    "profile_id": {
+      "type": "string"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "html": {
+      "type": "string"
+    },
+    "message_id": {
+      "type": "string"
+    },
+    "provider_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "last_error": {
+      "type": "string"
+    },
+    "requested_by": {
+      "type": "string"
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "resend_reason": {
+      "type": "string"
+    },
+    "resend_of": {
+      "type": "string"
+    },
+    "generation": {
+      "type": "number"
+    },
+    "attempts": {
+      "type": "number"
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "safe_retry": {
+      "type": "boolean"
+    },
+    "requested_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sent_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "frais_id",
+    "version",
+    "recipient",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "data.access_role": "super_administrateur"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "data.access_role": "super_administrateur"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "data.access_role": "super_administrateur"
+      }
+    }
+  }
+}
