@@ -25,7 +25,7 @@ function fixture(extra = {}) {
   const entities=new Proxy({Inscription:ins,PaymentAttempt:{
     filter:async q=>attempts.filter(a=>matches(a,q)),
     update:async(id,data)=>Object.assign(attempts.find(a=>a.id===id),data),
-  },Stage:{get:async()=>({id:'s1',price:100,capacity:0,is_open:true})},
+  },Stage:{get:async()=>({id:'s1',price:100,capacity:0,is_open:true}),updateMany:async()=>({success:true,updated:1})},
   Profile:{filter:async()=>[{id:'p',owner_user_id:'admin',status:'active'}]}},{
     get:(obj,key)=>obj[key]||{filter:async()=>[],list:async()=>[],get:async()=>null,create:async()=>({}),count:async()=>0}
   });
