@@ -27,14 +27,14 @@ export default function MemberDossierPanel({profileId,onChanged}){
    setDiploma(d=>({...d,document_id:r.document_id}));
   }catch(e){setError(e.response?.data?.error||e.message);}finally{setBusy(false);}
  };
- const openDocument=async id=>{try{const r=await call({action:'download',id});window.open(r.signed_url,'_blank','noopener,noreferrer');setOpened(a=>[...a,id]);}catch(e){setError(e.response?.data?.error||e.message);}};
+ const openDocument=async id=>{try{const r=await call({action:'download',id});window.open(r.signed_url||r.legacy_url,'_blank','noopener,noreferrer');setOpened(a=>[...a,id]);}catch(e){setError(e.response?.data?.error||e.message);}};
  if(!data)return <div role="status">{error||'Chargement du dossier…'}</div>;
  const p=data.profile;
  const superseded=new Set(data.diplomas.map(d=>d.supersedes_id).filter(Boolean));
  const current=data.diplomas.filter(d=>!d.archived_at&&!superseded.has(d.id));
  const required=current.filter(d=>data.requirements.includes(categories.find(c=>c.id===d.category_id)?.name?.toUpperCase()));
  const cat=categories.find(c=>c.id===diploma.category_id);
- const events={submit:'Demande soumise',approve:'Demande approuvée',refuse:'Demande refusée',diplome_save:'Diplôme enregistré',diplome_archive:'Diplôme retiré',journey_save:'Parcours enregistré',journey_archive:'Entrée de parcours retirée'};
+ const events={profile_edit:'Profil corrigé',submit:'Demande soumise',approve:'Demande approuvée',refuse:'Demande refusée',diplome_save:'Diplôme enregistré',diplome_archive:'Diplôme retiré',journey_save:'Parcours enregistré',journey_archive:'Entrée de parcours retirée'};
  return <section className="space-y-5 bg-white border rounded-xl p-5">
   <h2 className="font-semibold text-lg">Demande de compte et parcours</h2>
   <p className="text-sm">Diplômes requis : {data.requirements.join(' + ')||'Aucun pour ce profil'}{data.requirements.includes('BAFD')?' ; RAE valide pour le BAFD.':'.'}</p>
@@ -44,7 +44,7 @@ export default function MemberDossierPanel({profileId,onChanged}){
    <h3 className="font-semibold">Diplômes et justificatifs privés</h3>
    {current.map(d=><div key={d.id} className="border rounded p-3 space-y-2">
     <div>{categories.find(c=>c.id===d.category_id)?.name||d.other_name}{d.rae_date?' · RAE jusqu’au '+day(d.rae_date):''}</div>
-    {d.document_id?<Button variant="outline" size="sm" onClick={()=>openDocument(d.id)}>Consulter le justificatif</Button>:<p className="text-amber-800 text-sm">{d.legacy_proof?'Ancienne pièce conservée. ':''}Redéposer un justificatif pour toute nouvelle validation.</p>}
+    {d.document_id?<Button variant="outline" size="sm" onClick={()=>openDocument(d.id)}>Consulter le justificatif</Button>:<div><p className="text-amber-800 text-sm">{d.legacy_proof?'Ancienne pièce conservée. ':''}Redéposer un justificatif pour toute nouvelle validation.</p>{d.legacy_proof&&<Button size="sm" variant="outline" onClick={()=>openDocument(d.id)}>Consulter l’ancienne pièce non vérifiée</Button>}</div>}
     <div className="flex gap-2"><Button disabled={busy} size="sm" variant="outline" onClick={()=>setDiploma({...d,document_id:d.document_id||''})}>Remplacer / corriger</Button><Button disabled={busy} size="sm" variant="outline" onClick={()=>run({action:'diplome_archive',id:d.id})}>Retirer</Button></div>
    </div>)}
    <form className="space-y-3 border rounded p-3" onSubmit={e=>{e.preventDefault();run({action:'diplome_save',id:diploma.id,data:diploma},()=>setDiploma({category_id:'',other_name:'',rae_date:'',document_id:''}));}}>
