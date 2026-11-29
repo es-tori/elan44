@@ -1,10 +1,11 @@
+import InscriptionDates from '@/components/inscriptions/InscriptionDates';
 import { isAdministrator as hasAdminAccess } from '@/lib/accessRoles';
 import { useCallback, useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Eye, FileText, Printer, Loader2, Pencil, Mail } from 'lucide-react';
-import { formatDate, statusColor, statusLabel } from '@/lib/format';
+import { statusColor, statusLabel } from '@/lib/format';
 import { toast } from '@/components/ui/use-toast';
 import { openFichePdf } from '@/lib/fichePdf';
 import InscriptionFicheDialog from '@/components/inscriptions/InscriptionFicheDialog';
@@ -91,7 +92,8 @@ export default function StageFiches({ stageId, stageCode }) {
             <FileText className="w-4 h-4 text-amber-600 shrink-0" />
             <div className="min-w-0 flex-1">
               <div className="font-medium text-slate-900 truncate">{i.first_name} {i.last_name}</div>
-              <div className="text-xs text-slate-500">{i.reference} · inscrit le {formatDate(i.created_date)}</div>
+              <div className="text-xs text-slate-500">{i.reference}</div>
+              <InscriptionDates inscription={i} compact />
             </div>
             <span className={`hidden sm:inline px-2 py-0.5 rounded-full text-xs font-medium ${statusColor(i.status)}`}>{statusLabel(i.status)}</span>
             <Button size="sm" variant="ghost" onClick={() => setEmailsId(i.id)} className="min-h-[44px]" title="Aperçu des emails">
