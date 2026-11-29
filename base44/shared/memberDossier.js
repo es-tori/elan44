@@ -88,7 +88,7 @@ export async function memberDossier(base44,body){
   if(p.deleted_at||p.status==='suspended')fail('Compte indisponible.',403);
   if(reviewer&&!allowedValidation(user,await profileAccount(svc,p),p))fail('Décision non autorisée.',403);
   const at=new Date().toISOString(),event={id:crypto.randomUUID(),action,at,actor_id:user.id,actor_email:user.email,revision:p.application_revision||0};
-  if(['approve','refuse'].includes(action)&&body.expected_revision!==undefined&&body.expected_revision!==(p.application_revision||0))fail('La demande a changé. Rechargez le dossier.',409);
+  if(['approve','refuse'].includes(action)&&body.expected_revision!==(p.application_revision||0))fail('La demande a changé. Rechargez le dossier.',409);
   if(action==='refuse'){
    const comment=String(body.comment||'').trim();if(!comment||comment.length>5000)fail('Le commentaire du bureau est obligatoire (5 000 caractères maximum).');
    event.comment=comment;event.diploma_ids=(await rows(svc.entities.ProfileDiplome,{profile_id:p.id})).map(d=>d.id);
@@ -125,7 +125,7 @@ export async function memberDossier(base44,body){
    }
    // Editing a submitted request requires a fresh submission. Existing approved
    // accounts keep their current approval; new/reviewed requests retain snapshots.
-   const fields=p.application_state==='submitted'?{application_state:'draft',validation_status:'pending',application_revision:(p.application_revision||0)+1}:{};
+   const fields=['submitted','approved'].includes(p.application_state)||p.validation_status==='validated'?{application_state:'draft',validation_status:'pending',application_revision:(p.application_revision||0)+1}:{};
    await append(svc,p,token,event,fields);
   }else{
    const old=body.id?await svc.entities.MemberJourneyEntry.get(body.id):null;
