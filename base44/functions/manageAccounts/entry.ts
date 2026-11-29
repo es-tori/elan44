@@ -50,6 +50,7 @@ export default async function(req) {
       const profile = await svc.entities.Profile.get(body.profile_id);
       const target = await profileAccount(svc, profile);
       if (adminRole(target) || target?.role === 'admin' || profile.business_role === 'permanent' || profile.status !== 'rejected') return fail(403, 'Suppression non autorisée');
+      if(profile.application_history?.length) return fail(409,'Ce dossier possède un historique de décisions à conserver. Sa suppression nécessite un traitement distinct.');
       await svc.entities.Profile.delete(profile.id);
       return Response.json({ ok: true });
     }
