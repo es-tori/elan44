@@ -35,6 +35,9 @@
     "last_error": {
       "type": "string"
     },
+    "requested_by_label": {
+      "type": "string"
+    },
     "requested_by": {
       "type": "string"
     },
