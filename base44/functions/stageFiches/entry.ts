@@ -1,3 +1,4 @@
+import { isFullyPaid } from '../../shared/inscriptionDates.js';
 import { isAdministrator as hasAdminAccess } from '../../shared/accessRoles.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.57';
 import { requireActiveMember, HttpError } from '../../shared/authGuard.js';
@@ -44,7 +45,8 @@ export default async function (req) {
         items: rows.map((i) => ({
           id: i.id, first_name: i.first_name, last_name: i.last_name,
           reference: i.reference, status: i.status, created_date: i.created_date,
-          registered_at: i.registered_at, contract_amount: i.contract_amount, amount_paid: i.amount_paid,
+          registered_at: i.registered_at,
+          registration_history_unknown: !i.registered_at && isFullyPaid(i),
         })),
       });
     }
