@@ -1,0 +1,102 @@
+{
+  "name": "MemberJourneyEntry",
+  "type": "object",
+  "properties": {
+    "profile_id": {
+      "type": "string"
+    },
+    "owner_user_id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "manual"
+      ]
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "stage",
+        "animation",
+        "direction"
+      ]
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "organisation": {
+      "type": "string"
+    },
+    "children_count": {
+      "type": "number"
+    },
+    "acm_type": {
+      "type": "string"
+    },
+    "stage_type": {
+      "type": "string",
+      "enum": [
+        "BAFA",
+        "BAFD"
+      ]
+    },
+    "notes": {
+      "type": "string"
+    },
+    "archived_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "revision": {
+      "type": "number"
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  },
+  "required": [
+    "profile_id",
+    "source",
+    "kind",
+    "start_date",
+    "end_date"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "data.access_role": "super_administrateur"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "data.access_role": "super_administrateur"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "data.access_role": "super_administrateur"
+      }
+    }
+  }
+}
