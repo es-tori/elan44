@@ -1,3 +1,4 @@
+import { previewConvocations, sendConvocations } from '../../shared/convocations.js';
 import { updatePaymentWithRegistration } from '../../shared/inscriptionPaymentDates.js';
 import { requireAdmin } from '../../shared/authGuard.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
@@ -57,6 +58,12 @@ export default async function (req) {
     if (ins.deleted_at) return Response.json({ error: 'Dossier supprimé' }, { status: 410 });
 
     const origin = resolveAppOrigin(req);
+    if (action === 'convocation') {
+      const preview = await previewConvocations(base44, ins.stage_id, inscription_id);
+      const batch = await sendConvocations(base44, { stageId: ins.stage_id, inscriptionIds: [inscription_id], version: preview.version }, origin);
+      const result = batch.results[0];
+      return Response.json({ ok: result?.status === 'sent', status: result?.status || 'skipped', convocation: result });
+    }
     const now = new Date().toISOString();
 
     // --- Encaissement hors ligne : le moyen de paiement est choisi par le bureau,
