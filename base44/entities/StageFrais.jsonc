@@ -21,7 +21,7 @@
       "enum": [
         "Transport",
         "Alimentation",
-        "Matériel pédagogique",
+        "Mat\u00e9riel p\u00e9dagogique",
         "Autres"
       ]
     },
@@ -120,6 +120,81 @@
           }
         }
       }
+    },
+    "reimbursement_status": {
+      "type": "string",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        }
+      },
+      "enum": [
+        "effectue"
+      ]
+    },
+    "reimbursed_amount": {
+      "type": "number",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        }
+      }
+    },
+    "reimbursed_at": {
+      "type": "string",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        }
+      },
+      "format": "date-time"
+    },
+    "reimbursement_confirmed_by": {
+      "type": "string",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        }
+      }
+    },
+    "reimbursement_version": {
+      "type": "string",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        }
+      }
+    },
+    "reimbursement_lock": {
+      "type": "string",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        }
+      }
+    },
+    "reimbursement_lock_until": {
+      "type": "string",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        }
+      },
+      "format": "date-time"
     }
   },
   "required": [
