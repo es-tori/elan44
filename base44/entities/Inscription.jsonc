@@ -2,6 +2,18 @@
   "name": "Inscription",
   "type": "object",
   "properties": {
+    "registered_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Premier passage r\u00e9el au r\u00e8glement int\u00e9gral enregistr\u00e9 c\u00f4t\u00e9 serveur. Absent si historique inconnu ; jamais d\u00e9duit de created_date ou de la facture.",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        }
+      }
+    },
     "reference": {
       "type": "string"
     },
@@ -41,15 +53,15 @@
     },
     "answers": {
       "type": "object",
-      "description": "Réponses aux champs complémentaires du formulaire d'inscription"
+      "description": "R\u00e9ponses aux champs compl\u00e9mentaires du formulaire d'inscription"
     },
     "answer_comments": {
       "type": "object",
-      "description": "Commentaires internes sur les réponses : { [colonne]: { text, at, by } }."
+      "description": "Commentaires internes sur les r\u00e9ponses : { [colonne]: { text, at, by } }."
     },
     "custom_values": {
       "type": "object",
-      "description": "Valeurs des colonnes ajoutées au tableau des réponses : { [colonne]: texte }."
+      "description": "Valeurs des colonnes ajout\u00e9es au tableau des r\u00e9ponses : { [colonne]: texte }."
     },
     "payment_method": {
       "type": "string"
