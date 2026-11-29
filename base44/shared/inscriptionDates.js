@@ -28,6 +28,6 @@ export function formatRegistrationDate(value) {
 export function inscriptionDateLabels(ins = {}) {
   return {
     preregistered: formatRegistrationDate(ins.created_date) || 'Date de pré-inscription non renseignée',
-    registered: formatRegistrationDate(ins.registered_at) || (isFullyPaid(ins) ? "Date d'inscription non renseignée" : 'Inscription non confirmée'),
+    registered: formatRegistrationDate(ins.registered_at) || (ins.registration_history_unknown === true || isFullyPaid(ins) ? "Date d'inscription non renseignée" : 'Inscription non confirmée'),
   };
 }
