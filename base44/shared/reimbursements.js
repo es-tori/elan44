@@ -29,7 +29,7 @@ function message(p,stage,personal){
  const ref='FRAIS-'+p.id,subject='Remboursement effectué — '+(stage.code||'stage')+' — '+ref;
  const details=personal?'<p>Montant remboursé pour ce frais : <strong>'+Number(p.reimbursed_amount).toFixed(2).replace('.',',')+' €</strong>.</p>':'';
  const date=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',dateStyle:'long'}).format(new Date(p.reimbursement_paid_on+'T12:00:00Z'));
- const html='<p>Bonjour,</p><p>Le remboursement de frais <strong>'+esc(ref)+'</strong>, concernant le stage <strong>'+esc(stage.code||stage.id)+'</strong>, est enregistré comme <strong>effectué</strong> au '+esc(date)+'.</p>'+details+(personal?'<p>Le délai d’apparition du virement dépend de votre banque.</p>':'<p>Pour toute question, contactez le bureau.</p>');
+ const html='<p>Bonjour,</p><p>Le remboursement de frais <strong>'+esc(ref)+'</strong>, concernant le stage <strong>'+esc(stage.code||stage.id)+'</strong>, est enregistré comme <strong>effectué</strong> au '+esc(date)+'.</p>'+details+'<p>Pour toute question, contactez le bureau.</p>';
  return {subject,html};
 }
 async function specification(ctx,p,scope,operation){
