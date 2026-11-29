@@ -14,7 +14,10 @@ export async function load(path, f) {
   const get = async id => {
     if(cache.has(id)) return cache.get(id);
     let module;
-    if(id.startsWith('npm:@base44/sdk')) {
+    if (f.modules?.[id]) {
+      const exports = f.modules[id];
+      module = new vm.SyntheticModule(Object.keys(exports), function(){ for (const [key,value] of Object.entries(exports)) this.setExport(key,value); }, {context,identifier:id});
+    } else if(id.startsWith('npm:@base44/sdk')) {
       module = new vm.SyntheticModule(['createClientFromRequest'], function(){this.setExport('createClientFromRequest',()=>f.client);},{context,identifier:id});
     } else if(id === 'base44:runtime') {
       module = new vm.SyntheticModule(['secrets'],function(){this.setExport('secrets',{get:key=>key === 'STRIPE_WEBHOOK_SECRET' ? '******' : '******'});},{context,identifier:id});
