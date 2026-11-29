@@ -31,7 +31,7 @@ export default function F2fManager() {
   };
   const removeParticipant = async (pid) => { await base44.entities.F2fParticipant.delete(pid); reloadP(); };
   const setAttended = async (p, v) => { try { await base44.entities.F2fParticipant.update(p.id, { attended: v }); reloadP(); } catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); } };
-  const setNote = async (p, note) => { try { await base44.entities.F2fParticipant.update(p.id, { note }); } catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); } };
+  const setNote = async (p, note) => { try { const res=await base44.functions.invoke('confidentialNotes',{action:'f2f_update',id:p.id,note,expected_note:p.note||''});if(res.data?.error)throw new Error(res.data.error);reloadP(); } catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); } };
   const onFile = async (p, file) => {
     try { const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file }); await base44.entities.F2fParticipant.update(p.id, { file_uri }); reloadP(); toast({ title: 'Fichier ajouté' }); }
     catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
@@ -40,7 +40,7 @@ export default function F2fManager() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <p className="text-slate-500">Sessions F2F initiales et continues — présence, notes et fichiers.</p>
+        <p className="text-slate-500">Sessions F2F initiales et continues — présence, commentaires confidentiels et fichiers.</p>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" />Nouvelle session</Button></DialogTrigger>
           <DialogContent><DialogHeader><DialogTitle>Nouvelle session F2F</DialogTitle></DialogHeader><F2fForm onCreate={create} /></DialogContent>
@@ -82,7 +82,8 @@ export default function F2fManager() {
                         <div className="flex flex-wrap gap-2">
                           <Input
                             className="h-8 text-xs flex-1 min-w-[160px]"
-                            placeholder="Note / observation"
+                            aria-label="Commentaire confidentiel réservé au bureau"
+                            placeholder="Commentaire confidentiel (bureau uniquement)"
                             defaultValue={p.note || ''}
                             onBlur={(e) => { if ((p.note || '') !== e.target.value) setNote(p, e.target.value); }}
                           />
