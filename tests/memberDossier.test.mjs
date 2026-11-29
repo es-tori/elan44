@@ -22,7 +22,7 @@ function match(row,q){
  });
 }
 function fixture({role='formateur',status='pending',admin=null}={}){
- const member={id:'member',email:'member@example.test',role:'user',member_access_approved:false};
+ const member={id:'member',email:'member@example.test',role:'user',member_access_approved:status==='active'};
  const reviewer={id:'reviewer',email:'bureau@example.test',role:admin==='super_administrateur'?'admin':'user',access_role:admin||'administrateur_bureau'};
  let actor=admin?reviewer:member,seq=0;
  const db={
@@ -191,7 +191,7 @@ test('download is restricted to owner and authorized reviewer, never arbitrary U
  assert.equal((await f.invoke({action:'download',id:d.id})).status,200);
  f.actAs({id:'outsider',role:'user'});assert.equal((await f.invoke({action:'download',profile_id:'p',id:d.id})).status,403);
  f.actAs(f.reviewer);assert.equal((await f.invoke({action:'download',profile_id:'p',id:d.id})).status,200);
- f.actAs(f.member);assert.equal((await f.invoke({action:'download',id:'not-registered',file_uri:'private:other'})).status,500);
+ f.actAs(f.member);assert.equal((await f.invoke({action:'download',id:'not-registered',file_uri:'private:other'})).status,404);
  assert.equal(f.signed.includes('private:other'),false);
 });
 test('diploma replacement keeps previous proof and decision snapshot',async()=>{
