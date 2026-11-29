@@ -269,6 +269,51 @@ test('strict Gmail path requires a provider id, sends one To and never blindly r
     assert.equal(calls,1);assert.match(raw,/To: person0@example.test/);assert.match(raw,/Message-ID: <unique@example.test>/);assert.doesNotMatch(raw,/(^|\r\n)(Cc|Bcc):/i);
   }
 });
+
+test('provider reconciliation confirms only a real sent Gmail message and its date',async()=>{
+  const f=fixture({count:1}),m=await api(f),v=await m.previewConvocations(f.client,'s1');
+  f.db.failures.set('person0@example.test',{safe:false});
+  await m.sendConvocations(f.client,sendArgs(v),'https://example.test');
+  f.fetch=async url=>String(url).includes('messages?')?Response.json({messages:[{id:'proof1'}]}):Response.json({id:'proof1',internalDate:String(Date.parse('2026-11-29T10:00:00Z')),labelIds:['SENT']});
+  const verifier=await api(f),r=await verifier.reconcileConvocations(f.client,'s1',['i0']);
+  assert.equal(r.results[0].status,'sent');assert.equal(f.db.tables.ConvocationDispatch[0].sent_at,'2026-11-29T10:00:00.000Z');
+  await m.sendConvocations(f.client,sendArgs(v),'https://example.test');assert.equal(f.db.providerCalls.length,1);
+});
+test('missing Gmail read permission or no search result never permits an automatic resend',async()=>{
+  for(const response of [()=>Response.json({error:'forbidden'},{status:403}),()=>Response.json({messages:[]})]){
+    const f=fixture({count:1}),m=await api(f),v=await m.previewConvocations(f.client,'s1');
+    f.db.failures.set('person0@example.test',{safe:false});await m.sendConvocations(f.client,sendArgs(v),'https://example.test');
+    f.fetch=response;const verifier=await api(f);await verifier.reconcileConvocations(f.client,'s1',['i0']);
+    assert.equal(f.db.tables.ConvocationDispatch[0].status,'uncertain');
+    await m.sendConvocations(f.client,{...sendArgs(v),retryFailed:true},'https://example.test');assert.equal(f.db.providerCalls.length,1);
+  }
+});
+test('missing required attachment is a retryable failure with no provider attempt',async()=>{
+  const f=fixture({count:1});
+  f.db.tables.EmailTemplate.push({id:'tpl',key:'convocation',subject:'Test',html:'Test',is_active:true,attachments:[{file_uri:'private/document',name:'convocation.pdf'}]});
+  const m=await api(f),v=await m.previewConvocations(f.client,'s1');
+  const r=await m.sendConvocations(f.client,sendArgs(v),'https://example.test');
+  assert.equal(r.results[0].status,'failed');assert.equal(f.db.providerCalls.length,0);
+  assert.equal(f.db.tables.ConvocationDispatch[0].safe_retry,true);
+});
+test('explicit new version is independently tracked and history remains scoped to the requested person',async()=>{
+  const f=fixture(),m=await api(f),v=await m.previewConvocations(f.client,'s1');
+  await m.sendConvocations(f.client,sendArgs(v),'https://example.test');
+  await m.newConvocationVersion(f.client,'s1');
+  const newer=await m.previewConvocations(f.client,'s1');assert.notEqual(newer.version,v.version);
+  await m.sendConvocations(f.client,sendArgs(newer),'https://example.test');
+  const own=await m.previewConvocations(f.client,'s1','i0');
+  assert.equal(own.history.length,2);assert.ok(own.history.every(h=>h.inscription_id==='i0'));
+  const bulk=await m.previewConvocations(f.client,'s1');assert.ok(bulk.history.every(h=>!('recipient'in h)));
+});
+test('other stages and unpaid recipients cannot be selected by a forged backend request',async()=>{
+  const f=fixture(),m=await api(f);
+  f.db.tables.Inscription[0].stage_id='other';f.db.tables.Inscription[1].amount_paid=0;
+  const v=await m.previewConvocations(f.client,'s1');
+  const result=await m.sendConvocations(f.client,{stageId:'s1',version:v.version,inscriptionIds:['i0','i1']},'https://example.test');
+  assert.ok(result.results.every(r=>r.status==='skipped'));assert.equal(f.db.providerCalls.length,0);
+});
+
 test('workflow is hourly in the same Paris timezone as the deadline calculation',async()=>{
   const path=new URL('../base44/workflows/Convocation Reminders.jsonc',import.meta.url);
   try{const d=JSON.parse(await readFile(path,'utf8'));assert.equal(d.trigger.config.timezone,'Europe/Paris');assert.equal(d.trigger.config.cron_expression,'0 * * * *');assert.equal(d.definition.do[0].rappeler.with.function_name,'convocationReminders');}
