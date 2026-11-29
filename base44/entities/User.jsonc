@@ -1,5 +1,17 @@
 {
   "properties": {
+    "member_access_approved": {
+      "type": "boolean",
+      "default": false,
+      "description": "Acc\u00e8s m\u00e9tier confirm\u00e9 par le serveur apr\u00e8s approbation du dossier. Jamais modifiable par le demandeur.",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        }
+      }
+    },
     "role": {
       "type": "string",
       "description": "The role of the user in the app",
