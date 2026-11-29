@@ -19,7 +19,7 @@ async function withStage(svc, id, work, clock = () => new Date()) {
   ]},{$set:{convocation_lock:token,convocation_lock_until:until}});
   if(acquired?.success!==true||acquired.updated!==1)throw new HttpError(409,'Un traitement de convocations est en cours. Réessayez après sa fin.');
   let dirty=false;
-  const ctx={svc,token,clock,stage:await svc.entities.Stage.get(id),
+  const ctx={svc,token,clock,get dirty(){return dirty;},stage:await svc.entities.Stage.get(id),
     write:async op=>{dirty=true;const result=await op();dirty=false;return result;},
     assert:async()=>{
       const current=await svc.entities.Stage.get(id);
@@ -117,7 +117,7 @@ export async function sendConvocations(base44,{stageId,inscriptionIds,version,re
       const item=initial.items.find(i=>i.inscription_id===id);
       const ins=await ctx.svc.entities.Inscription.get(id).catch(e=>e.status===404?null:Promise.reject(e));
       if(!item||!eligibleInscription(currentStage,ins)){results.push({inscription_id:id,status:'skipped',reason:'non éligible'});continue;}
-      const allowed=retryFailed?item.retryable:['pending','prepared'].includes(item.status);
+      const allowed=Number(item.attempts||0)<MAX_ATTEMPTS && (retryFailed?item.retryable:['pending','prepared'].includes(item.status));
       if(!allowed){results.push({inscription_id:id,status:'skipped',reason:item.status});continue;}
       let row=item.row;
       if(!row){
