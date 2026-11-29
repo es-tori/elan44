@@ -126,7 +126,7 @@ export default function MyProfile() {
         <ProfileForm initial={profile} saving={saving} onSubmit={save} admin={admin} />
       </div>
 
-      {!admin && <MemberDossierPanel />}
+      {!admin && profile?.id && <MemberDossierPanel key={profile.id} />}
 
       {!admin && (
         <Link to="/mes-diplomes" className="block bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:border-amber-300 transition">
