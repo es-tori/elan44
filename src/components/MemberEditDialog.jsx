@@ -104,7 +104,7 @@ export default function MemberEditDialog({ profile, onClose, onSaved }) {
           </div>
           <div className="space-y-1.5">
             <Label>Rôle</Label>
-            <MobileSelect value={form.business_role} onChange={(v) => set('business_role', v)} options={[
+            <MobileSelect disabled={profile.status==='active'} value={form.business_role} onChange={(v) => set('business_role', v)} options={[
               { value: 'formateur', label: businessRoleLabel('formateur', form.civility) },
               { value: 'directeur', label: businessRoleLabel('directeur', form.civility) },
             ]} />
@@ -114,13 +114,13 @@ export default function MemberEditDialog({ profile, onClose, onSaved }) {
             {canSuspend ? <>
             <MobileSelect value={form.status} onChange={(v) => set('status', v)} options={[
               { value: 'pending', label: 'En attente' },
-              { value: 'active', label: 'Actif' },
+              ...(profile.status==='active'||profile.status==='suspended'?[{ value: 'active', label: 'Actif (approuvé)' }]:[]),
               { value: 'suspended', label: 'Suspendu' },
-              { value: 'rejected', label: 'Refusé (ancien statut)' },
+              ...(profile.status==='rejected'?[{value:'rejected',label:'Refusé (ancien statut)'}]:[]),
             ]} /></> : <p className="text-sm text-slate-500">{profile.status} — validation depuis la liste des demandes</p>}
           </div>
           <div className="space-y-1.5 col-span-2">
-            <Label>Parcours</Label>
+            <Label>Parcours de stage — texte historique</Label>
             <Textarea value={form.parcours} onChange={(e) => set('parcours', e.target.value)} rows={3} />
           </div>
         </div>
