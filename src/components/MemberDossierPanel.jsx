@@ -16,7 +16,7 @@ export default function MemberDossierPanel({profileId,onChanged}){
  const call=async body=>{const r=await base44.functions.invoke('memberDossier',{...body,profile_id:profileId});if(r.data?.error)throw new Error(r.data.error);return r.data;};
  const reload=async()=>{const next=await call({action:'get'});setData(next);setReviewed([]);setOpened([]);};
  useEffect(()=>{reload().catch(e=>setError(e.message));base44.entities.DiplomeCategory.list('ordre',200).then(setCategories).catch(e=>setError(e.message));},[profileId]); // eslint-disable-line react-hooks/exhaustive-deps
- const run=async(body,after)=>{setBusy(true);setError('');try{await call(body);after?.();await reload();await qc.invalidateQueries({queryKey:['Profile']});onChanged?.();}catch(e){setError(e.response?.data?.error||e.message);}finally{setBusy(false);}};
+ const run=async(body,after)=>{setBusy(true);setError('');try{await call(body);after?.();await reload();await qc.invalidateQueries({queryKey:['coll','Profile']});onChanged?.();}catch(e){setError(e.response?.data?.error||e.message);}finally{setBusy(false);}};
  const upload=async file=>{
   if(!file)return;
   setBusy(true);setError('');
