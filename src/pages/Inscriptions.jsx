@@ -132,7 +132,7 @@ export default function Inscriptions() {
     setBusy(i.id);
     try {
       const res = await base44.functions.invoke('inscriptionActions', { action: 'convocation', inscription_id: i.id });
-      toast({ title: res.data.status === 'failed' ? 'Convocation envoyée (échec email)' : 'Convocation envoyée' });
+      toast({ title: res.data.status === 'sent' ? 'Convocation envoyée' : res.data.status === 'skipped' ? 'Aucun renvoi — déjà traitée ou non éligible' : res.data.status === 'uncertain' ? 'Envoi à vérifier dans Gmail' : 'Échec de l’envoi de la convocation', description: res.data.convocation?.error || res.data.convocation?.reason });
       reloadRelances();
     } catch (e) {
       toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
