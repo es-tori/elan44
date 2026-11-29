@@ -89,6 +89,7 @@ export async function memberDossier(base44,body){
   const d=await svc.entities.ProfileDiplome.get(body.id).catch(e=>e.status===404?null:Promise.reject(e));
   if(!d)fail('Diplôme introuvable.',404);
   if(d.profile_id!==p.id)fail('Document non autorisé.',403);
+  if(!d.document_id&&typeof d.justificatif_url==='string'&&/^https:\/\//i.test(d.justificatif_url))return {legacy_url:d.justificatif_url,unverified:true};
   const doc=await document(svc,d.document_id,p);
   return svc.integrations.Core.CreateFileSignedUrl({file_uri:doc.file_uri,expires_in:120});
  }
