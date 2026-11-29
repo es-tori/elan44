@@ -1,3 +1,4 @@
+import ConvocationPanel from '@/components/inscriptions/ConvocationPanel';
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
@@ -91,6 +92,8 @@ export default function StageDetail() {
           <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === k ? 'border-amber-500 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>{l}</button>
         ))}
       </div>
+
+      {admin && tab === 'inscriptions' && <ConvocationPanel stageId={id} />}
 
       {tab === 'inscriptions' && (
         <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
