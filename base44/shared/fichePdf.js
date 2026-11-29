@@ -5,6 +5,7 @@
 // formulaire ; aucun lien public n'est utilisé, les pièces sont relues dans le
 // stockage privé.
 
+import { inscriptionDateLabels } from './inscriptionDates.js';
 import { jsPDF } from 'npm:jspdf@4.0.0';
 
 const INK = [15, 23, 42];
@@ -216,7 +217,10 @@ function drawFiche(doc, ctx, { ins, stage, lieu }, media, state) {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(...MUTED);
-  doc.text(`Inscrit le ${shortDate(ins.created_date)}`, W - M, 52, { align: 'right' });
+  const dates = inscriptionDateLabels(ins);
+  doc.setFontSize(8);
+  doc.text(pdfText(`Pré-inscrit le : ${dates.preregistered}`), W - M, 52, { align: 'right' });
+  doc.text(pdfText(`Inscrit le : ${dates.registered}`), W - M, 58, { align: 'right' });
   y = 76;
 
   const section = (title, badge) => {
