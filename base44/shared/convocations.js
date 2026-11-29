@@ -48,7 +48,8 @@ async function view(ctx) {
     stage.convocation_baseline_version=spec.version;
   }
   const inscriptions=await allRows(svc.entities.Inscription,{stage_id:stage.id});
-  const dispatches=await allRows(svc.entities.ConvocationDispatch,{stage_id:stage.id,version:spec.version});
+  const historical=await allRows(svc.entities.ConvocationDispatch,{stage_id:stage.id});
+  const dispatches=historical.filter(row=>row.version===spec.version);
   const legacy=new Map();
   if(stage.convocation_baseline_version===spec.version){
     for(let n=0;n<inscriptions.length;n+=100){
@@ -84,13 +85,17 @@ async function view(ctx) {
     if(key in counts)counts[key]++;
     if(item.retryable)counts.retryable++;
   }
-  return {...spec,items,counts,cancelled:stageCancelled(stage),stage_id:stage.id};
+  const history=historical.map(row=>{
+    const ins=inscriptions.find(i=>i.id===row.inscription_id);
+    return {id:row.id,inscription_id:row.inscription_id,version:row.version,first_name:ins?.first_name||'Dossier',last_name:ins?.last_name||'',recipient:row.recipient,status:row.status==='sending'?'uncertain':row.status,attempts:row.attempts,sent_at:row.sent_at,provider_id:row.provider_id,error:row.last_error,eligible:eligibleInscription(stage,ins)};
+  });
+  return {...spec,items,history,counts,cancelled:stageCancelled(stage),stage_id:stage.id};
 }
-const publicView=(v,individual)=>({...v,template:undefined,items:v.items.map(({ins,row,recipient,...item})=>({...item,...(individual?{recipient}:{})}))});
+const publicView=(v,individual)=>({...v,template:undefined,items:v.items.map(({ins,row,recipient,...item})=>({...item,...(individual?{recipient}:{})})),history:v.history.map(({recipient,...row})=>({...row,...(individual?{recipient}:{})}))});
 export async function previewConvocations(base44,stageId,inscriptionId) {
   return withStage(base44.asServiceRole,stageId,async ctx=>{
     const v=await view(ctx);
-    if(inscriptionId)v.items=v.items.filter(i=>i.inscription_id===inscriptionId);
+    if(inscriptionId){v.items=v.items.filter(i=>i.inscription_id===inscriptionId);v.history=v.history.filter(i=>i.inscription_id===inscriptionId);}
     return publicView(v,Boolean(inscriptionId));
   });
 }
