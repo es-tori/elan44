@@ -168,8 +168,8 @@ export default function Formateurs() {
                     <div className="flex gap-1">
                       {p.status !== 'suspended' && p.status !== 'rejected' && (
                         <>
-                          <button onClick={() => setDiplomesProfile(p)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Valider" aria-label="Valider"><Check className="w-4 h-4" /></button>
-                          <button onClick={() => setDiplomesProfile(p)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Invalider la demande" aria-label="Invalider la demande"><X className="w-4 h-4" /></button>
+                          <button onClick={() => setDiplomesFor(p)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Valider" aria-label="Valider"><Check className="w-4 h-4" /></button>
+                          <button onClick={() => setDiplomesFor(p)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Invalider la demande" aria-label="Invalider la demande"><X className="w-4 h-4" /></button>
                         </>
                       )}
                       {canSuspend && p.status === 'active' && (
@@ -233,7 +233,7 @@ export default function Formateurs() {
         </Dialog>
       )}
       {editFor && <MemberEditDialog profile={editFor} onClose={() => setEditFor(null)} onSaved={reload} />}
-      {diplomesFor && <MemberDiplomesDialog profile={diplomesFor} onClose={() => setDiplomesFor(null)} />}
+      {diplomesFor && <MemberDiplomesDialog profile={diplomesFor} onClose={() => {setDiplomesFor(null); reload();}} onChanged={reload} />}
       {f2fFor && (
         <Dialog open onOpenChange={() => setF2fFor(null)}>
           <DialogContent>
