@@ -25,7 +25,7 @@ function ReimbursementAdmin({frais,onChanged}){
   const results=[];
   try{
    let current=data,remaining=current.recipients.filter(r=>r.selected).map(r=>r.profile_id);
-   const signature=d=>JSON.stringify({version:d.version,recipients:d.recipients.map(r=>[r.profile_id,r.recipient])});
+   const signature=d=>JSON.stringify({version:d.version,reimbursement:d.reimbursement,recipients:d.recipients.map(r=>[r.profile_id,r.recipient,r.message])});
    const approved=signature(current);
    while(remaining.length){
     if(signature(current)!==approved)throw new Error('Les destinataires ont changé : vérifiez la nouvelle liste avant de poursuivre.');
@@ -67,7 +67,7 @@ function ReimbursementAdmin({frais,onChanged}){
      <label className="flex gap-2 text-sm"><input type="checkbox" disabled={busy||!targets.length} checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>J’ai vérifié les {targets.length} destinataire(s) sélectionné(s) et le contenu des messages.</label>
      <Button disabled={busy||!confirmed||!targets.length||operation==='resend'&&(!confirmedResend||reason.trim().length<3)} onClick={send}>{busy?'Envoi et suivi…':'Confirmer et envoyer à '+targets.length+' personne(s)'}</Button>
      {recap&&<p role="status" className={recap.failed||recap.uncertain?'text-amber-800':'text-green-700'}>{recap.sent} envoi(s) confirmé(s), {recap.failed} échec(s), {recap.uncertain} résultat(s) incertain(s). Les résultats incertains exigent une vérification dans Gmail.</p>}
-     <details className="border-t pt-3"><summary className="cursor-pointer font-medium">Historique des envois</summary>{data.history.map(h=><div key={h.id} className="text-sm border-b py-2"><p>{h.recipient} · {labels[h.status]||h.status}</p><p>Déclenché par {h.requested_by} · {date(h.requested_at)} · tentatives : {h.attempts||0}</p>{h.provider_id&&<p>Identifiant Gmail : {h.provider_id}</p>}{h.resend_reason&&<p>Motif du nouvel envoi : {h.resend_reason}</p>}{h.last_error&&<p className="text-amber-800">{h.last_error}</p>}{h.history?.map((a,i)=><p key={i} className="text-xs text-slate-500">{date(a.at)} · {a.actor_id} · {labels[a.status]||a.status}</p>)}</div>)}</details>
+     <details className="border-t pt-3"><summary className="cursor-pointer font-medium">Historique des envois</summary>{data.history.map(h=><div key={h.id} className="text-sm border-b py-2"><p>{h.recipient} · {labels[h.status]||h.status}</p><p>Déclenché par {h.requested_by_label||h.requested_by} · {date(h.requested_at)} · tentatives : {h.attempts||0}</p>{h.provider_id&&<p>Identifiant Gmail : {h.provider_id}</p>}{h.resend_reason&&<p>Motif du nouvel envoi : {h.resend_reason}</p>}{h.last_error&&<p className="text-amber-800">{h.last_error}</p>}{h.history?.map((a,i)=><p key={i} className="text-xs text-slate-500">{date(a.at)} · {a.actor_label||a.actor_id} · {labels[a.status]||a.status}</p>)}</div>)}</details>
     </>}
    </div>
   </DialogContent></Dialog>
