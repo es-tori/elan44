@@ -253,3 +253,44 @@ test('diploma and journey direct writes never bypass checked backend for subordi
  const user=JSON.parse(await readFile(new URL('../base44/entities/User.jsonc',import.meta.url),'utf8'));
  assert.deepEqual(user.properties.member_access_approved.rls.update,{user_condition:{'data.access_role':'super_administrateur'}});
 });
+
+for(const name of ['Questionnaire','SignatureDocument','SignatureDocumentVersion','ClasseurFile','StageTeam','Classeur','InscriptionTableConfig'])test(name+': direct mission reads require protected approval flag',async()=>{
+ const schema=JSON.parse(await readFile(new URL('../base44/entities/'+name+'.jsonc',import.meta.url),'utf8'));
+ const branches=schema.rls.read.$or;
+ const member=branches.find(r=>r.user_condition?.role==='user');
+ assert.equal(member.user_condition['data.member_access_approved'],true);
+ assert.ok(branches.filter(r=>r!==member).every(r=>r.user_condition?.role==='admin'||['super_administrateur','administrateur_membre','administrateur_bureau'].includes(r.user_condition?.['data.access_role'])));
+});
+test('explicit access revocation blocks backend even if profile update has not completed',async()=>{
+ const f=fixture({status:'active'});f.member.member_access_approved=false;
+ assert.equal((await f.invoke({stage_id:'s'},'getStageTeam')).status,403);
+});
+test('already approved diploma correction preserves approval and prior versions',async()=>{
+ const f=fixture({status:'active'});const {d}=f.proof();
+ assert.equal((await f.invoke({action:'diplome_save',id:d.id,data:{category_id:d.category_id,document_id:d.document_id}})).status,200);
+ assert.equal(f.p().status,'active');assert.equal(f.p().validation_status,undefined);assert.equal(f.member.member_access_approved,true);assert.equal(f.db.ProfileDiplome.length,2);
+});
+test('old diploma versions cannot create duplicate current records',async()=>{
+ const f=fixture();const {d}=f.proof();const body={action:'diplome_save',id:d.id,data:{category_id:d.category_id,document_id:d.document_id}};
+ assert.equal((await f.invoke(body)).status,200);assert.equal((await f.invoke(body)).status,409);assert.equal(currentDiplomas(f.db.ProfileDiplome).length,1);
+});
+test('old external proof remains viewable without being accepted for new validation',async()=>{
+ const f=fixture({status:'active'});f.db.ProfileDiplome.push({id:'old-proof',profile_id:'p',category_id:'cat-bafa',justificatif_url:'https://example.test/old-proof.pdf'});
+ const r=await f.invoke({action:'download',id:'old-proof'});assert.equal(r.status,200);assert.equal(r.data.unverified,true);assert.equal(r.data.legacy_url,'https://example.test/old-proof.pdf');
+ f.p().status='pending';assert.equal((await f.invoke({action:'submit'})).status,400);
+});
+test('pending profile switch recomputes diplomas and requires fresh submission',async()=>{
+ const f=fixture();f.proof();await f.invoke({action:'submit'});f.actAs(f.reviewer);
+ assert.equal((await f.invoke({profile_id:'p',fields:{business_role:'directeur'}},'updateMemberProfile')).status,200);assert.equal(f.p().application_state,'draft');
+ f.actAs(f.member);assert.equal((await f.invoke({action:'submit'})).status,400);assert.equal(f.p().status,'pending');
+});
+test('approval interrupted while synchronizing access is safely resumable',async()=>{
+ const f=fixture();const {d}=f.proof();await f.invoke({action:'submit'});f.failures.User=true;
+ assert.equal((await decision(f,'approve',{reviewed_diploma_ids:[d.id]})).status,500);assert.equal(f.member.member_access_approved,false);
+ f.actAs(f.member);assert.equal((await f.invoke({stage_id:'s'},'getStageTeam')).status,403);
+ f.failures.User=false;assert.equal((await decision(f,'approve',{reviewed_diploma_ids:[d.id]})).status,200);assert.equal(f.member.member_access_approved,true);assert.equal(f.p().application_history.filter(e=>e.action==='approve').length,1);
+});
+test('ordinary administrative deletion cannot erase review history',async()=>{
+ const f=fixture({status:'rejected'});f.reviewer.access_role='administrateur_membre';f.p().application_history=[{id:'refusal',action:'refuse',comment:'Conserver'}];f.actAs(f.reviewer);
+ assert.equal((await f.invoke({action:'delete_profile',profile_id:'p'},'manageAccounts')).status,409);assert.equal(f.p().application_history[0].comment,'Conserver');
+});
