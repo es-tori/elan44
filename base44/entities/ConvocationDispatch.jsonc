@@ -1,0 +1,100 @@
+{
+  "name": "ConvocationDispatch",
+  "type": "object",
+  "properties": {
+    "stage_id": {
+      "type": "string"
+    },
+    "inscription_id": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "recipient": {
+      "type": "string"
+    },
+    "provider_id": {
+      "type": "string"
+    },
+    "message_id": {
+      "type": "string"
+    },
+    "last_error": {
+      "type": "string"
+    },
+    "claim_token": {
+      "type": "string"
+    },
+    "requested_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sent_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "prepared",
+        "sending",
+        "sent",
+        "failed",
+        "uncertain"
+      ],
+      "default": "prepared"
+    },
+    "safe_retry": {
+      "type": "boolean",
+      "default": false
+    },
+    "attempts": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "stage_id",
+    "inscription_id",
+    "version",
+    "recipient",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.access_role": "super_administrateur"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_membre"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_role": "administrateur_bureau"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "data.access_role": "super_administrateur"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "data.access_role": "super_administrateur"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "data.access_role": "super_administrateur"
+      }
+    }
+  }
+}
