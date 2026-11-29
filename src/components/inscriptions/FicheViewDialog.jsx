@@ -1,3 +1,4 @@
+import ConvocationPanel from '@/components/inscriptions/ConvocationPanel';
 import InscriptionDates from '@/components/inscriptions/InscriptionDates';
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
@@ -86,6 +87,7 @@ export default function FicheViewDialog({ inscriptionId, onClose }) {
             </div>
 
             <InscriptionDates inscription={ins} />
+            <ConvocationPanel stageId={ins.stage_id} inscriptionId={ins.id} />
 
             <section className="space-y-4">
               <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Stagiaire</h3>
