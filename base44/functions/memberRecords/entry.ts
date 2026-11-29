@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { memberDossier } from '../../shared/memberDossier.js';
 import { requireActiveMember } from '../../shared/authGuard.js';
 import { errorResponse } from '../../shared/publicError.js';
 
@@ -18,8 +19,9 @@ export default async function (req) {
   if (req.method !== 'POST') return Response.json({ error: 'Méthode non autorisée' }, { status: 405, headers: { Allow: 'POST' } });
   try {
     const base44 = createClientFromRequest(req);
-    const { user, profile } = await requireActiveMember(base44);
     const body = await req.json().catch(() => ({}));
+    if(['diplome_create','diplome_update','diplome_delete'].includes(body.action)) return Response.json(await memberDossier(base44,{...body,profile_id:undefined,action:body.action==='diplome_delete'?'diplome_archive':'diplome_save'}));
+    const { user, profile } = await requireActiveMember(base44);
     const action = text(body.action, 60);
     const svc = base44.asServiceRole;
 
