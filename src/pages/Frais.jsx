@@ -16,6 +16,7 @@ import JustificatifUpload from '@/components/frais/JustificatifUpload';
 import JustificatifView from '@/components/frais/JustificatifView';
 import FraisTicketForm from '@/components/frais/FraisTicketForm';
 import FraisDeleteButton from '@/components/frais/FraisDeleteButton';
+import FraisReimbursement from '@/components/frais/FraisReimbursement';
 import FraisReviewActions from '@/components/frais/FraisReviewActions';
 import { hasJustificatif, effectiveFraisStatus } from '@/lib/fraisStatus';
 
@@ -249,6 +250,7 @@ export default function Frais() {
                     <td className="px-5 py-3">
                       <div className="flex items-center justify-end gap-1.5">
                         {permanentView && <FraisReviewActions frais={t} onDone={reload} />}
+                        {permanentView && <FraisReimbursement frais={t} onChanged={reload}/>}
                         {canDelete(t) ? <FraisDeleteButton frais={t} onDeleted={onDeleted} /> : null}
                       </div>
                     </td>
