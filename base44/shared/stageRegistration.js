@@ -33,7 +33,7 @@ export async function createStageInscription(svc, stageId, create) {
     const stage = await svc.entities.Stage.get(stageId);
     if (!stage) throw new RegistrationError(404, 'Session introuvable');
     const closeLimit = stage.start_date ? new Date(new Date(stage.start_date).getTime() - 60 * 1000) : null;
-    if (!stage.is_open || (closeLimit && new Date() >= closeLimit)) {
+    if (stage.deleted_at || !stage.is_open || (closeLimit && new Date() >= closeLimit)) {
       throw new RegistrationError(400, 'Session fermée aux inscriptions');
     }
 
