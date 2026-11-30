@@ -19,7 +19,7 @@ export default function Corbeille() {
   const deletedInscriptions = inscriptions.filter((i) => i.deleted_at);
 
   const restore = async (entity, id, reloadFn) => {
-    try { await base44.entities[entity].update(id, { deleted_at: null }); reloadFn(); toast({ title: 'Restauré' }); }
+    try { if(entity==='Stage'){const r=await base44.functions.invoke('stageLifecycle',{action:'restore',stage_id:id,confirmed:true});if(r.data?.error)throw new Error(r.data.error);}else{await base44.entities[entity].update(id, { deleted_at: null });}reloadFn();toast({title:'Restauré',description:entity==='Stage'?'Le stage reste fermé aux inscriptions. Vous pouvez le rouvrir depuis sa fiche.':undefined}); }
     catch (e) { toast({ title: 'Erreur', description: e.message, variant: 'destructive' }); }
   };
   const purge = async (entity, id, reloadFn) => {
