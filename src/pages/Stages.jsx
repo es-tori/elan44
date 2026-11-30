@@ -119,13 +119,11 @@ export default function Stages() {
     if (!deleting) return;
     setDeleteSaving(true);
     try {
-      await base44.entities.Stage.update(deleting.id, {
-        deleted_at: new Date().toISOString(),
-        is_open: false,
-        manual_reopen: false,
-      });
+      const result=await base44.functions.invoke('stageLifecycle',{action:'delete',stage_id:deleting.id,confirmed:true});
+      if(result.data?.error)throw new Error(result.data.error);
+      await qc.invalidateQueries({queryKey:['coll','Stage']});
       setStages((prev) => prev.filter((s) => s.id !== deleting.id));
-      toast({ title: 'Stage supprimé', description: 'Il reste 30 jours dans la corbeille.' });
+      toast({ title: 'Stage supprimé', description: 'Ses dossiers sont conservés et il peut être restauré depuis la corbeille.' });
       setDeleting(null);
     } catch (e) {
       toast({ title: 'Erreur', description: e.message, variant: 'destructive' });
@@ -229,7 +227,7 @@ export default function Stages() {
                             ) : (
                               <button onClick={() => toggleOpen(s, true)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="Rouvrir" aria-label="Rouvrir"><Unlock className="w-4 h-4" /></button>
                             )}
-                            <button onClick={() => setDeleting(s)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600" title="Supprimer" aria-label="Supprimer"><Trash2 className="w-4 h-4" /></button>
+                            <button onClick={() => setDeleting(s)} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-red-600 hover:bg-red-50 gap-1 px-2" title="Supprimer le stage" aria-label="Supprimer le stage"><Trash2 className="w-4 h-4" /><span className="text-sm">Supprimer</span></button>
                           </>
                         )}
                       </div>
@@ -303,7 +301,7 @@ export default function Stages() {
           <AlertDialogHeader>
             <AlertDialogTitle>Supprimer le stage {deleting?.code} ?</AlertDialogTitle>
             <AlertDialogDescription>
-              Le stage sera retiré de la liste et fermé aux inscriptions. Il reste 30 jours dans la corbeille, d'où vous pouvez le restaurer.
+              Le stage sera retiré de la liste et fermé aux inscriptions. Ses inscriptions, son équipe et ses frais sont conservés. Vous pouvez le restaurer depuis la corbeille.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
