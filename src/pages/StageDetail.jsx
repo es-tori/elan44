@@ -1,3 +1,4 @@
+import StageDeleteButton from '@/components/stages/StageDeleteButton';
 import ConvocationPanel from '@/components/inscriptions/ConvocationPanel';
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
@@ -56,7 +57,7 @@ export default function StageDetail() {
   };
 
   if (loading) return <div className="text-slate-400">Chargement…</div>;
-  if (!stage) return <div className="text-slate-500">Stage introuvable. <Link to="/stages" className="text-amber-600">Retour</Link></div>;
+  if (!stage || stage.deleted_at) return <div className="text-slate-500">Stage introuvable. <Link to="/stages" className="text-amber-600">Retour</Link></div>;
   const lieu = lieux.find((l) => l.id === stage.lieu_id);
   const nameMap = new Map(roster.map((r) => [r.profile_id, `${r.first_name} ${r.last_name}`.trim()]));
   const memberName = (pid) => nameMap.get(pid) || '—';
@@ -74,6 +75,7 @@ export default function StageDetail() {
             {lieu && <p className="text-slate-500 text-sm mt-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {lieu.name}, {lieu.region}</p>}
           </div>
           <div className="text-right">
+            <StageDeleteButton stage={stage}/>
             <div className="text-2xl font-semibold tabular-nums text-slate-900">{formatEUR(stage.price)}</div>
             <div className="flex items-center gap-2 justify-end">
               <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${effectiveOpen(stage) ? 'bg-green-100 text-green-700' : autoClosed(stage) ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>{effectiveOpen(stage) ? 'Ouvert' : autoClosed(stage) ? 'Fermé auto' : 'Fermé'}</span>
