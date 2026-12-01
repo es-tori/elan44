@@ -1,3 +1,4 @@
+import { PUBLIC_APP_ORIGIN } from '@/lib/publicAppOrigin';
 import { useState, useEffect } from 'react';
 import { useCollection } from '@/lib/useCollection';
 import { base44 } from '@/api/base44Client';
@@ -120,7 +121,7 @@ export default function FormBuilder() {
     set('fields', arr);
   };
 
-  const origin = window.location.origin;
+  const origin = PUBLIC_APP_ORIGIN;
   const copyLink = (url) => { navigator.clipboard?.writeText(url); toast({ title: 'Lien copé' }); };
 
   if (!form) return <div className="text-center text-slate-400 py-20">Chargement du formulaire…</div>;
@@ -159,12 +160,12 @@ export default function FormBuilder() {
         ))}
         <div className="pt-3 border-t border-amber-200 space-y-2">
           <div className="text-sm font-semibold text-amber-900">Intégration WordPress (iframe)</div>
-          <p className="text-xs text-amber-700">Collez ce code dans un bloc « HTML personnalisé » de votre site WordPress.</p>
+          <p className="text-xs text-amber-700">Collez ce code dans un bloc « HTML personnalisé » de votre site WordPress. Il utilise l’adresse publiée d’Élan, qui n’expire pas comme les liens d’aperçu.</p>
           <div className="flex items-start gap-2">
             <pre className="text-xs bg-white px-3 py-2 rounded border border-amber-200 flex-1 overflow-x-auto whitespace-pre-wrap break-all">{`<iframe src="${origin}/inscription" style="width:100%;height:850px;border:0;" title="Inscription OFAC"></iframe>`}</pre>
             <button onClick={() => { navigator.clipboard?.writeText(`<iframe src="${origin}/inscription" style="width:100%;height:850px;border:0;" title="Inscription OFAC"></iframe>`); toast({ title: "Code d'intégration copié" }); }} className="min-h-[44px] min-w-[44px] flex items-center justify-center p-1.5 rounded-lg text-amber-700 hover:bg-amber-100 shrink-0" title="Copier" aria-label="Copier le code d'intégration"><Copy className="w-4 h-4" /></button>
           </div>
-          <p className="text-xs text-amber-700">⚠️ Autorisez votre domaine WordPress dans Paramètres → Sécurité (intégration iframe) si le cadre reste vide.</p>
+          <p className="text-xs text-amber-700">Si un ancien code affiche « Preview Session Expired », remplacez-le entièrement par celui-ci sur votre site.</p>
         </div>
       </div>
 
