@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
-import { Plus, Trash2, ArrowUp, ArrowDown, Copy, ExternalLink, Save } from 'lucide-react';
+import { Trash2, ArrowUp, ArrowDown, Copy, ExternalLink, Save } from 'lucide-react';
 import FormPreview from '@/components/FormPreview';
 import EmailTemplates from '@/components/EmailTemplates';
 import MobileSelect from '@/components/ui/mobile-select';
