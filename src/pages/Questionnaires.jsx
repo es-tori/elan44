@@ -1,3 +1,4 @@
+import { PUBLIC_APP_ORIGIN } from '@/lib/publicAppOrigin';
 import { useState } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { useCollection } from '@/lib/useCollection';
@@ -40,7 +41,7 @@ export default function Questionnaires({ embedded = false }) {
   };
   const revokeExemption = async (id) => { await base44.entities.QuestionnaireExemption.update(id, { status: 'revoked' }); reloadEx(); };
   const copyLink = (id) => {
-    const url = `${window.location.origin}/questionnaire/${id}`;
+    const url = `${PUBLIC_APP_ORIGIN}/questionnaire/${id}`;
     navigator.clipboard.writeText(url);
     toast({ title: 'Lien copié' });
   };
@@ -107,13 +108,13 @@ export default function Questionnaires({ embedded = false }) {
               <div className="space-y-1.5">
                 <Label>Lien d'accès (membres connectés)</Label>
                 <div className="flex gap-2">
-                  <Input readOnly value={`${window.location.origin}/questionnaire/${shareFor.id}`} />
+                  <Input readOnly value={`${PUBLIC_APP_ORIGIN}/questionnaire/${shareFor.id}`} />
                   <Button variant="outline" onClick={() => copyLink(shareFor.id)}><Copy className="w-4 h-4" /></Button>
                 </div>
               </div>
               <div className="space-y-1.5">
                 <Label>Code d'intégration (embed)</Label>
-                <Textarea readOnly rows={3} value={`<iframe src="${window.location.origin}/questionnaire/${shareFor.id}" width="100%" height="640" frameborder="0"></iframe>`} />
+                <Textarea readOnly rows={3} value={`<iframe src="${PUBLIC_APP_ORIGIN}/questionnaire/${shareFor.id}" width="100%" height="640" frameborder="0"></iframe>`} />
               </div>
               <p className="text-xs text-slate-500">Le lien est accessible aux membres connectés. Pour une diffusion large, diffusez le questionnaire puis partagez le lien.</p>
             </div>
