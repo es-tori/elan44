@@ -2,15 +2,15 @@ import { isAdministrator as hasAdminAccess } from '../../shared/accessRoles.js';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { errorResponse } from '../../shared/publicError.js';
 import { findOwnProfile } from '../../shared/profileIdentity.js';
-import { requireActiveMember } from '../../shared/authGuard.js';
+import { requireApplicant } from '../../shared/authGuard.js';
 
 export default async function(req) {
   if (req.method !== 'POST') return Response.json({ error: 'Méthode non autorisée' }, { status: 405, headers: { Allow: 'POST' } });
   try {
     const base44 = createClientFromRequest(req);
-    // Un compte suspendu ou refusé ne consulte plus son historique, comme pour
-    // les autres fonctions membres.
-    const { user } = await requireActiveMember(base44);
+    // Onboarding applicants may consult only their own training history.
+    // Suspension/deletion still deny access; confidential comments remain admin-only.
+    const { user } = await requireApplicant(base44);
 
     const body = await req.json().catch(() => ({}));
     // Identifiant textuel uniquement : un objet de filtre ne doit pas pouvoir
