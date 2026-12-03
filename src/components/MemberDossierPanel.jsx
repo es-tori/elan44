@@ -94,7 +94,7 @@ export default function MemberDossierPanel({profileId,onChanged}){
     <Label>Fin</Label><Input type="date" required min={journey.start_date} value={journey.end_date} onChange={e=>setJourney(j=>({...j,end_date:e.target.value}))}/>
     <Label>Organisme</Label><Input required maxLength={200} value={journey.organisation} onChange={e=>setJourney(j=>({...j,organisation:e.target.value}))}/>
     {journey.kind==='stage'?<><Label>Type de stage</Label><select className="w-full border rounded p-2" value={journey.stage_type} onChange={e=>setJourney(j=>({...j,stage_type:e.target.value}))}><option>BAFA</option><option>BAFD</option></select></>:<><Label>Nombre approximatif d’enfants (facultatif si inconnu)</Label><Input type="number" min="0" max="100000" value={journey.children_count??''} onChange={e=>setJourney(j=>({...j,children_count:e.target.value}))}/><Label>Type d’ACM</Label><Input required maxLength={150} value={journey.acm_type} onChange={e=>setJourney(j=>({...j,acm_type:e.target.value}))}/></>}
-    <Label>Notes</Label><Textarea maxLength={3000} value={journey.notes||''} onChange={e=>setJourney(j=>({...j,notes:e.target.value}))}/>
+    {journey.kind!=='stage'&&<><Label>Notes</Label><Textarea maxLength={3000} value={journey.notes||''} onChange={e=>setJourney(j=>({...j,notes:e.target.value}))}/></>}
     <div className="flex gap-2"><Button disabled={busy}>Enregistrer</Button><Button type="button" variant="outline" onClick={()=>setJourney(null)}>Annuler</Button></div>
    </form>}
   </div>
