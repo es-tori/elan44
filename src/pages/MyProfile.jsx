@@ -5,7 +5,6 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import { isAdmin, rolesForUser, businessRoleLabel } from '@/lib/roles';
 import { statusColor, statusLabel } from '@/lib/format';
@@ -149,7 +148,7 @@ export default function MyProfile() {
               <div className="text-xs text-slate-500 mt-0.5">Sessions initiales et continues, présence et justificatifs</div>
             </div>
           </div>
-          <MemberF2fHistory />
+          <MemberF2fHistory refreshKey={profile?.id}/>
         </div>
       )}
 
@@ -191,7 +190,6 @@ function ProfileForm({ initial, onSubmit, saving, admin }) {
     civility: initial?.civility || '',
     phone: initial?.phone || '',
     business_role: initial?.business_role || 'formateur',
-    parcours: initial?.parcours || '',
   });
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   // Le libellé du rôle suit la civilité choisie (Formatrice / Directrice).
@@ -235,10 +233,7 @@ function ProfileForm({ initial, onSubmit, saving, admin }) {
           />
           {initial && <p className="text-xs text-slate-400">Choisissez formateur ou directeur avant la validation. Un profil déjà approuvé reste conservé.</p>}
         </div>
-        <div className="space-y-1.5 col-span-2">
-          <Label>Parcours de stage — texte historique</Label>
-          <Textarea value={form.parcours} onChange={(e) => set('parcours', e.target.value)} rows={3} />
-        </div>
+
       </div>
       <Button type="submit" disabled={saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</Button>
     </form>
