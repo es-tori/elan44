@@ -1,3 +1,4 @@
+import {newDiplomaDraft,nextRequiredCategory} from '@/lib/memberDiplomaDraft';
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -11,7 +12,7 @@ const instant=v=>new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',dateSt
 const blankJourney={kind:'stage',stage_type:'BAFA',start_date:'',end_date:'',organisation:'',children_count:'',acm_type:'',notes:''};
 export default function MemberDossierPanel({profileId,onChanged}){
  const [data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[categories,setCategories]=useState([]),[comment,setComment]=useState(''),[reviewed,setReviewed]=useState([]),[opened,setOpened]=useState([]);
- const [diploma,setDiploma]=useState({category_id:'',other_name:'',rae_date:'',document_id:''}),[journey,setJourney]=useState(null);
+ const [diploma,setDiploma]=useState(()=>newDiplomaDraft()),[journey,setJourney]=useState(null);
  const qc=useQueryClient();
  const call=async body=>{const r=await base44.functions.invoke('memberDossier',{...body,profile_id:profileId});if(r.data?.error)throw new Error(r.data.error);return r.data;};
  const reload=async()=>{const next=await call({action:'get'});setData(next);setReviewed([]);setOpened([]);};
@@ -45,16 +46,22 @@ export default function MemberDossierPanel({profileId,onChanged}){
    {current.map(d=><div key={d.id} className="border rounded p-3 space-y-2">
     <div>{categories.find(c=>c.id===d.category_id)?.name||d.other_name}{d.rae_date?' · RAE jusqu’au '+day(d.rae_date):''}</div>
     {d.document_id?<Button variant="outline" size="sm" onClick={()=>openDocument(d.id)}>Consulter le justificatif</Button>:<div><p className="text-amber-800 text-sm">{d.legacy_proof?'Ancienne pièce conservée. ':''}Redéposer un justificatif pour toute nouvelle validation.</p>{d.legacy_proof&&<Button size="sm" variant="outline" onClick={()=>openDocument(d.id)}>Consulter l’ancienne pièce non vérifiée</Button>}</div>}
-    <div className="flex gap-2"><Button disabled={busy} size="sm" variant="outline" onClick={()=>setDiploma({...d,document_id:d.document_id||''})}>Remplacer / corriger</Button><Button disabled={busy} size="sm" variant="outline" onClick={()=>run({action:'diplome_archive',id:d.id})}>Retirer</Button></div>
+    <div className="flex gap-2"><Button disabled={busy} size="sm" variant="outline" onClick={()=>setDiploma({...d,document_id:d.document_id||'',draft_key:crypto.randomUUID()})}>Remplacer / corriger</Button><Button disabled={busy} size="sm" variant="outline" onClick={()=>run({action:'diplome_archive',id:d.id})}>Retirer</Button></div>
    </div>)}
-   <form className="space-y-3 border rounded p-3" onSubmit={e=>{e.preventDefault();run({action:'diplome_save',id:diploma.id,data:diploma},()=>setDiploma({category_id:'',other_name:'',rae_date:'',document_id:''}));}}>
+   <div className="flex flex-wrap gap-2">
+    {data.requirements.map(name=>{const category=categories.find(c=>String(c.name).trim().toUpperCase()===name);const exists=current.some(d=>d.category_id===category?.id&&d.document_id);return <div key={name} className="border rounded p-2 text-sm"><span>{name} : {exists?'fourni':'à fournir'}</span>{!exists&&category&&<Button type="button" disabled={busy} size="sm" variant="outline" className="ml-2" onClick={()=>setDiploma(newDiplomaDraft(category.id))}>Ajouter le {name}</Button>}</div>;})}
+    <Button type="button" disabled={busy} variant="outline" onClick={()=>setDiploma(newDiplomaDraft())}>Ajouter un autre diplôme</Button>
+   </div>
+   <form aria-label="Ajouter ou modifier un diplôme" className="space-y-3 border rounded p-3" onSubmit={e=>{e.preventDefault();run({action:'diplome_save',id:diploma.id,data:diploma},()=>setDiploma(newDiplomaDraft(nextRequiredCategory(data.requirements,categories,current,diploma.category_id))));}}>
+    <p className="text-sm font-medium">{diploma.id?'Modifier le diplôme existant':'Ajouter un diplôme supplémentaire'}</p>
+    {diploma.id&&<Button type="button" variant="outline" disabled={busy} onClick={()=>setDiploma(newDiplomaDraft())}>Annuler la modification / ajouter un diplôme</Button>}
     <Label htmlFor="diploma-category">Diplôme</Label>
-    <select id="diploma-category" className="w-full border rounded p-2" required value={diploma.category_id||'other'} onChange={e=>setDiploma(d=>({...d,category_id:e.target.value==='other'?null:e.target.value}))}>
+    <select id="diploma-category" className="w-full border rounded p-2" required disabled={busy||!!diploma.id} value={diploma.category_id??'other'} onChange={e=>setDiploma(newDiplomaDraft(e.target.value==='other'?null:e.target.value))}>
      <option value="" disabled>Choisir</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}<option value="other">Autre diplôme</option>
     </select>
-    {!diploma.category_id&&<Input aria-label="Nom du diplôme" placeholder="Nom du diplôme" required value={diploma.other_name||''} onChange={e=>setDiploma(d=>({...d,other_name:e.target.value}))}/>}
+    {diploma.category_id===null&&<Input aria-label="Nom du diplôme" placeholder="Nom du diplôme" required value={diploma.other_name||''} onChange={e=>setDiploma(d=>({...d,other_name:e.target.value}))}/>}
     {(cat?.requires_rae||cat?.name?.toUpperCase()==='BAFD')&&<div><Label>Date de validité RAE</Label><Input type="date" required value={diploma.rae_date||''} onChange={e=>setDiploma(d=>({...d,rae_date:e.target.value}))}/></div>}
-    <Label>Justificatif (PDF, PNG ou JPEG, 5 Mo maximum)</Label><Input type="file" accept=".pdf,.png,.jpg,.jpeg" disabled={busy} onChange={e=>upload(e.target.files[0])}/>
+    <Label>Justificatif (PDF, PNG ou JPEG, 5 Mo maximum)</Label><Input key={diploma.draft_key} aria-label="Justificatif du diplôme" type="file" accept=".pdf,.png,.jpg,.jpeg" disabled={busy} onChange={e=>upload(e.target.files[0])}/>
     {diploma.document_id&&<p className="text-sm text-green-700">Pièce privée chargée.</p>}
     <Button disabled={busy||!diploma.document_id} type="submit">{diploma.id?'Enregistrer une nouvelle version':'Ajouter le diplôme'}</Button>
    </form>
@@ -71,7 +78,7 @@ export default function MemberDossierPanel({profileId,onChanged}){
   <div className="border-t pt-4 space-y-3">
    <h3 className="font-semibold">Parcours de stage, d’animation et de direction</h3>
    <p className="text-xs text-slate-500">Les stages attribués dans Élan sont ajoutés automatiquement. Une affectation ne certifie pas la présence ni l’obtention d’un diplôme.</p>
-   {p.parcours&&<div className="bg-slate-50 p-3 rounded"><h4 className="font-medium">Parcours de stage — texte historique conservé</h4><p className="whitespace-pre-wrap">{p.parcours}</p></div>}
+   {p.parcours&&<details className="bg-slate-50 p-3 rounded"><summary className="font-medium cursor-pointer">Ancien parcours — consultation uniquement</summary><p className="whitespace-pre-wrap mt-2">{p.parcours}</p></details>}
    {['stage','animation','direction'].map(kind=><div key={kind} className="space-y-2"><h4 className="font-medium">{({stage:'Parcours de stage',animation:'Parcours d’animation',direction:'Parcours de direction'})[kind]}</h4>
     {data.journeys.filter(j=>j.kind===kind&&!j.archived_at).map(j=><div key={j.id} className="border rounded p-3 text-sm">
      <p>{j.stage_type||j.acm_type} · {day(j.start_date)} → {day(j.end_date)} · {j.organisation}</p>
