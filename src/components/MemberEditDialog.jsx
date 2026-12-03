@@ -3,7 +3,6 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import MobileSelect from '@/components/ui/mobile-select';
 import { useToast } from '@/components/ui/use-toast';
@@ -19,7 +18,6 @@ const FIELDS = [
   { key: 'phone', label: 'Téléphone' },
   { key: 'business_role', label: 'Rôle' },
   { key: 'status', label: 'Statut' },
-  { key: 'parcours', label: 'Parcours' },
 ];
 
 const selectClass = 'w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-sm';
@@ -35,7 +33,6 @@ export default function MemberEditDialog({ profile, onClose, onSaved }) {
     phone: profile.phone || '',
     business_role: profile.business_role || 'formateur',
     status: profile.status || 'pending',
-    parcours: profile.parcours || '',
   }));
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
@@ -119,10 +116,7 @@ export default function MemberEditDialog({ profile, onClose, onSaved }) {
               ...(profile.status==='rejected'?[{value:'rejected',label:'Refusé (ancien statut)'}]:[]),
             ]} /></> : <p className="text-sm text-slate-500">{profile.status} — validation depuis la liste des demandes</p>}
           </div>
-          <div className="space-y-1.5 col-span-2">
-            <Label>Parcours de stage — texte historique</Label>
-            <Textarea value={form.parcours} onChange={(e) => set('parcours', e.target.value)} rows={3} />
-          </div>
+
         </div>
         {changed.length > 0 && (
           <div className="text-xs text-slate-500">
