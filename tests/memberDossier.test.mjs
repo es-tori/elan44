@@ -138,7 +138,7 @@ test('legacy active accounts are preserved without diploma migration or invented
  assert.equal((await get(f)).status,200);assert.deepEqual(f.p(),before);
  assert.equal((await decision(f,'approve')).status,200);assert.equal(f.p().status,'active');assert.equal(f.p().application_history,undefined);
 });
-for(const status of ['pending','rejected'])for(const fn of ['getStageTeam','getMyF2fHistory','signDocument','stageFrais','stageFraisJustificatif'])test(status+' has no direct mission access via '+fn,async()=>{
+for(const status of ['pending','rejected'])for(const fn of ['getStageTeam','signDocument','stageFrais','stageFraisJustificatif'])test(status+' has no direct mission access via '+fn,async()=>{
  const f=fixture({status});assert.equal((await f.invoke({},fn)).status,403);
 });
 test('pending member can update profile and choose directeur, without approving own account',async()=>{
@@ -293,4 +293,13 @@ test('approval interrupted while synchronizing access is safely resumable',async
 test('ordinary administrative deletion cannot erase review history',async()=>{
  const f=fixture({status:'rejected'});f.reviewer.access_role='administrateur_membre';f.p().application_history=[{id:'refusal',action:'refuse',comment:'Conserver'}];f.actAs(f.reviewer);
  assert.equal((await f.invoke({action:'delete_profile',profile_id:'p'},'manageAccounts')).status,409);assert.equal(f.p().application_history[0].comment,'Conserver');
+});
+
+for(const order of [['BAFD','BAFA'],['BAFA','BAFD']])test('pending directeur saves both diplomas in order '+order.join(' then ')+' and can submit',async()=>{
+ const f=fixture({role:'directeur'});
+ for(const name of order){const {d}=f.proof(name);f.db.ProfileDiplome=f.db.ProfileDiplome.filter(row=>row.id!==d.id);const r=await f.invoke({action:'diplome_save',data:{category_id:d.category_id,document_id:d.document_id,rae_date:d.rae_date||null}});assert.equal(r.status,200);}
+ assert.equal(currentDiplomas(f.db.ProfileDiplome).length,2);assert.equal(f.db.ProfileDiplome.some(d=>d.supersedes_id),false);assert.equal((await f.invoke({action:'submit'})).status,200);assert.equal(f.p().status,'pending');
+});
+test('profile edit without obsolete free-text field retains existing parcours verbatim',async()=>{
+ const f=fixture();const text=f.p().parcours;assert.equal((await f.invoke({fields:{first_name:'Nouveau prénom'}},'updateMyProfile')).status,200);assert.equal(f.p().parcours,text);
 });

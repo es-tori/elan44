@@ -118,3 +118,7 @@ test('confidential sources have no notification, mail, export or audit content p
  const layout=await readFile(new URL('../src/components/AppLayout.jsx',import.meta.url),'utf8');assert.ok(layout.includes("'/formateurs'"));assert.ok(layout.includes('if (adminOnly)'));
  const page=await readFile(new URL('../src/pages/Formateurs.jsx',import.meta.url),'utf8');assert.ok(page.includes('Notes confidentielles'));assert.ok(!page.includes('Notes internes'));assert.ok(page.includes('if(!isAdmin(user))return'));
 });
+
+for(const role of ['formateur','directeur'])for(const status of ['pending','rejected'])test(role+' '+status+': own F2F history accessible during onboarding without confidential comments',async()=>{
+ const f=fixture(role,status);const r=await invoke(f,'getMyF2fHistory');assert.equal(r.status,200);assert.equal(r.data.items.length,1);assert.equal(JSON.stringify(r.data).includes(SECRET),false);assert.equal((await invoke(f,'getMyF2fHistory',{profile_id:'other'})).status,403);assert.equal((await invoke(f,'confidentialNotes',{action:'list',profile_id:'p'})).status,403);
+});
