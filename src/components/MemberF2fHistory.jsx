@@ -6,7 +6,7 @@ import { formatDateShort } from '@/lib/format';
 import { GraduationCap, Check } from 'lucide-react';
 import PrivateFileLink from '@/components/PrivateFileLink';
 
-export default function MemberF2fHistory({ profileId }) {
+export default function MemberF2fHistory({ profileId, refreshKey }) {
   const { user } = useAuth();
   const canReadConfidential = isAdmin(user);
   const [items, setItems] = useState(null);
@@ -14,6 +14,7 @@ export default function MemberF2fHistory({ profileId }) {
 
   useEffect(() => {
     let cancelled = false;
+    setItems(null);setError(null);
     (async () => {
       try {
         const res = await base44.functions.invoke('getMyF2fHistory', { profile_id: profileId || undefined });
@@ -25,7 +26,7 @@ export default function MemberF2fHistory({ profileId }) {
       }
     })();
     return () => { cancelled = true; };
-  }, [profileId]);
+  }, [profileId, refreshKey, user?.id]);
 
   if (error) return <div className="text-sm text-red-600">Erreur : {error}</div>;
   if (!items) return <div className="text-sm text-slate-400">Chargement…</div>;
