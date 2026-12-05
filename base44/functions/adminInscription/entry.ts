@@ -33,8 +33,8 @@ export default async function (req) {
     const form=await loadForm(svc);
     const methods=await svc.entities.PaymentMethod.filter({},'order',100);
     const methodRows=Array.isArray(methods)?methods:methods?.items||[];
-    if(form&&(!body.phone||!body.birth_date||!/^\\d{4}-\\d{2}-\\d{2}$/.test(body.birth_date)||!Number.isFinite(Date.parse(body.birth_date))||new Date(body.birth_date).toISOString().slice(0,10)!==body.birth_date))return Response.json({error:'Téléphone et date de naissance valide obligatoires.'},{status:400});
-    if(form&&!methodRows.some(m=>m.key===body.payment_method))return Response.json({error:'Sélectionnez un moyen de paiement configuré.'},{status:400});
+    if(form&&(!body.phone||!body.birth_date||!/^\d{4}-\d{2}-\d{2}$/.test(body.birth_date)||!Number.isFinite(Date.parse(body.birth_date))||new Date(body.birth_date).toISOString().slice(0,10)!==body.birth_date))return Response.json({error:'Téléphone et date de naissance valide obligatoires.'},{status:400});
+    if(form&&!methodRows.some(m=>m.key===body.payment_method&&m.is_active!==false))return Response.json({error:'Sélectionnez un moyen de paiement configuré.'},{status:400});
     const {answers,resolved}=manualAnswers(form,body,stage);
     const sessionId=body.session_id||null,session=sessionId?await requireUploadSession(svc,sessionId):null;
     const collected=await collectPieces(svc,{form,resolved,files:body.files,sessionId});
