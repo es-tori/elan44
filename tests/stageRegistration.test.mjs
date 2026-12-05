@@ -180,10 +180,11 @@ test('public endpoint uses protected creation and returns persisted reference an
   const client = db.client();
   client.entities.InscriptionForm = { filter: async () => [] };
   const { errorResponse } = await import('../base44/shared/publicError.js');
+  const {loadForm,collectPieces}=await import('../base44/shared/registrationPieces.js');
   const source = (await readFile(new URL('../base44/functions/publicInscription/entry.ts', import.meta.url), 'utf8'))
     .replace(/^import[\s\S]*?;\s*/gm, '').replace('export default async function', 'return async function');
-  const handler = new Function('createClientFromRequest', 'createStageInscription', 'checkRateLimit', 'getClientIp', 'textField', 'errorResponse', 'resolveForm', source)(
-    () => ({ asServiceRole: client }), createStageInscription, async () => ({ allowed: true }), () => 'test-ip', value => value, errorResponse, resolveForm
+  const handler = new Function('createClientFromRequest', 'createStageInscription', 'checkRateLimit', 'getClientIp', 'textField', 'errorResponse', 'resolveForm', 'loadForm', 'collectPieces', source)(
+    () => ({ asServiceRole: client }), createStageInscription, async () => ({ allowed: true }), () => 'test-ip', value => value, errorResponse, resolveForm, loadForm, collectPieces
   );
   const request = () => new Request('https://example.test/api', {
     method: 'POST', body: JSON.stringify({ action: 'create', stage_id: 's1', first_name: 'Test', last_name: 'Member', email: 'test@example.test', started_at: Date.now() - 10000 }),
