@@ -1,0 +1,738 @@
+{
+  "title": "Formulaire d'inscription",
+  "fields": [
+    {
+      "id": "f1795261945428",
+      "label": "Genre",
+      "type": "radio",
+      "required": true,
+      "full_width": false,
+      "options": [
+        "Masculin",
+        "Féminin",
+        "Autre"
+      ],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "f1795261979643",
+      "label": "Numéro d’inscription Jeunesse et Sports (0000000-XXXX)",
+      "type": "text",
+      "required": true,
+      "full_width": false,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "f1795261982609",
+      "label": "Nationalité",
+      "type": "text",
+      "required": true,
+      "full_width": false,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "f1795261985691",
+      "label": "N° et nom de rue",
+      "type": "text",
+      "required": true,
+      "full_width": false,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "f1795261991188",
+      "label": "Ville",
+      "type": "text",
+      "required": true,
+      "full_width": false,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "f1795261994667",
+      "label": "Code postal",
+      "type": "text",
+      "required": true,
+      "full_width": false,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "f1795262010628",
+      "label": "Comment avez-vous connu l’OFAC ?",
+      "type": "radio",
+      "required": true,
+      "full_width": false,
+      "options": [
+        "Réseaux sociaux",
+        "Par un proche",
+        "Par une association ou collectivité"
+      ],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "f1795262016374",
+      "label": "Animez-vous au sein d’une collectivité, association ou mouvement de jeunesse ?",
+      "type": "radio",
+      "required": true,
+      "full_width": false,
+      "options": [
+        "Oui",
+        "Non"
+      ],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "f1795262021995",
+      "label": "Dans quelle structure animez-vous ?",
+      "type": "text",
+      "required": false,
+      "full_width": false,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "f1795262037528",
+      "label": "Avez-vous candidaté ou allez-vous prochainement candidater auprès d’une structure ?",
+      "type": "radio",
+      "required": true,
+      "full_width": false,
+      "options": [
+        "Oui",
+        "Non"
+      ],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "f1795262042977",
+      "label": "Laquelle ? Si plusieurs, indiquez-les toutes.",
+      "type": "longtext",
+      "required": false,
+      "full_width": false,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "f1795262049728",
+      "label": "Contact d’urgence — Nom",
+      "type": "text",
+      "required": true,
+      "full_width": false,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "f1795262053027",
+      "label": "Contact d’urgence — Prénom",
+      "type": "text",
+      "required": true,
+      "full_width": false,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "f1795262069542",
+      "label": "Contact d’urgence — E-mail",
+      "type": "email",
+      "required": true,
+      "full_width": false,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "f1795262075043",
+      "label": "Contact d’urgence — Téléphone",
+      "type": "tel",
+      "required": true,
+      "full_width": false,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "jf136",
+      "label": "Joignez vos certificats de stages pratiques (si votre session les exige)",
+      "type": "file",
+      "required": false,
+      "full_width": true,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": true,
+      "file_max_files": 5,
+      "file_max_size_mb": 5,
+      "file_accept": [
+        "application/pdf",
+        "image/jpeg",
+        "image/png"
+      ],
+      "condition": null
+    },
+    {
+      "id": "f1795262080273",
+      "label": "Suivez-vous un traitement médical ?",
+      "type": "radio",
+      "required": true,
+      "full_width": false,
+      "options": [
+        "Oui",
+        "Non"
+      ],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "jf86",
+      "label": "Joignez votre PAI ou votre ordonnance",
+      "type": "file",
+      "required": false,
+      "full_width": true,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [
+        "application/pdf",
+        "image/jpeg",
+        "image/png"
+      ],
+      "condition": null
+    },
+    {
+      "id": "f1795262086125",
+      "label": "Si vous avez des allergies, merci de les mentionner.",
+      "type": "longtext",
+      "required": false,
+      "full_width": false,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "f1795262089890",
+      "label": "Êtes-vous porteur d’un handicap ou d’un trouble nécessitant un accompagnement spécifique ?",
+      "type": "radio",
+      "required": true,
+      "full_width": false,
+      "options": [
+        "Oui",
+        "Non"
+      ],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "f1795262111944",
+      "label": "Précisez vos besoins pour un accompagnement personnalisé.",
+      "type": "longtext",
+      "required": false,
+      "full_width": false,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "jf119",
+      "label": "Joignez une copie de votre pièce d’identité (CNI recto verso, passeport ou titre de séjour)",
+      "type": "file",
+      "required": true,
+      "full_width": true,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": true,
+      "file_max_files": 2,
+      "file_max_size_mb": 5,
+      "file_accept": [
+        "application/pdf",
+        "image/jpeg",
+        "image/png"
+      ],
+      "condition": null
+    },
+    {
+      "id": "jf93",
+      "label": "Joignez une photo de vous",
+      "type": "file",
+      "required": true,
+      "full_width": true,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [
+        "image/jpeg",
+        "image/png"
+      ],
+      "condition": null
+    },
+    {
+      "id": "jf90",
+      "label": "Pour les mineurs, joignez votre autorisation parentale complétée et signée",
+      "type": "file",
+      "required": false,
+      "full_width": true,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [
+        "application/pdf",
+        "image/jpeg",
+        "image/png"
+      ],
+      "condition": null
+    },
+    {
+      "id": "f1795262118672",
+      "label": "Nom de la structure payeuse et nom du contact",
+      "type": "text",
+      "required": true,
+      "full_width": false,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "f1795262125790",
+      "label": "Téléphone de la structure",
+      "type": "tel",
+      "required": true,
+      "full_width": false,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "f1795262144408",
+      "label": "E-mail de la structure",
+      "type": "email",
+      "required": true,
+      "full_width": false,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "f1795262152478",
+      "label": "À quel département votre aide est-elle rattachée ?",
+      "type": "radio",
+      "required": true,
+      "full_width": false,
+      "options": [
+        "06 - Alpes-Maritimes",
+        "67 - Bas-Rhin",
+        "92 - Hauts-de-Seine",
+        "93 - Seine-Saint-Denis"
+      ],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "jf140",
+      "label": "Joignez le formulaire d’aide rempli",
+      "type": "file",
+      "required": true,
+      "full_width": true,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [
+        "application/pdf",
+        "image/jpeg",
+        "image/png"
+      ],
+      "condition": null
+    },
+    {
+      "id": "f1795262162091",
+      "label": "Comment souhaitez-vous régler le reste à charge ?",
+      "type": "radio",
+      "required": true,
+      "full_width": false,
+      "options": [
+        "Par carte bancaire (lien envoyé par mail après validation des aides)",
+        "En espèces (sur rendez-vous)"
+      ],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "jf94",
+      "label": "Je déclare avoir pris connaissance des conditions générales d’inscription et des normes de confidentialité RGPD de l’OFAC.",
+      "type": "agreement",
+      "required": true,
+      "full_width": true,
+      "options": [],
+      "agreement_url": "http://ofac-france.org/rgpd/",
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    },
+    {
+      "id": "jf101",
+      "label": "Signature",
+      "type": "signature",
+      "required": false,
+      "full_width": true,
+      "options": [],
+      "agreement_url": null,
+      "file_multiple": false,
+      "file_max_files": 1,
+      "file_max_size_mb": 5,
+      "file_accept": [],
+      "condition": null
+    }
+  ],
+  "rules": [
+    {
+      "id": "r_certificats_pratiques",
+      "logic": "any",
+      "conditions": [
+        {
+          "source": "subtype",
+          "field_id": null,
+          "operator": "eq",
+          "value": "BAFA Approfondissement",
+          "values": [],
+          "ref": null
+        },
+        {
+          "source": "subtype",
+          "field_id": null,
+          "operator": "eq",
+          "value": "BAFD Perfectionnement",
+          "values": [],
+          "ref": null
+        }
+      ],
+      "actions": [
+        {
+          "type": "visibility",
+          "mode": "show",
+          "target_id": "jf136",
+          "option_keys": []
+        },
+        {
+          "type": "required",
+          "mode": "require",
+          "target_id": "jf136",
+          "option_keys": []
+        }
+      ]
+    },
+    {
+      "id": "r_anime_structure",
+      "logic": "all",
+      "conditions": [
+        {
+          "source": "field",
+          "field_id": "f1795262016374",
+          "operator": "eq",
+          "value": "Oui",
+          "values": [],
+          "ref": null
+        }
+      ],
+      "actions": [
+        {
+          "type": "visibility",
+          "mode": "show",
+          "target_id": "f1795262021995",
+          "option_keys": []
+        },
+        {
+          "type": "visibility",
+          "mode": "hide",
+          "target_id": "f1795262037528",
+          "option_keys": []
+        },
+        {
+          "type": "visibility",
+          "mode": "hide",
+          "target_id": "f1795262042977",
+          "option_keys": []
+        }
+      ]
+    },
+    {
+      "id": "r_candidature_precision",
+      "logic": "all",
+      "conditions": [
+        {
+          "source": "field",
+          "field_id": "f1795262037528",
+          "operator": "eq",
+          "value": "Oui",
+          "values": [],
+          "ref": null
+        }
+      ],
+      "actions": [
+        {
+          "type": "visibility",
+          "mode": "show",
+          "target_id": "f1795262042977",
+          "option_keys": []
+        }
+      ]
+    },
+    {
+      "id": "r_pai_ordonnance",
+      "logic": "all",
+      "conditions": [
+        {
+          "source": "field",
+          "field_id": "f1795262080273",
+          "operator": "eq",
+          "value": "Oui",
+          "values": [],
+          "ref": null
+        }
+      ],
+      "actions": [
+        {
+          "type": "visibility",
+          "mode": "show",
+          "target_id": "jf86",
+          "option_keys": []
+        }
+      ]
+    },
+    {
+      "id": "r_accompagnement",
+      "logic": "all",
+      "conditions": [
+        {
+          "source": "field",
+          "field_id": "f1795262089890",
+          "operator": "eq",
+          "value": "Oui",
+          "values": [],
+          "ref": null
+        }
+      ],
+      "actions": [
+        {
+          "type": "visibility",
+          "mode": "show",
+          "target_id": "f1795262111944",
+          "option_keys": []
+        }
+      ]
+    },
+    {
+      "id": "r_structure_payeuse",
+      "logic": "all",
+      "conditions": [
+        {
+          "source": "payment_method",
+          "field_id": null,
+          "operator": "eq",
+          "value": "structure",
+          "values": [],
+          "ref": null
+        }
+      ],
+      "actions": [
+        {
+          "type": "visibility",
+          "mode": "show",
+          "target_id": "f1795262118672",
+          "option_keys": []
+        },
+        {
+          "type": "visibility",
+          "mode": "show",
+          "target_id": "f1795262125790",
+          "option_keys": []
+        },
+        {
+          "type": "visibility",
+          "mode": "show",
+          "target_id": "f1795262144408",
+          "option_keys": []
+        }
+      ]
+    },
+    {
+      "id": "r_aides_financieres",
+      "logic": "all",
+      "conditions": [
+        {
+          "source": "payment_method",
+          "field_id": null,
+          "operator": "eq",
+          "value": "aid",
+          "values": [],
+          "ref": null
+        }
+      ],
+      "actions": [
+        {
+          "type": "visibility",
+          "mode": "show",
+          "target_id": "f1795262152478",
+          "option_keys": []
+        },
+        {
+          "type": "visibility",
+          "mode": "show",
+          "target_id": "jf140",
+          "option_keys": []
+        },
+        {
+          "type": "visibility",
+          "mode": "show",
+          "target_id": "f1795262162091",
+          "option_keys": []
+        }
+      ]
+    },
+    {
+      "id": "r_autorisation_parentale",
+      "logic": "all",
+      "conditions": [
+        {
+          "source": "age",
+          "field_id": null,
+          "operator": "lt",
+          "value": "18",
+          "values": [],
+          "ref": "stage_start"
+        }
+      ],
+      "actions": [
+        {
+          "type": "visibility",
+          "mode": "show",
+          "target_id": "jf90",
+          "option_keys": []
+        },
+        {
+          "type": "required",
+          "mode": "require",
+          "target_id": "jf90",
+          "option_keys": []
+        }
+      ]
+    }
+  ]
+}
