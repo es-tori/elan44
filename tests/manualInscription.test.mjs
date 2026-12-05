@@ -106,3 +106,12 @@ test('deleted stages rejected and financial amounts checked',async()=>{
 test('zero received stays 0/459; validated status is not a payment',async()=>{
  const f=fixture(),body=f.body();body.amount_paid=0;body.status='validated';assert.equal((await f.invoke(body)).status,200);assert.equal(f.db.Inscription[0].amount_paid,0);assert.equal(f.db.Inscription[0].contract_amount,459);assert.equal(f.db.Inscription[0].registered_at,undefined);
 });
+test('post-create upload cleanup failure preserves successful dossier response and verified pieces',async()=>{
+ const f=fixture(),body=f.body();
+ f.client.asServiceRole.entities.InscriptionUpload.updateMany=async()=>{throw Error('cleanup unavailable');};
+ f.client.asServiceRole.entities.InscriptionUploadSession.update=async()=>{throw Error('cleanup unavailable');};
+ const r=await f.invoke(body);
+ assert.equal(r.status,200);assert.equal(f.db.Inscription.length,1);
+ assert.equal(r.data.inscription.id,f.db.Inscription[0].id);
+ assert.ok(r.data.inscription.answers.jf119[0].uri.startsWith('private:'));
+});
