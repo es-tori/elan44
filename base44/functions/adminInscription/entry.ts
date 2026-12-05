@@ -64,8 +64,10 @@ export default async function (req) {
       source_ip: 'bureau',
     });
 
-    for(const id of collected.acceptedIds)await svc.entities.InscriptionUpload.updateMany({id,status:'pending',session_id:sessionId},{$set:{status:'attached',inscription_id:inscription.id,attached_at:new Date().toISOString()}});
-    if(session)await svc.entities.InscriptionUploadSession.update(session.id,{status:'used'});
+    // Les pièces vérifiées sont déjà enregistrées dans le dossier. Une panne de
+    // nettoyage ne doit pas présenter une création réussie comme un échec.
+    for(const id of collected.acceptedIds)await svc.entities.InscriptionUpload.updateMany({id,status:'pending',session_id:sessionId},{$set:{status:'attached',inscription_id:inscription.id,attached_at:new Date().toISOString()}}).catch(()=>null);
+    if(session)await svc.entities.InscriptionUploadSession.update(session.id,{status:'used'}).catch(()=>null);
     return Response.json({ inscription });
   } catch (error) {
     return errorResponse(error, 'adminInscription');
