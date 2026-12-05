@@ -19,10 +19,11 @@ function formatSize(bytes) {
  * multiple selon la configuration, retrait et remplacement avant validation.
  * Chaque fichier est stocké en privé puis contrôlé par le serveur.
  */
-export default function FormFileField({ field, value = [], onChange, ensureSession, disabled = false }) {
+export default function FormFileField({ field, value = [], onChange, ensureSession, disabled = false, onBusyChange }) {
   const inputRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const updateBusy=value=>{setBusy(value);onBusyChange?.(value);};
 
   const multiple = field?.file_multiple === true;
   const maxFiles = multiple ? Math.min(Math.max(Number(field?.file_max_files) || 3, 1), 10) : 1;
@@ -64,7 +65,7 @@ export default function FormFileField({ field, value = [], onChange, ensureSessi
       return;
     }
 
-    setBusy(true);
+    updateBusy(true);
     try {
       const sessionId = await ensureSession();
       const added = [];
@@ -90,7 +91,7 @@ export default function FormFileField({ field, value = [], onChange, ensureSessi
     } catch (e) {
       setError(e?.response?.data?.error || e.message || 'Dépôt impossible. Réessayez.');
     } finally {
-      setBusy(false);
+      updateBusy(false);
       if (inputRef.current) inputRef.current.value = '';
     }
   };
@@ -98,7 +99,7 @@ export default function FormFileField({ field, value = [], onChange, ensureSessi
   const remove = async (uploadId) => {
     if (busy || disabled) return;
     setError('');
-    setBusy(true);
+    updateBusy(true);
     try {
       const sessionId = await ensureSession();
       await discard(sessionId, uploadId);
@@ -106,7 +107,7 @@ export default function FormFileField({ field, value = [], onChange, ensureSessi
     } catch (e) {
       setError('Retrait impossible. Réessayez.');
     } finally {
-      setBusy(false);
+      updateBusy(false);
     }
   };
 
